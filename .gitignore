@@ -58,3 +58,6 @@ scripts/*.png
 # Berkas sementara dari alat ukur
 _*.log
 *.tmp
+
+# Berkas pesan commit sementara
+commit-*.txt
