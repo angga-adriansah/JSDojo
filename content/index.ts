@@ -15,8 +15,9 @@ import type { MateriKonten } from '@/lib/tipe'
 import { P1 } from './p1-variabel'
 import { P2 } from './p2-operator'
 import { P3 } from './p3-percabangan'
+import { P4 } from './p4-perulangan'
 
-export const semuaModul: MateriKonten[] = [P1, P2, P3]
+export const semuaModul: MateriKonten[] = [P1, P2, P3, P4]
 
 /** Mencari modul berdasarkan kode materi. `undefined` bila belum ditulis. */
 export function cariModul(kode: string): MateriKonten | undefined {

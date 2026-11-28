@@ -46,8 +46,52 @@ Diperiksa ulang dari KODE NYATA, bukan dari daftar lama. Beberapa item di
       Terbukti di peramban pada 1440px dan 390px, siang dan malam: jawaban
       keliru ditolak dengan menyebut kondisinya, jawaban benar diterima, lampu
       di adegan benar-benar menyala, tidak ada scroll samping.
-- [ ] **6c. P4–P8 dan M1–M8.** 350 level lain baru berupa daftar; peta materinya
+- [x] **6c. P4 (Perulangan) selesai.** `content/p4-perulangan.ts` (25 level) +
+      `content/p4-adegan.ts` (25 resep adegan), terdaftar di `content/index.ts`.
+      Rancangan tertulis lebih dulu di `docs/catatan/rancangan-p4.md`.
+      TIDAK menambah mesin baru: pemeriksa `console` sudah membandingkan urutan,
+      dan `jalan` dipakai untuk menyuntikkan JUMLAH PUTARAN di beberapa nilai
+      (mis. 5, 3, 1) supaya perulangan yang batasnya ditulis mati GAGAL.
+      Terbukti di peramban (`scripts/_uji-p4.mjs`, LULUS 30 GAGAL 0) pada
+      1440px dan 390px, siang dan malam: batas mati ditolak, jawaban benar
+      diterima, adegan bergerak mengikuti hasil perulangan, papan angka besar
+      terisi 15, `continue` diterima dan `break` yang menggantikannya ditolak.
+- [ ] **6d. P5–P8 dan M1–M8.** 325 level lain baru berupa daftar; peta materinya
       menampilkan "Segera ditulis".
+
+### Cacat yang ditemukan saat mengerjakan P4 (sudah diperbaiki)
+
+Empat hal yang tertangkap pagar kualitas, dan satu pelajaran pengujian:
+
+1. **L16: soal tidak bisa membedakan jawaban benar dari yang keliru.**
+   `while (total < batas) { total += i }` tanpa `i++` menghasilkan angka yang
+   TEPAT SAMA dengan solusi acuan, karena menambah `i` yang tetap 1 sama dengan
+   menambah 1. Bukan pemeriksa yang longgar — soalnya memang tidak menguji apa
+   pun. Diganti menjadi penjumlahan **kuadrat** (`total += i * i`), sehingga
+   lupa menaikkan `i` menghasilkan angka berbeda.
+2. **L18: `salahUmum` yang secara hasil identik dengan solusi.** Tiga variasi
+   ("periksa sebelum naikkan", `while (berhentiDi < target)`) SEMUA berakhir di
+   angka yang sama. Ini batas jujur pemeriksa berbasis keluaran: urutan
+   memeriksa dan menaikkan tidak terlihat dari hasil akhirnya. Yang benar-benar
+   bisa diuji adalah LANGKAHNYA, jadi soal memakai target ganjil (3) agar
+   `+= 2` lalu `>=` melompati target.
+3. **L21: nama penghitung kembar ternyata tidak salah.** `for (let i…) { for
+   (let i…) }` dengan `let` membuat variabel BARU di lingkup dalam, jadi hasilnya
+   tetap benar. `salahUmum` diganti dengan perulangan dalam yang memakai
+   penghitung luar sebagai batas (menghasilkan 6, bukan 6 — kebetulan sama untuk
+   3×2, tetapi berbeda untuk 2×2 dan 4×1).
+4. **Skor turun**: L17 berhenti di 10 padahal L16 sudah 11. Seluruh tangga
+   dirapikan (4 → 15) dan tetap di bawah `SKOR_MAKS = 12` saat dihitung penuh.
+5. **Adegan memakai variabel yang tidak pernah dibuat**: L7 memakai `jumlah`
+   padahal solusinya memakai `batas`, L25 memakai `keranjang`. P4 sekarang
+   membuat `banyakLebah` dan `petani` di solusinya, dan keduanya ikut diperiksa
+   `nilai` sehingga adegan tidak bisa "benar" tanpa bergerak.
+
+Pelajaran pengujian: **jangan menilai balon dengan `/tepat/`.** Balon penolakan
+berbunyi "Belum tepat. Dengan jumlah = 3 …", sehingga regex itu cocok dan enam
+penolakan yang BENAR dilaporkan sebagai "jawaban keliru diterima". Nilailah dari
+AWALAN pesan (`diterima()` / `ditolak()` di `scripts/_uji-p4.mjs`). Ini kesalahan
+kedua dari jenis yang sama setelah penanda `[data-lampu-nyala]` yang karangan.
 
 ### Cacat yang ditemukan saat mengerjakan P3 (sudah diperbaiki)
 

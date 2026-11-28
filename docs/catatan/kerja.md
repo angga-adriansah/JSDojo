@@ -34,7 +34,9 @@ dan `docs/panduan-desain-neo-pixel.md`.
 - `src/lib/tipe.ts`, `src/lib/periksa.ts`, `src/lib/periksa-dom.ts`,
   `src/lib/jalankan-uji.ts` (Node `vm`, hanya untuk tes).
 - `content/daftar-materi.ts` (16 materi, `TOTAL_LEVEL = 425`),
-  `content/p1-variabel.ts` (**25 level P1 lengkap**), `content/index.ts`.
+  `content/p1-variabel.ts` (**25 level P1**), `content/p2-operator.ts`,
+  `content/p3-percabangan.ts`, `content/p4-perulangan.ts` (**P1–P4 lengkap,
+  100 level**), masing-masing dengan `*-adegan.ts`, `content/index.ts`.
 - `src/lib/sandbox/dokumen.ts`, `jalankan.ts`, **`skrip-worker.ts`**.
 - `src/lib/progres-browser.ts` (localStorage).
 - `src/components/Editor.tsx` (textarea → CodeMirror, tanpa squiggle merah),
@@ -53,16 +55,19 @@ dan `docs/panduan-desain-neo-pixel.md`.
 | `tests/adegan-sesuai-materi.test.ts` | **13 tes** — `tag` tidak mengubah jumlah makhluk, `wujud` mengubah rupa (bukan jumlah), `variabelAngka` tidak dipotong `BATAS_MAKHLUK` |
 | `tests/adegan-konten-p1.test.ts` | **7 tes** — 25/25 level P1 punya adegan + penjelasan, variabel teks tidak dipakai sebagai jumlah makhluk, kode contoh ≠ solusi acuan |
 | `scripts/_uji-tag-jalan.mjs` | **LULUS** — `nama = "Budi"` → tag BUDI, `nama = "Siti"` → tag SITI, jumlah makhluk tetap 6 di kedua kasus |
-| `npx vitest run` | **249 tes / 17 berkas lulus** |
+| `scripts/_uji-p3.mjs` | **LULUS 24 pemeriksaan** — P3 dimainkan di 1440px & 390px, siang & malam: jawaban keliru ditolak, benar diterima, lampu menyala (`#FDE047`), tanpa gulir mendatar |
+| `scripts/_uji-p4.mjs` | **LULUS 30 pemeriksaan** — P4 dimainkan di 1440px & 390px, siang & malam: batas mati ditolak, benar diterima, adegan bergerak (7 makhluk), papan angka `15`, `continue` diterima & `break` ditolak |
+| `npx vitest run` | **377 tes / 27 berkas lulus** |
 
 ### Belum ada
 
-- `prisma/seed.ts`, migrasi Neon, `.env.local` — **belum ada database**.
-- `src/lib/akses.ts`, `src/lib/nilai.ts`.
-- Rute `/profil`, UI login Google (ditawarkan setelah Level 5 P1).
-- `src/actions/{progres,unggah-progres}.ts` (penggabungan localStorage → akun).
-- **P2–P8 dan M1–M8 belum ditulis** (hanya P1). Pola P1 = acuan.
-- **Tidak ada repo git.**
+- `.env.local`, migrasi Neon, seed — **butuh kunci dari pemilik**. `/profil`
+  sudah memberi pesan jujur bila database belum dikonfigurasi.
+- **P5–P8 dan M1–M8 belum ditulis** (P1–P4 sudah, 100 dari 425 level).
+  Pola P1–P4 = acuan; rancangan tiap materi ditulis lebih dulu di
+  `docs/catatan/rancangan-*.md`.
+- Verifikasi ujung-ke-ujung `/profil`, `/masuk`, dan penggabungan progres
+  peramban → akun (menunggu database).
 
 ---
 
@@ -590,6 +595,87 @@ isinya berapa, lalu menebak dengan `let umur = 20` — dan ditolak. Sekarang
 - **Perbaiki dulu penyebab yang bisa dibuktikan, jangan menumpuk dugaan.**
   Beberapa jam terbuang karena menyalahkan cache, `namaAmbil`, dan `closure`,
   padahal satu baris `dengan` yang hilang menjelaskan SEMUA gejala sekaligus.
+
+
+## P4 (Perulangan) — batas jujur "periksa dari keluaran"
+
+P4 **tidak** menambah mesin baru. Perulangan menghasilkan DERETAN nilai, dan
+pemeriksa `console` sudah membandingkan urutan — jadi ia justru alat yang tepat.
+Yang ditambahkan hanyalah cara memakai `jalan` untuk tujuan berbeda: bukan
+"keadaan berbeda", melainkan **jumlah putaran berbeda**.
+
+```ts
+jalan: [
+  { dengan: { jumlah: 5 }, harap: { tipe: 'console', urutan: ['1','2','3','4','5'] } },
+  { dengan: { jumlah: 3 }, harap: { tipe: 'console', urutan: ['1','2','3'] } },
+  { dengan: { jumlah: 1 }, harap: { tipe: 'console', urutan: ['1'] } },
+]
+```
+
+Batas mati (`i <= 5`) lolos kondisi pertama dan GAGAL dua kondisi berikutnya.
+
+### Batas yang diakui terang-terangan
+
+Lima baris `console.log` ditulis tangan TIDAK bisa dibedakan dari `for` yang
+benar, oleh pemeriksa mana pun yang membaca KELUARAN. Menolaknya butuh pemeriksa
+yang membaca KODE SUMBER — rapuh dan mudah diakali, jadi tidak dibuat.
+
+Gantinya, jumlah putaran SELALU berasal dari variabel suntikan, sehingga menulis
+tangan berarti harus menyesuaikan tiga kali — pekerjaan yang jelas lebih besar
+daripada satu `for`. Untuk akumulasi, `break`, `continue`, dan faktorial, hasilnya
+satu angka sehingga pemeriksa `nilai` sudah ketat dan penulisan tangan mustahil.
+
+### Empat jawaban keliru yang TIDAK benar-benar salah
+
+Ini temuan yang paling berguna, dan semuanya ditangkap `tests/konten.test.ts`
+§8-2 ("minimal 3 jawaban keliru, SEMUANYA gagal"):
+
+| Level | Jawaban "keliru" | Kenapa hasilnya sama |
+| --- | --- | --- |
+| L16 | `while (total < batas) { total += i }` tanpa `i++` | Menambah `i` yang tetap 1 = menambah 1. Hasilnya tepat sama. |
+| L18 | periksa SEBELUM menaikkan; `while (berhentiDi < target)` | Semua berakhir di angka target, hanya berbeda jumlah putaran. |
+| L21 | `for (let i…) { for (let i…) }` | `let` membuat variabel BARU di lingkup dalam — bukan kesalahan. |
+| L17 | (skor) | Bukan salah, hanya turun dari 11 ke 10. |
+
+Pelajaran: **kalau `salahUmum` gagal ditolak, jangan dulu menuduh pemeriksa
+longgar.** Periksa apakah soalnya memang membedakan kedua jawaban. Di L16 dan
+L18 jawabannya TIDAK — dan itu cacat SOAL, bukan cacat mesin. Perbaikannya:
+ganti ke penjumlahan kuadrat (L16), dan pakai target ganjil agar langkah `+= 2`
+melompati nilainya (L18).
+
+Batas jujur yang tersisa: urutan "periksa dulu, baru naikkan" tidak terlihat dari
+hasil akhir. Soal L18 tidak mengklaim mengujinya, dan komentar di berkasnya
+mengatakan begitu.
+
+### Adegan P4 dipilih dari sifat materi
+
+Perulangan adalah **satu pekerjaan diulang, hasilnya bertambah**. Empat pola saja:
+
+1. **Berkelipatan** — makhluk sebanyak jumlah putaran (tahap 1–2).
+2. **Wadah yang terisi** — papan angka besar, untuk akumulasi (tahap 3).
+3. **Berhenti lebih awal** — deretan panjang yang berhenti di tengah (`break`).
+4. **Yang dilewati** — makhluk yang TIDAK muncul di antara yang muncul (`continue`).
+
+`variabelAngka` sengaja hanya dipakai di level akumulasi. Memasang papan angka di
+25 level akan membuat P4 terlihat seperti P2.
+
+Agar adegan benar-benar bergerak, variabel yang menggerakkannya HARUS dibuat
+solusi dan ikut diperiksa: L7 memakai `banyakLebah`, L25 memakai `petani`. Tanpa
+itu adegan diam walau jawabannya benar.
+
+### Pelajaran pengujian: jangan nilai balon dengan `/tepat/`
+
+Balon penolakan berbunyi **"Belum tepat. Dengan jumlah = 3 — …"**. Regex
+`/tepat/` cocok dengan kata di dalamnya, sehingga enam penolakan yang BENAR
+dilaporkan sebagai "jawaban keliru diterima". Nilailah dari AWALAN pesan:
+
+```js
+function diterima(p) { return /^(tepat sekali|hebat|mantap|lulus|benar sekali)/i.test(p.trim()) }
+function ditolak(p)  { return /^belum/i.test(p.trim()) }
+```
+
+Ini kesalahan kedua dari jenis yang sama setelah `[data-lampu-nyala]` karangan:
+**penguji yang salah membuat aplikasi yang benar terlihat rusak.**
 
 
 
