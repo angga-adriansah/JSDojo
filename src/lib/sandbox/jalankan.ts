@@ -19,8 +19,6 @@
  *
  *  - Hasil selalu berupa DATA. Tidak ada `innerHTML` dari kode pemain.
  */
-import { buatDokumenSandbox } from './dokumen'
-import { SKRIP_WORKER } from './skrip-worker'
 import type { NilaiBahan } from '@/lib/periksa'
 
 export type HasilJalan = {
@@ -96,7 +94,33 @@ export function buatPenjalan(wadah: HTMLElement): Penjalan {
     el.style.height = '0'
     el.style.border = '0'
     el.style.visibility = 'hidden'
-    el.srcdoc = buatDokumenSandbox(SKRIP_WORKER)
+    /*
+      DOKUMEN SANDBOX DIMUAT DARI RUTE `/sandbox`, BUKAN `srcdoc`/`blob:`.
+
+      KENAPA: `srcdoc` dan `blob:` yang dibuat halaman ini SAMA-SAMA MEWARISI
+      Content-Security-Policy halaman induk. CSP hanya bisa diperketat oleh
+      dokumen anak, tidak pernah diperlonggar — jadi `<meta>` CSP di dalam
+      dokumen sandbox tidak berdaya melawan `script-src` induk yang melarang
+      `'unsafe-eval'`.
+
+      Padahal sandbox WAJIB memakai `eval`: kode pemain dikompilasi dengan
+      `new Function(...)` di dalam worker.
+
+      Akibatnya, sebelum perbaikan ini, SELURUH materi rusak di build produksi:
+      setiap level menjawab "Evaluating a string as JavaScript violates ...
+      'unsafe-eval' is not an allowed source". Di `npm run dev` semuanya normal
+      karena CSP hanya dipasang di produksi — itulah sebabnya cacat ini baru
+      terlihat saat uji browser dijalankan terhadap `next start`.
+
+      `/sandbox` adalah respons HTTP sungguhan, sehingga punya policy container
+      sendiri dan boleh memuat `'unsafe-eval'` — TANPA memberi izin itu kepada
+      halaman situs mana pun (lihat next.config.ts, `cspSandbox`).
+
+      PAGAR TETAP UTUH: iframe di bawah memakai `sandbox="allow-scripts"` TANPA
+      `allow-same-origin`, jadi bagi kode pemain dokumen ini berorigin OPAQUE:
+      cookie, localStorage, dan DOM induk tetap tidak terjangkau.
+    */
+    el.src = '/sandbox'
     wadah.appendChild(el)
     iframe = el
     siap = false

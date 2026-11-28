@@ -1,9 +1,18 @@
 /**
  * Isi `<iframe sandbox>` tempat kode pemain berjalan.
  *
- * BERKAS INI BUKAN MODUL APLIKASI BIASA. Ia dibaca sebagai TEKS oleh host,
- * lalu dikirim ke iframe lewat `srcdoc`. Berkas ini juga harus bisa dibaca
- * dari Node saat tes, jadi tidak boleh memakai API peramban di tingkat atas.
+ * BERKAS INI BUKAN MODUL APLIKASI BIASA. Ia dibaca sebagai TEKS oleh rute
+ * `/sandbox` (src/app/sandbox/route.ts), lalu dikirim ke peramban sebagai
+ * respons HTML. Berkas ini juga harus bisa dibaca dari Node saat tes, jadi
+ * tidak boleh memakai API peramban di tingkat atas.
+ *
+ * CATATAN PENTING TENTANG CARA DOKUMEN INI DIKIRIM:
+ * dokumen ini DULU dikirim lewat `srcdoc` iframe, lalu lewat `blob:` yang
+ * dibuat halaman induk. Keduanya MEWARISI Content-Security-Policy halaman
+ * induk, sehingga `'unsafe-eval'` di `<meta>` di bawah tidak berdaya — CSP
+ * hanya bisa diperketat anak, tidak diperlonggar. Sekarang dokumen ini
+ * disajikan sebagai respons HTTP dari `/sandbox`, sehingga punya policy
+ * container sendiri dan `'unsafe-eval'`-nya benar-benar berlaku.
  *
  * ============================================================================
  * JANJI KEAMANAN (docs/desain-v4.md §7.2) — dan mengapa tiap bagian ada

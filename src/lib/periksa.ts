@@ -26,11 +26,23 @@
  * `cariPertama([5, 12, 20])`, dan materi Array (P6) akan lebih sering lagi.
  * Array di sini aman karena ia hanya DATA yang di-JSON-kan, bukan kode.
  *
+ * OBJECT BERSARANG DIPERBOLEHKAN — DAN ITU WAJIB.
+ *
+ * Versi sebelumnya hanya mengizinkan SATU tingkat object
+ * (`Record<string, NilaiBahan>`), sehingga `{ nama: "Moli", rumah: { kota:
+ * "Bandung" } }` DITOLAK TypeScript. Padahal "menelusuri object bersarang"
+ * adalah separuh tujuan materi P7: kalau tipenya menolak bersarang, materi itu
+ * tidak bisa diperiksa hasilnya sama sekali.
+ *
+ * Sekarang tipenya berulang ke dirinya sendiri, sama seperti `NilaiBahan[]`
+ * sudah berulang sejak awal. Tetap hanya DATA — tidak ada fungsi atau kode di
+ * dalamnya, jadi perbandingan JSON di `bandingkanNilai` tetap aman.
+ *
  * Diekspor supaya `PanelJalankan` dan `HalamanLevel` memakai tipe yang SAMA —
  * kesalahan pertama fitur ini adalah tiga tempat mendefinisikan bentuk sendiri
  * lalu tidak cocok satu sama lain.
  */
-export type NilaiBahan = string | number | boolean | NilaiBahan[]
+export type NilaiBahan = string | number | boolean | NilaiBahan[] | { [kunci: string]: NilaiBahan }
 
 export type Pemeriksa =
   | { tipe: 'console'; urutan: string[] }

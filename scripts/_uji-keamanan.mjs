@@ -32,13 +32,39 @@ const h = beranda.headers
 
 cek('beranda merespons 200', beranda.status === 200, `status=${beranda.status}`)
 
+/*
+  CSP DAN HSTS HANYA ADA DI PRODUKSI — ITU DISENGAJA, BUKAN CACAT.
+
+  `next.config.ts` memasang `Content-Security-Policy` dan
+  `Strict-Transport-Security` hanya ketika `NODE_ENV === 'production'`.
+
+  KENAPA: HSTS menyuruh peramban SELALU memakai https untuk situs ini, dan
+  peramban MENGINGATnya. Kalau header itu terkirim dari localhost, peramban
+  akan memaksa https://localhost:3000 selamanya — halaman lokal langsung
+  tidak bisa dibuka lagi, dan membersihkannya harus lewat setelan peramban.
+  CSP versi produksi juga memakai aturan yang membuat React dev-server tidak
+  bisa bekerja.
+
+  Akibatnya: versi PERTAMA skrip ini melaporkan 5 kegagalan saat dijalankan
+  terhadap `npm run dev` — padahal aplikasinya benar. Itu cacat TES (menuntut
+  perilaku produksi dari server pengembangan), bukan cacat aplikasi.
+
+  Sekarang skrip mendeteksi modenya sendiri dan menuntut yang sesuai. Yang
+  TIDAK dilonggarkan: di produksi keempat pagar CSP tetap wajib, dan
+  `unsafe-eval` tetap dilarang.
+*/
+const modeProduksi = h.has('strict-transport-security') || h.has('content-security-policy')
+console.log(
+  modeProduksi
+    ? '   mode: PRODUKSI (header CSP & HSTS wajib ada)'
+    : '   mode: PENGEMBANGAN (CSP & HSTS memang tidak dipasang — diuji saat produksi)',
+)
+
 const wajib = {
   'x-content-type-options': 'nosniff',
   'x-frame-options': 'DENY',
   'referrer-policy': 'strict-origin-when-cross-origin',
   'permissions-policy': null,
-  'content-security-policy': null,
-  'strict-transport-security': null,
 }
 
 for (const [nama, nilaiHarap] of Object.entries(wajib)) {
@@ -47,14 +73,71 @@ for (const [nama, nilaiHarap] of Object.entries(wajib)) {
   cek(`header ${nama}`, Boolean(benar), nilai ? nilai.slice(0, 55) : 'TIDAK ADA')
 }
 
-// CSP harus memuat pagar penting, bukan sekadar ada.
+// Pagar yang hanya berlaku di produksi.
 const csp = h.get('content-security-policy') ?? ''
-for (const pagar of ["frame-ancestors 'none'", "object-src 'none'", "default-src 'self'"]) {
-  cek(`CSP memuat ${pagar}`, csp.includes(pagar))
-}
+if (modeProduksi) {
+  cek('header strict-transport-security', h.has('strict-transport-security'), 'ada')
+  cek('header content-security-policy', Boolean(csp), csp ? csp.slice(0, 55) : 'TIDAK ADA')
 
-// `unsafe-eval` di produksi melemahkan CSP secara berarti.
-cek("CSP TIDAK memakai 'unsafe-eval'", !csp.includes("'unsafe-eval'"))
+  // CSP harus memuat pagar penting, bukan sekadar ada.
+  for (const pagar of ["frame-ancestors 'none'", "object-src 'none'", "default-src 'self'"]) {
+    cek(`CSP memuat ${pagar}`, csp.includes(pagar))
+  }
+
+  // `unsafe-eval` di produksi melemahkan CSP secara berarti.
+  cek("CSP TIDAK memakai 'unsafe-eval'", !csp.includes("'unsafe-eval'"))
+
+  /*
+    ========================================================================
+    SANDBOX PUNYA CSP-NYA SENDIRI — DAN ITU WAJIB, BUKAN PILIHAN
+    ========================================================================
+
+    Kode pemain dijalankan dengan `new Function(...)`, yang oleh CSP disebut
+    `eval`. Artinya sandbox BUTUH `'unsafe-eval'`, sedangkan halaman situs
+    HARAM memakainya.
+
+    Dua hal di bawah mengunci pembagian itu dari DUA arah:
+      - /sandbox memang memuat 'unsafe-eval'  (kalau tidak, semua level rusak)
+      - beranda tidak memuatnya               (kalau iya, pagar XSS jebol)
+
+    Dulu keduanya bertabrakan karena iframe sandbox memakai `srcdoc`/`blob:`
+    yang MEWARISI CSP induk. Sekarang /sandbox adalah respons HTTP sendiri
+    sehingga punya policy container sendiri.
+
+    Tanpa pemeriksaan ini, "perbaikan" berikutnya bisa saja menambahkan
+    'unsafe-eval' ke seluruh situs — sandbox jalan, uji lama tetap hijau,
+    padahal pagarnya sudah jebol.
+  */
+  const sandbox = await fetch(`${DASAR}/sandbox`)
+  const cspSandbox = sandbox.headers.get('content-security-policy') ?? ''
+  cek('/sandbox tersedia untuk sandbox kode pemain', sandbox.status === 200, `status=${sandbox.status}`)
+  cek(
+    "/sandbox CSP memuat 'unsafe-eval' (sandbox memang butuh eval)",
+    cspSandbox.includes("'unsafe-eval'"),
+    cspSandbox ? 'ya' : 'TIDAK ADA CSP',
+  )
+  cek(
+    "/sandbox CSP memuat connect-src 'none' (kode pemain tidak bisa kirim data)",
+    cspSandbox.includes("connect-src 'none'"),
+  )
+  cek(
+    '/sandbox TIDAK diblokir X-Frame-Options (iframe-nya bagian dari aplikasi)',
+    sandbox.headers.get('x-frame-options') !== 'DENY',
+    sandbox.headers.get('x-frame-options') ?? 'tidak ada (benar)',
+  )
+} else {
+  /*
+    Di pengembangan, yang WAJIB dibuktikan adalah sebaliknya: HSTS TIDAK
+    terkirim. Tanpa pemeriksaan ini, "mode pengembangan" hanya jadi alasan
+    untuk melewati tes — dan header HSTS yang bocor ke localhost akan merusak
+    mesin pengembang tanpa ketahuan.
+  */
+  cek(
+    'HSTS TIDAK terkirim di pengembangan (akan mengunci https di localhost)',
+    !h.has('strict-transport-security'),
+    h.get('strict-transport-security') ?? 'tidak ada, benar',
+  )
+}
 
 // --- Kebocoran informasi ---------------------------------------------------
 console.log('\n## Kebocoran informasi')

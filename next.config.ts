@@ -48,10 +48,60 @@ const cspProduksi = [
   "font-src 'self' data:",
   // Server action dan auth berjalan di origin yang sama.
   "connect-src 'self'",
+  /*
+    IFRAME SANDBOX DIMUAT DARI RUTE /sandbox DI ORIGIN YANG SAMA.
+
+    `'self'` sudah cukup — dokumen sandbox bukan blob lagi, melainkan respons
+    HTTP biasa dari `/sandbox` (lihat src/app/sandbox/route.ts).
+
+    Ini juga menutup satu jalan yang tidak perlu: `blob:` di sini dulu dipakai
+    untuk memuat dokumen sandbox, dan sudah terbukti TIDAK menyelesaikan
+    masalah CSP. Membiarkannya hanya menambah permukaan izin tanpa manfaat.
+  */
+  "frame-src 'self'",
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self' https://accounts.google.com",
   "object-src 'none'",
+].join('; ')
+
+/*
+  ============================================================================
+  CSP KHUSUS UNTUK RUTE /sandbox — SATU-SATUNYA TEMPAT `'unsafe-eval'` BOLEH
+  ============================================================================
+
+  Kode pemain dikompilasi dengan `new Function`, yang oleh CSP digolongkan
+  sebagai `eval`. Sandbox tidak bisa bekerja tanpanya. Tetapi `'unsafe-eval'`
+  di halaman SITUS akan melemahkan pagar XSS di seluruh aplikasi.
+
+  Karena itu dokumen sandbox disajikan sebagai respons HTTP sendiri
+  (`/sandbox`), sehingga ia punya policy container sendiri dan bisa memakai
+  `'unsafe-eval'` TANPA memberikannya kepada halaman lain.
+
+  BATASNYA KETAT, lebih ketat daripada CSP situs:
+    - default-src 'none'     : tidak ada yang dimuat dari luar sama sekali
+    - script-src             : hanya skrip inline-nya sendiri + worker blob
+    - worker-src blob:       : worker tempat kode pemain berjalan
+    - connect-src 'none'     : kode pemain TIDAK BISA mengirim data ke mana pun
+    - img-src/style-src none : tidak ada gambar atau gaya dari luar
+    - form-action 'none'     : tidak bisa mengirim form
+    - frame-ancestors 'none' : tidak bisa ditanam situs lain
+
+  `X-Frame-Options: DENY` di daftar header umum TIDAK dipakai di rute ini —
+  ia akan memblokir iframe sandbox itu sendiri. Penggantinya
+  `frame-ancestors 'self'`, yang mengizinkan halaman kita menanamnya sementara
+  situs lain tetap tidak bisa.
+*/
+const cspSandbox = [
+  "default-src 'none'",
+  "script-src 'unsafe-inline' 'unsafe-eval' blob:",
+  "worker-src blob:",
+  "connect-src 'none'",
+  "img-src 'none'",
+  "style-src 'unsafe-inline'",
+  "base-uri 'none'",
+  "form-action 'none'",
+  "frame-ancestors 'self'",
 ].join('; ')
 
 const headerKeamanan = [
@@ -62,6 +112,22 @@ const headerKeamanan = [
   ...(adalahProduksi
     ? [
         { key: 'Content-Security-Policy', value: cspProduksi },
+        {
+          key: 'Strict-Transport-Security',
+          value: 'max-age=31536000; includeSubDomains',
+        },
+      ]
+    : []),
+]
+
+/** Header untuk rute /sandbox: sama, tetapi CSP-nya sendiri dan tanpa XFO DENY. */
+const headerSandbox = [
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), interest-cohort=()' },
+  ...(adalahProduksi
+    ? [
+        { key: 'Content-Security-Policy', value: cspSandbox },
         {
           key: 'Strict-Transport-Security',
           value: 'max-age=31536000; includeSubDomains',
@@ -82,8 +148,28 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        // Semua jalur, termasuk berkas statis.
-        source: '/:path*',
+        /*
+          RUTE /sandbox PUNYA HEADER SENDIRI.
+
+          CATATAN PENTING — INI PERNAH SALAH:
+          Versi pertama menaruh aturan `/sandbox` di atas aturan umum dengan
+          anggapan Next.js memakai aturan PERTAMA yang cocok. Itu keliru.
+          Next.js MENGGABUNGKAN header dari SEMUA aturan yang cocok, jadi
+          /sandbox tetap menerima `X-Frame-Options: DENY` dan CSP situs — dan
+          itu memblokir iframe sandbox.
+
+          Karena itu aturan umum di bawah sekarang MENGEcualikan /sandbox
+          lewat pola regex, bukan mengandalkan urutan.
+        */
+        source: '/sandbox',
+        headers: headerSandbox,
+      },
+      {
+        /*
+          Semua jalur LAIN, termasuk berkas statis.
+          `(?!sandbox)` membuat /sandbox tidak ikut aturan ini.
+        */
+        source: '/((?!sandbox).*)',
         headers: headerKeamanan,
       },
     ]

@@ -94,7 +94,7 @@ export const DAFTAR_MATERI: readonly MateriDaftar[] = [
   {
     kode: 'P7',
     tingkatan: 1,
-    urutan: 8 - 1,
+    urutan: 7,
     nama: 'Object dasar',
     tujuan: 'Menyimpan data berlabel dengan object, membaca properti, dan menelusuri object bersarang.',
     jumlahLevel: 25,
@@ -105,9 +105,19 @@ export const DAFTAR_MATERI: readonly MateriDaftar[] = [
     tingkatan: 1,
     urutan: 8,
     nama: 'Ujian akhir PEMULA',
-    tujuan: 'Membuktikan seluruh materi P1–P7 sudah dikuasai tanpa bantuan petunjuk.',
+    tujuan: 'Membuktikan seluruh materi P1-P7 sudah dikuasai tanpa bantuan petunjuk.',
     jumlahLevel: 25,
-    tahap: 1,
+    /*
+      TIGA, BUKAN SATU.
+
+      Berkas ini awalnya menulis `tahap: 1` karena P8 dikira satu blok ujian
+      besar. Tetapi kelompoknya memang tiga dan isinya berbeda (dasar, wadah,
+      gabungan), dan `tests/konten.test.ts` menuntut minimal tiga tahap bernama
+      untuk setiap materi. Angka 1 akan membuat peta level menampilkan satu
+      kelompok raksasa berisi 25 level — tidak membantu pemain melihat
+      kemajuannya.
+    */
+    tahap: 3,
   },
 
   // ---------------------------------------------------------------------
