@@ -33,8 +33,32 @@ Diperiksa ulang dari KODE NYATA, bukan dari daftar lama. Beberapa item di
       tidak muncul, 5 level → muncul, sudah menolak → tidak muncul lagi.
       Ditampilkan sebagai KARTU di kolom kode, bukan dialog modal — modal memutus
       alur bermain dan butuh tombol tutup yang harus diingat.
-- [ ] **6. P2–P8 dan M1–M8.** Hanya P1 yang punya 25 level. 400 level lain baru
-      berupa daftar; peta materinya menampilkan "Segera ditulis".
+- [x] **6a. P2 (Operator) selesai.** `content/p2-operator.ts` (25 level) +
+      `content/p2-adegan.ts` (25 resep adegan), terdaftar di `content/index.ts`.
+      Lolos `tests/konten.test.ts` dan `tests/adegan-semua-materi.test.ts`.
+      Terbukti di browser pada 1440px dan 390px, siang dan malam: P2-1 bisa
+      dimainkan, angka 12 muncul di papan, asisten mengonfirmasi, tidak ada
+      scroll samping. P2-5 terbuka, P2-6 terkunci (aturan akses berlaku).
+- [ ] **6b. P3–P8 dan M1–M8.** 375 level lain baru berupa daftar; peta
+      materinya menampilkan "Segera ditulis".
+
+### Cacat yang ditemukan saat mengerjakan P2 (sudah diperbaiki, `198e7fb`)
+
+Empat cacat nyata yang tidak terlihat oleh tes mana pun yang ada sebelumnya:
+
+1. `HalamanLevel` tidak mengambil `variabelAngka` dari sandbox → papan angka
+   besar KOSONG di semua level yang memakainya, termasuk P1.
+2. P1 level 21, 23, 24 memakai variabel di adegan (`totalUpah`,
+   `namaPembeli`, `pesan`) yang tidak pernah dibuat oleh solusi acuannya.
+3. Tombol panah level bertumpuk dengan tombol siang/malam di 1440px (terukur:
+   panah berakhir di x=1405, tombol tema mulai di x=1392 → bertumpuk 13px).
+   Tombol tema menangkap kliknya, jadi pemain tidak bisa pindah level.
+4. Level ber-`variabelAngka` menampilkan DUA papan: satu berisi jawaban, satu
+   kosong dengan tulisan "=" — pemain wajar membaca yang kosong.
+
+Pelajaran: **tes render tidak menjalankan sandbox dan tidak mengukur layout.**
+Ketiga cacat pertama hanya terlihat dengan memainkan level di peramban.
+
 
 ## Catatan penting untuk tugas 6
 
