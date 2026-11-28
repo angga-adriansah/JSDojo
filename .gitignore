@@ -6,6 +6,14 @@ node_modules/
 out/
 build/
 
+# Cache TypeScript dari `tsc --noEmit`.
+#
+# KENAPA DIKECUALIKAN: berkas ini bukan kode sumber, melainkan catatan internal
+# pemeriksa tipe. Setiap kali `npx tsc --noEmit` dijalankan ia berubah, sehingga
+# `git status` selalu kotor dan commit ikut membawa perubahan yang tidak berarti.
+tsconfig.tsbuildinfo
+*.tsbuildinfo
+
 # Rahasia. BERKAS INI TIDAK BOLEH PERNAH MASUK REPO.
 #
 # KENAPA DIKECUALIKAN, DAN KENAPA INI BARIS PALING PENTING DI BERKAS INI:

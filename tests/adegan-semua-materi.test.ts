@@ -1,0 +1,186 @@
+/*
+ * TES KONTEN ADEGAN — UNTUK SEMUA MATERI, BUKAN HANYA P1.
+ *
+ * ==================================================================
+ * KENAPA BERKAS INI DIPISAH DARI `adegan-konten-p1.test.ts`
+ * ==================================================================
+ *
+ * Berkas P1 itu memeriksa aturan khusus P1: daftar variabel teks yang ditulis
+ * tangan untuk 25 level pertama. Saat P2 ditambahkan, aturan yang SAMA
+ * (setiap level punya adegan, teks ditampilkan sebagai tag, angka besar tidak
+ * dipotong jadi hewan) perlu berlaku juga — tetapi daftar variabel teksnya
+ * berbeda.
+ *
+ * Menyalin seluruh berkas P1 lalu mengganti namanya adalah cara yang salah:
+ * dua salinan aturan yang sama akan menyimpang. Jadi yang umum diperiksa di
+ * sini untuk SEMUA materi, dan yang khusus tetap di berkas P1.
+ *
+ * CARA MEMERIKSA TANPA MENEBak RASA:
+ *   Mesin hanya bisa memeriksa aturan yang BISA SALAH SECARA OBJEKTIF:
+ *
+ *   1. Tidak ada level tanpa adegan.
+ *   2. `jumlah` berupa nama variabel HARUS variabel yang memang ada di level
+ *      itu (dibuat di `solusiAcuan`). Kalau tidak, mesin membaca `undefined`
+ *      dan adegan tampil kosong tanpa satu pun pesan galat.
+ *   3. Variabel yang dipakai sebagai `jumlah` harus berupa ANGKA, bukan teks —
+ *      teks akan dihitung panjang hurufnya dan menghasilkan hewan yang tidak
+ *      ada hubungannya dengan soal (pola lama yang ditegur pemilik).
+ *   4. Variabel yang dipakai `variabelAngka`/`tag` juga harus ada.
+ *   5. Jumlah tetap tidak boleh melebihi BATAS_MAKHLUK.
+ */
+import { describe, expect, it } from 'vitest'
+
+import { semuaModul } from '@konten/index'
+import { BATAS_MAKHLUK } from '@/lib/adegan'
+
+/** Semua nama variabel yang DIBUAT di kode solusi (let/const/var). */
+function variabelDibuat(kode: string): Set<string> {
+  const hasil = new Set<string>()
+  const pola = /\b(?:let|const|var)\s+([A-Za-z_$][\w$]*)/g
+  let cocok: RegExpExecArray | null
+  while ((cocok = pola.exec(kode)) !== null) hasil.add(cocok[1])
+  return hasil
+}
+
+for (const modul of semuaModul) {
+  describe(`adegan ${modul.kode} — ${modul.nama}`, () => {
+    it('tidak ada level tanpa adegan', () => {
+      /*
+        Pemilik: "setiap materi ada objectnya". Level tanpa adegan tampil
+        sebagai soal teks biasa — persis yang diminta untuk dihindari.
+      */
+      const tanpa = modul.level.filter((l) => !l.adegan).map((l) => l.nomor)
+      expect(tanpa).toEqual([])
+    })
+
+    it('setiap adegan punya pesan yang menjelaskan hubungannya dengan kode', () => {
+      const rusak = modul.level
+        .filter((l) => !l.adegan || !l.adegan.pesan.trim() || l.adegan.makhluk.length === 0)
+        .map((l) => l.nomor)
+      expect(rusak).toEqual([])
+    })
+
+    it('setiap nama variabel di adegan BENAR-BENAR dibuat oleh solusi acuan', () => {
+      /*
+        CACAT YANG DICEGAH: `jumlah: 'sisa'` padahal variabelnya bernama
+        `sisaBarang`. Mesin membaca `undefined`, lalu menampilkan 0 makhluk —
+        tanpa galat, tanpa peringatan. Pemain menulis kode benar dan melihat
+        adegan kosong, persis keluhan yang pernah dilaporkan.
+      */
+      const salah: string[] = []
+      for (const l of modul.level) {
+        if (!l.adegan) continue
+        const dibuat = variabelDibuat(l.solusiAcuan)
+        const dipakai: string[] = []
+        for (const m of l.adegan.makhluk) {
+          if (typeof m.jumlah === 'string') dipakai.push(m.jumlah)
+          if (m.tag) dipakai.push(m.tag)
+          if (m.wujud) {
+            // wujud memetakan nilai ke rupa; tidak memakai nama variabel, tetapi
+            // tag/wujud sering berpasangan. Tidak ada yang perlu diperiksa.
+          }
+        }
+        if (l.adegan.variabelUtama) dipakai.push(l.adegan.variabelUtama)
+        if (l.adegan.variabelAngka) dipakai.push(l.adegan.variabelAngka)
+        if (l.adegan.variabelTeks) dipakai.push(l.adegan.variabelTeks)
+        for (const nama of dipakai) {
+          if (!dibuat.has(nama)) salah.push(`L${l.nomor}: "${nama}" tidak dibuat di solusi`)
+        }
+      }
+      expect(salah).toEqual([])
+    })
+
+    it('variabel yang dipakai sebagai JUMLAH berisi angka, bukan teks', () => {
+      /*
+        Aturan dari teguran pemilik: "jangan apel semua kamu buat". Kasus
+        konkretnya: `nama = "Budi"` dipakai sebagai jumlah → panjang 4 →
+        empat kelinci. Teks tidak boleh menentukan jumlah makhluk.
+      */
+      const salah: string[] = []
+      for (const l of modul.level) {
+        if (!l.adegan) continue
+        const dibuat = variabelDibuat(l.solusiAcuan)
+        for (const m of l.adegan.makhluk) {
+          if (typeof m.jumlah !== 'string') continue
+          if (!dibuat.has(m.jumlah)) continue // sudah dilaporkan tes di atas
+          // Nilai teks dikenali dari tanda kutip sesudah tanda sama dengan.
+          const polaTeks = new RegExp(`\\b(?:let|const|var)\\s+${m.jumlah}\\s*=\\s*["'\`]`)
+          if (polaTeks.test(l.solusiAcuan)) {
+            salah.push(`L${l.nomor}: ${m.jenis}×${m.jumlah} — variabel teks dipakai sebagai jumlah`)
+          }
+        }
+      }
+      expect(salah).toEqual([])
+    })
+
+    it('adegan tidak menaruh papan tanah saat sudah ada papan angka besar', () => {
+      /*
+        CACAT YANG DICEGAH (ditemukan di P2-1 lewat tangkapan layar, bukan tes).
+
+        `variabelAngka` sudah menggambar PAPAN BESAR sendiri di langit untuk
+        menulis hasil hitungan. Kalau resep adegan juga menaruh makhluk `papan`
+        di tanah tanpa label, pemain melihat DUA papan sekaligus: satu berisi
+        angka jawabannya, satu lagi kosong bergaris. Pemain wajar mengira yang
+        kosong itulah yang seharusnya terisi.
+
+        Papan tanah tetap boleh ada bila ia memang membawa keterangan sendiri
+        (`label` atau `tag`) — mis. papan "MIN 17" di level syarat umur.
+      */
+      const ganda: string[] = []
+      for (const l of modul.level) {
+        if (!l.adegan?.variabelAngka) continue
+        for (const m of l.adegan.makhluk) {
+          if (m.jenis === 'papan' && !m.label && !m.tag) {
+            ganda.push(`L${l.nomor}: papan tanah kosong di samping papan angka besar`)
+          }
+        }
+      }
+      expect(ganda).toEqual([])
+    })
+
+    it('jumlah tetap tidak melebihi BATAS_MAKHLUK', () => {
+      const berlebih: string[] = []
+      for (const l of modul.level) {
+        for (const m of l.adegan?.makhluk ?? []) {
+          if (typeof m.jumlah === 'number' && m.jumlah > BATAS_MAKHLUK) {
+            berlebih.push(`L${l.nomor}: ${m.jenis}×${m.jumlah}`)
+          }
+        }
+      }
+      expect(berlebih).toEqual([])
+    })
+
+    it('setiap level punya penjelasan, dan contohnya BUKAN jawabannya', () => {
+      const tanpaPenjelasan = modul.level.filter((l) => !l.penjelasan).map((l) => l.nomor)
+      expect(tanpaPenjelasan).toEqual([])
+
+      /*
+        Pemilik: penjelasan memakai kasus LAIN supaya pemain menerapkan
+        polanya, bukan menyalin. Kalau kode contoh sama persis dengan solusi,
+        level itu kehilangan latihannya.
+      */
+      const sama = modul.level
+        .filter((l) => l.penjelasan?.contoh.kode.trim() === l.solusiAcuan.trim())
+        .map((l) => l.nomor)
+      expect(sama).toEqual([])
+    })
+
+    it('setiap adegan punya makhluk yang benar-benar dikenal mesin', async () => {
+      /*
+        `jenis` adalah string yang divalidasi TypeScript, tetapi konten juga
+        disimpan ke database sebagai Json — di sana tipenya hilang. Tes ini
+        memastikan tidak ada salah tulis yang lolos ke pemain, karena makhluk
+        yang tidak dikenal akan digambar sebagai apa pun yang jatuh ke `default`.
+      */
+      const { gambarMakhluk } = await import('@/lib/makhluk')
+      const kosong: string[] = []
+      for (const l of modul.level) {
+        for (const m of l.adegan?.makhluk ?? []) {
+          const kotak = gambarMakhluk(m.jenis, 0, 0, 1)
+          if (!kotak.length) kosong.push(`L${l.nomor}: "${m.jenis}"`)
+        }
+      }
+      expect(kosong).toEqual([])
+    })
+  })
+}

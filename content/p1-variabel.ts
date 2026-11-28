@@ -937,7 +937,19 @@ const level: LevelKonten[] = [
     solusiAcuan:
       'let upahPerJam = 25000\nlet jamKerja = 8\nlet upahSehari = upahPerJam * jamKerja\n' +
       'let lembur = 2\nlet upahLembur = upahPerJam * lembur * 1.5\n' +
-      'console.log(upahSehari)\nconsole.log(upahSehari + upahLembur)\n',
+      /*
+        `totalUpah` DISIMPAN KE VARIABEL, bukan langsung dicetak.
+
+        CACAT YANG DIPERBAIKI: sebelumnya baris terakhir berbunyi
+        `console.log(upahSehari + upahLembur)` — hasilnya benar 275000, tetapi
+        variabel `totalUpah` TIDAK PERNAH DIBUAT. Adegan level ini memakai
+        `variabelAngka: 'totalUpah'` untuk menulis angka besar di papan, jadi
+        pemain menulis kode benar dan papannya tetap kosong. Tanpa
+        `tests/adegan-semua-materi.test.ts` cacat ini tidak akan terlihat
+        sampai ada pemain yang melaporkannya.
+      */
+      'let totalUpah = upahSehari + upahLembur\n' +
+      'console.log(upahSehari)\nconsole.log(totalUpah)\n',
     pemeriksa: { tipe: 'console', urutan: ['200000', '275000'] },
     skor: { langkah: 9, bantuan: 2, konsep: 3, kebebasan: 3 },
     petunjuk: [
@@ -1019,7 +1031,17 @@ const level: LevelKonten[] = [
     kodeAwal:
       'const pesanan = { pembeli: { nama: "Dewi", kota: "Surabaya" }, total: 125000 }\n',
     solusiAcuan:
-      'const pesanan = { pembeli: { nama: "Dewi", kota: "Surabaya" }, total: 125000 }\nconsole.log(pesanan.pembeli.nama)\nconsole.log(pesanan.total)\n',
+      'const pesanan = { pembeli: { nama: "Dewi", kota: "Surabaya" }, total: 125000 }\n' +
+      /*
+        `namaPembeli` DISIMPAN, bukan langsung dicetak.
+
+        CACAT YANG DIPERBAIKI: sebelumnya baris kedua berbunyi
+        `console.log(pesanan.pembeli.nama)` — benar, dan adegan memakai tag
+        `namaPembeli` untuk menulis nama di atas kepala manusia. Karena variabel
+        itu tidak pernah dibuat, tag-nya kosong dan manusianya tampil tanpa nama.
+      */
+      'let namaPembeli = pesanan.pembeli.nama\n' +
+      'console.log(namaPembeli)\nconsole.log(pesanan.total)\n',
     pemeriksa: { tipe: 'console', urutan: ['Dewi', '125000'] },
     skor: { langkah: 10, bantuan: 2, konsep: 3, kebebasan: 3 },
     petunjuk: [
@@ -1061,7 +1083,16 @@ const level: LevelKonten[] = [
     },
     kodeAwal: '\n',
     solusiAcuan:
-      'let qty = 12\nlet harga = 4500\nlet total = qty * harga\nconsole.log("Total: " + total)\n',
+      'let qty = 12\nlet harga = 4500\nlet total = qty * harga\n' +
+      /*
+        `pesan` DISIMPAN, bukan langsung dicetak.
+
+        CACAT YANG DIPERBAIKI: adegan level ini memakai `tag: 'pesan'` pada papan
+        harga — papannya harus bertuliskan "Total: 54000" PERSIS, karena soalnya
+        memang tentang BENTUK TEKS. Sebelumnya variabel `pesan` tidak pernah
+        dibuat, sehingga papannya kosong walaupun jawabannya benar.
+      */
+      'let pesan = "Total: " + total\nconsole.log(pesan)\n',
     pemeriksa: { tipe: 'console', urutan: ['Total: 54000'] },
     skor: { langkah: 10, bantuan: 3, konsep: 3, kebebasan: 3 },
     petunjuk: [

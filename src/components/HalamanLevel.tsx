@@ -244,12 +244,27 @@ export function HalamanLevel({ materi, nomor }: Props) {
     // Variabel yang menggerakkan adegan juga harus diambil, meskipun
     // pemeriksanya hanya memeriksa console. Tanpa ini, `apel = 6` tidak pernah
     // terbaca dan adegan tidak berubah.
+    /*
+      CACAT YANG DIPERBAIKI — `variabelAngka` TIDAK IKUT DIAMBIL.
+
+      Daftar ini tadinya hanya memuat `jumlah`, `variabelUtama`, dan
+      `variabelTeks`. `variabelAngka` — variabel yang nilainya ditulis sebagai
+      ANGKA BESAR di papan adegan — tertinggal. Akibatnya nilai hitungan pemain
+      tidak pernah sampai ke adegan, `tagAngka` selalu kosong, dan papan di
+      level hitung tampil kosong walaupun jawabannya benar.
+
+      Terlihat pertama kali di P2-1 ("Menambah dua angka"): papan hanya
+      menampilkan tanda "=" tanpa angka. Cacat ini sudah ada sejak P1 dan
+      mengenai SEMUA level ber-`variabelAngka` (mis. P1-11, P1-21, P1-22) —
+      tes render tidak bisa menangkapnya karena JSDOM tidak menjalankan sandbox.
+    */
     const dariAdegan = level.adegan
       ? level.adegan.makhluk
           .map((m) => m.jumlah)
           .filter((j): j is string => typeof j === 'string')
           .concat(level.adegan.variabelUtama ? [level.adegan.variabelUtama] : [])
           .concat(level.adegan.variabelTeks ? [level.adegan.variabelTeks] : [])
+          .concat(level.adegan.variabelAngka ? [level.adegan.variabelAngka] : [])
       : []
     return Array.from(new Set([...dariPemeriksa, ...dariAdegan]))
   }, [level])
@@ -506,8 +521,18 @@ export function HalamanLevel({ materi, nomor }: Props) {
             layar sempit dan baris terlipat, `flex-wrap` menurunkannya ke baris
             baru — dan di sana `ml-auto` tidak lagi berarti apa-apa, jadi tetap
             wajar.
+
+            `lg:pr-14` SIAPA YANG PUNYA MASALAH INI (terukur di peramban):
+              tombol SIANG/MALAM dipasang `fixed right-3 top-[68px]` oleh
+              `layout.tsx`, jadi ia MELAYANG di atas isi halaman. Di level P2-5
+              tombol "Level 6: Pangkat" berakhir di x=1405 sementara tombol tema
+              mulai di x=1392 — keduanya bertumpuk 13px, dan yang di atas
+              (tema, z-40) menangkap klik. Pemain tidak bisa pindah level.
+
+              Ruang 56px hanya diberikan di layar lebar, karena di layar sempit
+              tombol tema sudah turun ke bawah panah dan tidak bertabrakan.
           */}
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex items-center gap-2 lg:pr-14">
             {nomor > 1 && (
               <TautanTombol
                 href={`/level/${materi.kode}-${nomor - 1}`}
