@@ -15,7 +15,8 @@ import { PetaLevel } from '@/components/PetaLevel'
 import { TautanTombol } from '@/components/TautanTombol'
 import { cariMateri } from '@konten/daftar-materi'
 import { cariModul, semuaModul } from '@konten/index'
-import { totalSkor, TINGKATAN } from '@/lib/tipe'
+import { skorSah, xpLevel } from '@/lib/nilai'
+import { TINGKATAN } from '@/lib/tipe'
 
 export const revalidate = 3600
 
@@ -68,8 +69,9 @@ export default async function Halaman({ params }: Props) {
   const semuaLevel = modul.level.map((l) => ({
     nomor: l.nomor,
     judul: l.judul,
-    skor: totalSkor(l.skor),
-    xp: l.xp ?? 0,
+    // `skorSah`/`xpLevel` = rumus yang sama dengan server (`@/lib/nilai`).
+    skor: skorSah(l.skor),
+    xp: xpLevel(l),
   }))
 
   return (

@@ -25,6 +25,7 @@ import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { AdeganMakhluk } from '@/components/AdeganMakhluk'
+import { AjakanMasuk } from '@/components/AjakanMasuk'
 import { AsistenNaga } from '@/components/AsistenNaga'
 import { Badge } from '@/components/Badge'
 import { TautanTombol } from '@/components/TautanTombol'
@@ -32,13 +33,15 @@ import { Editor } from '@/components/Editor'
 import { PanelJalankan, type HasilTampil } from '@/components/PanelJalankan'
 import { PanelPenjelasan } from '@/components/PanelPenjelasan'
 import { Tombol } from '@/components/Tombol'
+import { levelTerbuka, pesanTerkunci } from '@/lib/akses'
 import { hitungAdegan, type AdeganTampil } from '@/lib/adegan'
+import { skorSah, xpLevel } from '@/lib/nilai'
 import { pesanAsisten, type KeadaanAsisten } from '@/lib/asisten'
 import { usePengawasKode } from '@/hooks/usePengawasKode'
 import { jalankanPemeriksa } from '@/lib/periksa'
 import type { MateriKonten } from '@/lib/tipe'
 import { totalSkor } from '@/lib/tipe'
-import { simpanSelesai } from '@/lib/progres-browser'
+import { bacaProgres, simpanSelesai } from '@/lib/progres-browser'
 import { simpanProgresLevel } from '@/actions/progres'
 
 type Props = {
@@ -55,6 +58,33 @@ export function HalamanLevel({ materi, nomor }: Props) {
   const [lulus, setLulus] = useState(false)
   const [keadaan, setKeadaan] = useState<KeadaanAsisten>(adalahUjian ? 'ujian' : 'menyapa')
   const [pesanGagal, setPesanGagal] = useState<string | undefined>(undefined)
+
+  /*
+    ==================================================================
+    LEVEL TERKUNCI — DIPERIKSA DI SINI, BUKAN HANYA DI PETA
+    ==================================================================
+
+    `PetaLevel` hanya MEWARNAI level terkunci; ia tetap `<Link>`, jadi alamat
+    `/level/P1-17` bisa dibuka langsung dengan mengetiknya, dari riwayat, atau
+    dari tautan yang dibagikan. Kalau halaman ini tidak memeriksa sendiri,
+    aturan "tidak ada lompat level" hanya berlaku bagi pemain yang menekan
+    tombol — bukan bagi alamat.
+
+    `null` berarti "belum diperiksa" (efek belum berjalan sesudah render
+    pertama). Selama itu halaman ditampilkan normal: menampilkan layar
+    "terkunci" sekejap lalu berubah menjadi bisa dimainkan lebih buruk daripada
+    menampilkan konten yang memang sudah ada.
+  */
+  const [terkunci, setTerkunci] = useState<boolean | null>(null)
+  useEffect(() => {
+    const progres = bacaProgres()
+    const kunciMateri = `${materi.kode}-`
+    const selesai: number[] = []
+    for (const [kunci, catatan] of Object.entries(progres.level)) {
+      if (kunci.startsWith(kunciMateri)) selesai.push(catatan.nomor)
+    }
+    setTerkunci(!levelTerbuka(nomor, { selesai }))
+  }, [materi.kode, nomor])
 
   /*
     ==================================================================
@@ -294,8 +324,14 @@ export function HalamanLevel({ materi, nomor }: Props) {
         const catatan = {
           materi: materi.kode,
           nomor: level.nomor,
-          skor: totalSkor(level.skor),
-          xp: level.xp ?? 0,
+          /*
+            `skorSah` dan `xpLevel` dari `@/lib/nilai` — rumus yang SAMA dengan
+            server. Sebelumnya di sini tertulis `level.xp ?? 0`, sementara
+            database memakai `@default(10)`; pemain tanpa akun akan melihat XP
+            lebih kecil daripada setelah ia login.
+          */
+          skor: skorSah(level.skor),
+          xp: xpLevel(level),
         }
 
         /*
@@ -331,6 +367,30 @@ export function HalamanLevel({ materi, nomor }: Props) {
         <p className="mt-3 text-tinta/70">
           Materi {materi.kode} hanya punya {materi.level.length} level.
         </p>
+        <TautanTombol
+          href={`/materi/${materi.kode}`}
+          judul={`Daftar level ${materi.nama}`}
+          className="mt-6"
+        >
+          Kembali ke daftar level
+        </TautanTombol>
+      </main>
+    )
+  }
+
+  if (terkunci) {
+    /*
+      LAYAR TERKUNCI — sengaja BUKAN `notFound()`.
+
+      `notFound()` akan menampilkan "Level tidak ditemukan", yang salah: levelnya
+      ada, hanya belum terbuka. Pemain yang membaca "tidak ditemukan" akan
+      mengira aplikasinya rusak, lalu berhenti. Pesan di bawah menyebut level
+      mana yang harus diselesaikan, jadi pemain tahu langkah berikutnya.
+    */
+    return (
+      <main className="mx-auto max-w-2xl px-4 py-16">
+        <h1 className="font-pixel text-2xl text-tinta">Level ini masih terkunci</h1>
+        <p className="mt-3 font-sans text-tinta/70">{pesanTerkunci(nomor)}</p>
         <TautanTombol
           href={`/materi/${materi.kode}`}
           judul={`Daftar level ${materi.nama}`}
@@ -662,6 +722,9 @@ export function HalamanLevel({ materi, nomor }: Props) {
               cukup.
             </p>
           )}
+
+          {/* AJAKAN MASUK — muncul setelah 5 level selesai, bukan di awal (D2). */}
+          <AjakanMasuk nonaktif={lulus} />
         </div>
 
         {/* ===== BARIS KEDUA: PENJELASAN MATERI, MEMBENTANG PENUH =====

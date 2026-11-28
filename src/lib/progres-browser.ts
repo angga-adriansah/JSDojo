@@ -16,6 +16,8 @@
  * tanpa progres tersimpan — bukan menampilkan galat ke pemain.
  */
 
+import { jumlahXp } from '@/lib/nilai'
+
 const KUNCI = 'jsdojo:progres:v1'
 
 export type CatatanLevel = {
@@ -97,9 +99,16 @@ export function levelBerikutnya(materi: string, jumlahLevel: number): number {
   return jumlahLevel
 }
 
-/** Total XP dari semua level yang selesai di peramban. */
+/**
+ * Total XP dari semua level yang selesai di peramban.
+ *
+ * Memakai `jumlahXp` dari `@/lib/nilai` — rumus yang SAMA dengan yang dipakai
+ * server. Sebelumnya di sini tertulis `c.xp ?? 0`, sementara database memakai
+ * `@default(10)`. Akibatnya pemain tanpa akun akan melihat XP lebih kecil
+ * daripada setelah ia login, seolah login menambah XP secara ajaib.
+ */
 export function totalXpBrowser(): number {
-  return Object.values(bacaProgres().level).reduce((n, c) => n + (c.xp ?? 0), 0)
+  return jumlahXp(Object.values(bacaProgres().level))
 }
 
 /** Menghapus seluruh progres peramban — dipakai setelah berhasil digabung ke akun. */

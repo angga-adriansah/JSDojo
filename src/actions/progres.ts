@@ -23,6 +23,7 @@
 import { revalidatePath } from 'next/cache'
 
 import { auth } from '@/lib/auth'
+import { jumlahXp } from '@/lib/nilai'
 import { prisma } from '@/lib/prisma'
 
 export type HasilUnggah = {
@@ -96,7 +97,13 @@ export async function simpanProgresLevel(level: MasukanLevel): Promise<HasilUngg
       where: { userId },
       select: { level: { select: { xp: true } } },
     })
-    const totalXp = semua.reduce((n, p) => n + (p.level?.xp ?? 0), 0)
+    /*
+      `jumlahXp` dari `@/lib/nilai`, BUKAN `reduce` yang ditulis ulang di sini.
+      Lihat alasan lengkapnya di kepala berkas itu: rumus yang sama tadinya ada
+      di tiga tempat, dan yang paling berbahaya bukan salah hitung melainkan
+      satu tempat lupa diperbarui saat aturan XP berubah.
+    */
+    const totalXp = jumlahXp(semua.map((p) => p.level))
 
     await prisma.user.update({ where: { id: userId }, data: { xp: totalXp } })
 
@@ -166,7 +173,7 @@ export async function unggahProgresPeramban(daftar: MasukanLevel[]): Promise<Has
     where: { userId },
     select: { level: { select: { xp: true } } },
   })
-  const totalXp = semua.reduce((n, p) => n + (p.level?.xp ?? 0), 0)
+  const totalXp = jumlahXp(semua.map((p) => p.level))
   await prisma.user.update({ where: { id: userId }, data: { xp: totalXp } })
 
   revalidatePath('/profil')

@@ -21,6 +21,7 @@
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 
+import { levelTerbuka, pesanTerkunci } from '@/lib/akses'
 import { bacaProgres, levelBerikutnya } from '@/lib/progres-browser'
 
 type LevelRingkas = {
@@ -92,24 +93,41 @@ export function PetaLevel({ kodeMateri, tahap, level }: Props) {
                 const sudah = selesai.has(l.nomor)
                 const disarankan = l.nomor === berikut && !sudah
                 const ujian = l.nomor === level.length
+                /*
+                  TERKUNCI = nomor level di atas batas. Ditentukan `levelTerbuka`
+                  dari `@/lib/akses` — SATU aturan yang sama dengan halaman level.
+
+                  KENAPA TETAP DITAMPILKAN, BUKAN DISEMBUNYIKAN: pemain perlu
+                  melihat bahwa materinya punya 25 level dan ujian di ujung. Peta
+                  yang menyembunyikan level terkunci membuat materi tampak lebih
+                  pendek daripada kenyataannya.
+                */
+                const terkunci = !levelTerbuka(l.nomor, { selesai: [...selesai] })
                 return (
                   <li key={l.nomor} className={ujian ? 'col-span-2' : ''}>
                     <Link
                       href={`/level/${kodeMateri}-${l.nomor}`}
-                      title={`Level ${l.nomor}: ${l.judul}`}
+                      title={
+                        terkunci
+                          ? pesanTerkunci(l.nomor)
+                          : `Level ${l.nomor}: ${l.judul}`
+                      }
+                      aria-disabled={terkunci}
                       className={[
                         'pixel-tegas flex h-14 flex-col items-center justify-center border-[3px] border-tinta font-badge text-xs uppercase leading-none transition-transform duration-75',
                         'active:translate-x-[3px] active:translate-y-[3px] active:shadow-none',
                         sudah
                           ? 'bg-sukses text-white shadow-pixel-sm'
-                          : disarankan
-                            ? 'bg-brand text-white shadow-pixel-sm'
-                            : 'bg-surface-white text-tinta shadow-pixel-sm hover:bg-brand-soft',
+                          : terkunci
+                            ? 'bg-surface-white text-tinta/40 shadow-pixel-sm'
+                            : disarankan
+                              ? 'bg-brand text-white shadow-pixel-sm'
+                              : 'bg-surface-white text-tinta shadow-pixel-sm hover:bg-brand-soft',
                       ].join(' ')}
                     >
                       <span>{ujian ? 'UJIAN' : l.nomor}</span>
                       <span className="mt-1 text-[10px] opacity-80">
-                        {sudah ? '✓' : `${l.skor}`}
+                        {sudah ? '✓' : terkunci ? '🔒' : `${l.skor}`}
                       </span>
                     </Link>
                   </li>
