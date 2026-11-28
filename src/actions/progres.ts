@@ -1,0 +1,183 @@
+'use server'
+
+/**
+ * PROGRES KE AKUN — menyimpan hasil level dan menggabungkan progres peramban.
+ *
+ * KEPUTUSAN PEMILIK (D2): login ditawarkan SETELAH Level 5 materi pertama.
+ * Artinya pemain bisa menyelesaikan 5 level tanpa akun, dan progresnya sudah
+ * tercatat di localStorage. Saat ia login, progres itu HARUS ikut — bukan
+ * hilang karena akun baru mulai dari kosong. Itu akan menghukum pemain karena
+ * mencoba, dan tidak ada yang lebih cepat membuat orang berhenti bermain.
+ *
+ * ATURAN PENGGABUNGAN — GABUNG, JANGAN TIMPA:
+ *   Akun mungkin sudah punya progres (dari perangkat lain). Peramban juga punya.
+ *   Yang benar adalah GABUNGAN keduanya. Menimpa berarti membuang salah satu,
+ *   dan pemain tidak akan tahu yang mana yang hilang.
+ *
+ * ATURAN KEDUA — XP TIDAK PERNAH BERKURANG:
+ *   `Progres @@unique([userId, levelId])` menjamin satu level dihitung sekali.
+ *   Karena itu XP dihitung ULANG dari jumlah baris progres, bukan ditambah
+ *   satu per satu. Dengan cara itu, memanggil fungsi ini dua kali (halaman
+ *   dimuat ulang, jaringan putus lalu dicoba lagi) tidak menggandakan XP.
+ */
+import { revalidatePath } from 'next/cache'
+
+import { auth } from '@/lib/auth'
+import { prisma } from '@/lib/prisma'
+
+export type HasilUnggah = {
+  ok: boolean
+  /** Pesan untuk ditampilkan apa adanya — bahasa manusia, bukan kode galat. */
+  pesan: string
+  /** Jumlah level yang BARU masuk ke akun pada panggilan ini. */
+  ditambahkan?: number
+}
+
+type MasukanLevel = {
+  /** "P1" */
+  materi: string
+  nomor: number
+  /** Total skor 0..12. Disimpan sebagai penanda kualitas, bukan untuk XP. */
+  skor: number
+  xp: number
+}
+
+/**
+ * Menyimpan satu level selesai ke akun pemain yang sedang login.
+ *
+ * Mengembalikan `{ ok: false }` dengan pesan yang bisa dibaca pemain bila belum
+ * login — BUKAN melempar galat. Level tetap dimainkan dan tercatat di
+ * peramban; hanya penyimpanan ke akun yang tidak terjadi.
+ */
+export async function simpanProgresLevel(level: MasukanLevel): Promise<HasilUnggah> {
+  const sesi = await auth()
+  const userId = sesi?.user?.id
+  if (!userId) {
+    return { ok: false, pesan: 'Progres tersimpan di peramban ini saja. Masuk untuk menyimpannya ke akunmu.' }
+  }
+
+  if (!Number.isInteger(level.nomor) || level.nomor < 1) {
+    return { ok: false, pesan: 'Nomor level tidak sah.' }
+  }
+  if (typeof level.materi !== 'string' || !/^[PM]\d+$/.test(level.materi)) {
+    return { ok: false, pesan: 'Kode materi tidak sah.' }
+  }
+
+  const levelId = `${level.materi}-${level.nomor}`
+
+  /*
+    Level mungkin belum ada di database (seed belum dijalankan). Diperiksa
+    lebih dulu supaya pesannya jelas, bukan galat kunci asing yang misterius.
+  */
+  const adaLevel = await prisma.level.findUnique({ where: { id: levelId }, select: { xp: true } })
+  if (!adaLevel) {
+    return {
+      ok: false,
+      pesan: 'Data level belum ada di server. Jalankan seed database lebih dulu.',
+    }
+  }
+
+  try {
+    await prisma.progres.upsert({
+      where: { userId_levelId: { userId, levelId } },
+      // Sudah pernah selesai: jangan sentuh apa pun. Waktu selesai pertama
+      // dipertahankan supaya statistik harian tidak bergeser.
+      update: {},
+      create: { userId, levelId },
+    })
+
+    /*
+      XP DIHITUNG ULANG dari seluruh progres, bukan ditambah. Lihat catatan
+      "XP TIDAK PERNAH BERKURANG" di atas: cara ini membuat panggilan berulang
+      aman, dan hasilnya selalu cocok dengan jumlah level yang benar-benar
+      selesai.
+    */
+    const semua = await prisma.progres.findMany({
+      where: { userId },
+      select: { level: { select: { xp: true } } },
+    })
+    const totalXp = semua.reduce((n, p) => n + (p.level?.xp ?? 0), 0)
+
+    await prisma.user.update({ where: { id: userId }, data: { xp: totalXp } })
+
+    revalidatePath('/profil')
+    return { ok: true, pesan: 'Progres tersimpan di akunmu.' }
+  } catch (e) {
+    console.error('[simpanProgresLevel] gagal:', e)
+    return { ok: false, pesan: 'Progres belum bisa disimpan ke akun. Coba lagi nanti.' }
+  }
+}
+
+/**
+ * Menggabungkan SELURUH progres peramban ke akun. Dipanggil sekali setelah login.
+ *
+ * Mengembalikan jumlah level yang baru masuk, supaya pemain bisa diberi tahu
+ * ("5 level dari perangkat ini sudah digabungkan") alih-alih dibiarkan
+ * bertanya-tanya apakah progresnya selamat.
+ */
+export async function unggahProgresPeramban(daftar: MasukanLevel[]): Promise<HasilUnggah> {
+  const sesi = await auth()
+  const userId = sesi?.user?.id
+  if (!userId) return { ok: false, pesan: 'Belum masuk.' }
+
+  if (!Array.isArray(daftar) || daftar.length === 0) {
+    return { ok: true, pesan: 'Tidak ada progres di perangkat ini untuk digabungkan.', ditambahkan: 0 }
+  }
+
+  /*
+    Batasi jumlahnya. Ini masukan dari peramban, jadi tidak boleh dipercaya
+    tanpa batas: tanpa pagar ini, satu permintaan bisa berisi ratusan ribu
+    baris dan menghabiskan kuota database gratis.
+  */
+  const bersih = daftar
+    .filter(
+      (l) =>
+        typeof l?.materi === 'string' &&
+        /^[PM]\d+$/.test(l.materi) &&
+        Number.isInteger(l?.nomor) &&
+        l.nomor >= 1 &&
+        l.nomor <= 99,
+    )
+    .slice(0, 400)
+
+  if (bersih.length === 0) {
+    return { ok: true, pesan: 'Tidak ada progres yang sah untuk digabungkan.', ditambahkan: 0 }
+  }
+
+  const idYangDiminta = bersih.map((l) => `${l.materi}-${l.nomor}`)
+  const levelAda = await prisma.level.findMany({
+    where: { id: { in: idYangDiminta } },
+    select: { id: true },
+  })
+  const idSah = new Set(levelAda.map((l) => l.id))
+
+  /*
+    `createMany` + `skipDuplicates` melakukan penggabungan dalam SATU query.
+    Ini penting bukan hanya karena cepat: dengan banyak panggilan `upsert`
+    berurutan, kegagalan di tengah membuat sebagian progres masuk dan sebagian
+    tidak, dan pemain melihat jumlah yang tidak masuk akal.
+  */
+  const hasil = await prisma.progres.createMany({
+    data: [...idSah].map((levelId) => ({ userId, levelId })),
+    skipDuplicates: true,
+  })
+
+  const semua = await prisma.progres.findMany({
+    where: { userId },
+    select: { level: { select: { xp: true } } },
+  })
+  const totalXp = semua.reduce((n, p) => n + (p.level?.xp ?? 0), 0)
+  await prisma.user.update({ where: { id: userId }, data: { xp: totalXp } })
+
+  revalidatePath('/profil')
+  revalidatePath('/')
+
+  return {
+    ok: true,
+    pesan:
+      hasil.count > 0
+        ? `${hasil.count} level dari perangkat ini sudah digabungkan ke akunmu.`
+        : 'Semua level dari perangkat ini sudah ada di akunmu.',
+    ditambahkan: hasil.count,
+  }
+}

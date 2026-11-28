@@ -1,0 +1,115 @@
+/**
+ * Isi `<iframe sandbox>` tempat kode pemain berjalan.
+ *
+ * BERKAS INI BUKAN MODUL APLIKASI BIASA. Ia dibaca sebagai TEKS oleh host,
+ * lalu dikirim ke iframe lewat `srcdoc`. Berkas ini juga harus bisa dibaca
+ * dari Node saat tes, jadi tidak boleh memakai API peramban di tingkat atas.
+ *
+ * ============================================================================
+ * JANJI KEAMANAN (docs/desain-v4.md §7.2) — dan mengapa tiap bagian ada
+ * ============================================================================
+ *
+ * 1. `sandbox="allow-scripts"` TANPA `allow-same-origin` (dipasang di
+ *    `jalankan.ts`). Tanpa `allow-same-origin`, dokumen ini mendapat ORIGIN
+ *    OPAQUE: ia tidak bisa membaca cookie, localStorage, DOM, maupun variabel
+ *    JavaScript halaman induk. Kalau `allow-same-origin` ditambahkan, kode
+ *    pemain bisa membuka kembali atribut `sandbox` lewat DOM induk — sandbox
+ *    jadi sia-sia. Ini baris yang tidak boleh diubah tanpa persetujuan pemilik.
+ *
+ * 2. CSP `connect-src 'none'` — kode pemain tidak bisa mengirim data ke mana
+ *    pun. `default-src 'none'` menutup gambar/skrip/font luar.
+ *
+ * 3. Batas waktu 3 detik, dijalankan di dalam WORKER. Kalau kode pemain
+ *    berisi while(true){}, mematikannya dari luar tidak mungkin: satu thread
+ *    yang sibuk tidak bisa memeriksa dirinya sendiri. Karena itu kode
+ *    dijalankan di Web Worker terpisah yang bisa di-terminate().
+ *
+ * 4. Hasil dikirim sebagai DATA (JSON), bukan HTML yang disisipkan.
+ *
+ * RIWAYAT KESALAHAN YANG MAHAL: versi pertama menyusun skrip worker sebagai
+ * string di dalam template literal. Escape bersarang (`\\u0022`, `\\n`)
+ * membuat skrip yang sampai ke peramban BERBEDA dari yang tertulis, dan
+ * galatnya hanya muncul sebagai "Invalid or unexpected token" saat dijalankan
+ * — tidak terlihat saat dibaca. Sekarang skrip worker ada di `worker.js`
+ * sebagai berkas mandiri, jadi isinya adalah dirinya sendiri.
+ */
+
+/** Batas waktu satu kali menjalankan kode pemain, dalam milidetik. */
+export const BATAS_MS = 3000
+
+/**
+ * Skrip worker. Diisi oleh pemanggil (`dokumen.ts` tidak membaca berkas
+ * sendiri) supaya modul yang sama bisa dipakai di peramban dan di tes Node.
+ */
+export function buatDokumenSandbox(skripWorker: string): string {
+  // Skrip host di dalam iframe: membuat Worker, menjalankan, dan menegakkan
+  // batas waktu. Ditulis sebagai fungsi yang di-`toString()` supaya isinya
+  // tetap terbaca sebagai JavaScript di berkas ini, bukan sebagai string
+  // dengan escape bersarang.
+  const skripHost = `
+    var BATAS_MS = ${BATAS_MS}
+    var skripWorker = ${JSON.stringify(skripWorker)}
+    var urlWorker = URL.createObjectURL(new Blob([skripWorker], { type: 'text/javascript' }))
+
+    window.addEventListener('message', function (e) {
+      var data = e.data || {}
+      if (data.jenis !== 'jalankan') return
+
+      var selesai = false
+      var pekerja = new Worker(urlWorker)
+
+      var jam = setTimeout(function () {
+        if (selesai) return
+        selesai = true
+        pekerja.terminate()
+        window.parent.postMessage({
+          jenis: 'hasil',
+          id: data.id,
+          hasil: {
+            log: [],
+            nilai: {},
+            galat: 'Waktu habis: kode berjalan lebih dari ' + (BATAS_MS / 1000) + ' detik. Periksa apakah ada perulangan yang tidak pernah berhenti.',
+            html: null
+          }
+        }, '*')
+      }, BATAS_MS)
+
+      pekerja.onmessage = function (ev) {
+        if (selesai) return
+        selesai = true
+        clearTimeout(jam)
+        pekerja.terminate()
+        window.parent.postMessage({ jenis: 'hasil', id: data.id, hasil: ev.data }, '*')
+      }
+
+      pekerja.onerror = function (ev) {
+        if (selesai) return
+        selesai = true
+        clearTimeout(jam)
+        pekerja.terminate()
+        window.parent.postMessage({
+          jenis: 'hasil',
+          id: data.id,
+          hasil: { log: [], nilai: {}, galat: ev.message || 'Kode gagal dijalankan.', html: null }
+        }, '*')
+      }
+
+      pekerja.postMessage({ kode: data.kode, namaAmbil: data.namaAmbil || [] })
+    })
+
+    window.parent.postMessage({ jenis: 'siap' }, '*')
+  `
+
+  // Dokumen ini sekecil mungkin: tidak ada yang dimuat dari luar.
+  return `<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' blob:; worker-src blob:; connect-src 'none'; img-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>JSDojo Sandbox</title>
+</head>
+<body>
+<script>${skripHost}<\/script>
+</body>
+</html>`
+}

@@ -1,0 +1,126 @@
+'use client'
+
+/**
+ * GRAFIK BATANG PIXEL — digambar sendiri, tanpa library.
+ *
+ * KEPUTUSAN PEMILIK: grafik batang dibuat sendiri, bukan memakai `recharts`.
+ *
+ * KENAPA TANPA LIBRARY, DAN BUKAN HANYA SOAL UKURAN BERKAS:
+ *   Library grafik menggambar dengan kurva, gradien, dan sudut membulat. Untuk
+ *   memaksa hasilnya terlihat pixel art, hampir setiap bagiannya harus ditimpa
+ *   — dan yang tersisa hanyalah pembungkus yang berat. Batang pixel yang jujur
+ *   hanyalah persegi panjang bertangga; menggambarnya sendiri lebih singkat
+ *   daripada mengonfigurasi library agar berhenti membulat.
+ *
+ * KENAPA MEMAKAI `<div>` BERLATAR, BUKAN `<svg>`:
+ *   Tinggi batang ditulis sebagai persentase, sehingga batang mengikuti tinggi
+ *   wadahnya tanpa perlu mengukur apa pun di JavaScript. Dengan `<svg>` kita
+ *   harus tahu tinggi pasti untuk menghitung koordinat — dan tinggi itu berubah
+ *   saat jendela diubah ukurannya.
+ *
+ * AKSESIBILITAS: batang (yang hanya menyampaikan angka secara visual) diberi
+ * `aria-hidden`, dan angka sebenarnya ditulis sebagai teks di sebelahnya. Pembaca
+ * layar tidak bisa "melihat" tinggi batang; ia butuh angkanya.
+ */
+
+export type BatangData = {
+  /** Label pendek di bawah batang, mis. "P1". */
+  label: string
+  /** Nama lengkap untuk tooltip dan pembaca layar. */
+  nama: string
+  /** Nilai sekarang. */
+  nilai: number
+  /** Nilai maksimum — tinggi batang penuh. */
+  maks: number
+  /** Apakah materi ini sedang dikerjakan (disorot). */
+  aktif?: boolean
+}
+
+export function GrafikBatang({ data, judul }: { data: BatangData[]; judul: string }) {
+  /*
+    Skala diambil dari nilai TERBESAR di antara `maks`, bukan dari 25 yang
+    ditulis mati. Materi bisa punya 25, 30, atau 35 level; memakai angka mati
+    membuat batang materi 35 level terpotong di puncak dan terlihat seperti
+    kesalahan hitung.
+  */
+  const puncak = Math.max(...data.map((d) => d.maks), 1)
+
+  return (
+    <figure data-grafik-progres>
+      <figcaption className="font-badge text-[10px] uppercase tracking-wider text-tinta/60">
+        {judul}
+      </figcaption>
+
+      {/*
+        `items-end` membuat batang tumbuh DARI BAWAH. Tanpa itu, batang pendek
+        akan menggantung di atas dan terlihat seperti batang kosong.
+      */}
+      <div className="mt-3 flex items-end gap-2 overflow-x-auto pb-1" style={{ height: 132 }}>
+        {data.map((d) => {
+          const penuh = d.maks > 0 ? d.nilai / d.maks : 0
+          // Tinggi minimum 2px: nol harus TERLIHAT sebagai batang kosong, bukan
+          // sebagai tidak ada batang sama sekali (pemain akan mengira rusak).
+          const tinggi = Math.max(2, Math.round(penuh * 100))
+
+          return (
+            <div key={d.label} className="flex min-w-0 flex-1 flex-col items-center gap-1">
+              <span className="font-mono text-[10px] leading-none text-tinta/55">
+                {d.nilai}
+                <span className="text-tinta/30">/{d.maks}</span>
+              </span>
+
+              <div
+                className="relative flex w-full max-w-[38px] flex-1 items-end"
+                title={`${d.nama}: ${d.nilai} dari ${d.maks} level`}
+              >
+                {/* Rel kosong — memberi tahu pemain seberapa tinggi "penuh". */}
+                <div className="absolute inset-0 border-2 border-tinta/25 bg-surface-white/40" />
+                <div
+                  aria-hidden="true"
+                  className={`relative w-full border-2 border-tinta ${
+                    d.aktif ? 'bg-brand' : 'bg-brand/45'
+                  }`}
+                  style={{ height: `${tinggi}%` }}
+                />
+              </div>
+
+              <span
+                className={`font-badge text-[10px] uppercase ${
+                  d.aktif ? 'text-brand' : 'text-tinta/55'
+                }`}
+              >
+                {d.label}
+              </span>
+            </div>
+          )
+        })}
+      </div>
+
+      {/* Tabel tersembunyi untuk pembaca layar — angka yang sama, tanpa batang. */}
+      <table className="sr-only">
+        <caption>{judul}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Materi</th>
+            <th scope="col">Selesai</th>
+            <th scope="col">Jumlah level</th>
+          </tr>
+        </thead>
+        <tbody>
+          {data.map((d) => (
+            <tr key={d.label}>
+              <th scope="row">{d.nama}</th>
+              <td>{d.nilai}</td>
+              <td>{d.maks}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      {/* Skala puncak ditulis apa adanya, supaya rel "penuh" tidak ambigu. */}
+      <p className="mt-1 font-sans text-[11px] text-tinta/45">
+        Skala penuh = {puncak} level (materi terpanjang).
+      </p>
+    </figure>
+  )
+}

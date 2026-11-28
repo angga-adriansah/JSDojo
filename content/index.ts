@@ -1,0 +1,25 @@
+/**
+ * Pendaftar modul konten.
+ *
+ * SETIAP MATERI YANG SUDAH DITULIS WAJIB DIDAFTARKAN DI SINI.
+ * `tests/konten.test.ts` memeriksa bahwa ke-16 materi di
+ * `content/daftar-materi.ts` punya modul terdaftar, jadi materi yang lupa
+ * didaftarkan akan GAGAL, bukan diam-diam hilang dari aplikasi.
+ *
+ * URUTAN PENTING: `semuaModul` dipakai seed database, dan `Level.id` dibentuk
+ * dari `kode` + `nomor`, jadi urutannya tidak memengaruhi id. Tetap dijaga
+ * urut supaya keluaran seed bisa dibaca manusia.
+ */
+import type { MateriKonten } from '@/lib/tipe'
+
+import { P1 } from './p1-variabel'
+
+export const semuaModul: MateriKonten[] = [P1]
+
+/** Mencari modul berdasarkan kode materi. `undefined` bila belum ditulis. */
+export function cariModul(kode: string): MateriKonten | undefined {
+  return semuaModul.find((m) => m.kode === kode)
+}
+
+/** Jumlah level yang sudah benar-benar ditulis, untuk ditampilkan di beranda. */
+export const JUMLAH_LEVEL_SIAP = semuaModul.reduce((n, m) => n + m.level.length, 0)

@@ -1,0 +1,139 @@
+// Skema JSDojo — acuan: docs/SRS.md §10 (ERD) dan docs/desain-v4.md §7.3
+//
+// Aturan penting:
+//  - Nama tabel fisik HURUF KECIL JAMAK lewat @@map (users, materi, levels, progres).
+//    Kesalahan klasik: memeriksa tabel "User" lalu menyimpulkan database kosong.
+//  - `Level.pemeriksa` dan `Level.skor` disimpan sebagai DATA (Json), bukan kode.
+//    Penilaian 100% di browser; server hanya menyimpan.
+//  - `Progres` unik per (userId, levelId) supaya XP tidak bertambah dua kali.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  image     String?
+  /// 1 = PEMULA, 2 = MID
+  tingkatan Int      @default(1)
+  xp        Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  progres  Progres[]
+  accounts Account[]
+  sessions Session[]
+
+  @@map("users")
+}
+
+model Materi {
+  id        String @id @default(cuid())
+  /// 1 = PEMULA, 2 = MID
+  tingkatan Int
+  /// 1..8 dalam satu tingkatan
+  urutan    Int
+  /// "P1", "M3" — unik di seluruh aplikasi
+  kode      String @unique
+  nama      String
+  tujuan    String
+
+  levels Level[]
+
+  @@unique([tingkatan, urutan])
+  @@map("materi")
+}
+
+model Level {
+  id          String @id @default(cuid())
+  materiId    String
+  /// 1..25 (M3/M5 = 35, M6 = 30)
+  nomor       Int
+  judul       String
+  instruksi   String
+  kodeAwal    String
+  /// Solusi acuan — wajib, dipakai tes kualitas: solusi harus lulus pemeriksanya sendiri.
+  solusiAcuan String
+  /// Data pemeriksa (bukan kode). Bentuknya dijelaskan di src/lib/penilai.ts
+  pemeriksa   Json
+  /// Skor 4 sumbu: langkah, bantuan, konsep, kebebasan
+  skor        Json
+  /// Tepat 3 petunjuk. Level ujian = array kosong (tanpa petunjuk).
+  petunjuk    String[]
+  xp          Int    @default(10)
+
+  materi  Materi   @relation(fields: [materiId], references: [id], onDelete: Cascade)
+  progres Progres[]
+
+  @@unique([materiId, nomor])
+  @@index([materiId])
+  @@map("levels")
+}
+
+model Progres {
+  id          String   @id @default(cuid())
+  userId      String
+  levelId     String
+  selesaiPada DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  level Level @relation(fields: [levelId], references: [id], onDelete: Cascade)
+
+  /// Satu user hanya bisa menyelesaikan satu level sekali
+  @@unique([userId, levelId])
+  @@index([userId])
+  @@map("progres")
+}
+
+// ---------------------------------------------------------------------------
+// Tabel bawaan Auth.js v5 (Prisma adapter). Tidak dirancang manual.
+// Strategi sesi = jwt, jadi tabel `sessions` tidak dipakai, tapi tetap dibuat
+// adapter. Lihat SRS §10.5.
+// ---------------------------------------------------------------------------
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}

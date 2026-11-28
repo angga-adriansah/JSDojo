@@ -1,0 +1,585 @@
+@import 'tailwindcss';
+
+/*
+ * Sistem desain Neo-Pixel — MENGIKAT.
+ * Acuan: docs/sistem-desain-ui.md (diturunkan dari
+ * prd_panduan_sistem_desain_ui_pixel_art_tailwind_css.html).
+ *
+ * Aturan inti: 70% UI modern (font-sans, sudut membulat) : 30% titik pixel
+ * (judul, logo, maskot, ikon). Palet TERANG sebagai BAWAAN.
+ *
+ * ==================================================================
+ * MODE MALAM — PERMINTAAN PEMILIK
+ * ==================================================================
+ *
+ * Pemilik meminta: "buat toggle mode dark, jika dark maka akan menjadi malam".
+ * Artinya bukan sekadar latar jadi hitam: pemandangan siang (matahari, langit
+ * biru, rumput hijau) harus berubah menjadi SUASANA MALAM (bulan, langit
+ * berbintang, tanah gelap, kunang-kunang, jendela menyala).
+ *
+ * CARA MEWUJUDKANNYA: warna dijadikan TOKEN, bukan angka yang tersebar.
+ *
+ *   KENAPA BUKAN MENYALIN PEMANDANGAN JADI DUA VERSI:
+ *     `PemandanganPixel` punya 913 baris dengan 19 warna. Kalau versi malam
+ *     dibuat sebagai salinan terpisah, kedua salinan pasti berbeda diam-diam
+ *     begitu salah satunya diperbaiki — dan tidak ada tes yang bisa menangkap
+ *     "gambarnya mirip tapi tidak sama". Dengan token, hanya NILAI yang
+ *     berbeda; bentuknya satu dan sama.
+ *
+ *   KENAPA `@theme` TETAP DIPAKAI UNTUK SIANG:
+ *     `@theme` menghasilkan utilitas Tailwind (`bg-canvas`, `text-ink-primary`).
+ *     Nilainya ditimpa di `[data-tema='malam']` di bawah, sehingga SEMUA
+ *     komponen ikut berubah tanpa satu pun kelas `dark:` ditambahkan ke
+ *     markup. Itu penting karena menambah `dark:` di ratusan tempat berarti
+ *     satu tempat yang terlewat = satu bagian yang tetap terang di tengah
+ *     halaman gelap.
+ */
+@theme {
+  /* --- Warna dasar (§2.1) — NILAI SIANG --- */
+  --color-canvas: #f8f8fa;
+  --color-gridline: #eaeaef;
+  --color-brand: #ec268f;
+  --color-brand-hover: #d41c7d;
+  --color-brand-soft: #fce8f3;
+  --color-surface-card: #fff6fa;
+  --color-surface-white: #ffffff;
+  --color-ink-primary: #141115;
+  --color-ink-secondary: #5a5560;
+  --color-ink-muted: #8c8594;
+  --color-subtle: #e4dfea;
+
+  /* --- Warna KEADAAN (sukses / peringatan / kertas penjelasan) ---
+     Ditulis sebagai token, bukan hex di dalam kelas Tailwind.
+
+     KENAPA: mode malam bekerja dengan MENIMPA nilai token. Hex yang ditulis
+     langsung di kelas (`bg-[#FFFBEB]`) berada di luar sistem itu, sehingga di
+     mode malam latarnya tetap terang sementara teks di atasnya berubah menjadi
+     terang juga — panelnya nyaris tidak terbaca. Cacat ini benar-benar terjadi
+     pada panel penjelasan dan ditemukan pemilik, bukan oleh tes. */
+  --color-sukses: #16a34a;
+  --color-sukses-tekan: #15803d;
+  --color-sukses-latar: #f0fdf4;
+  --color-sukses-tinta: #14532d;
+  --color-sukses-latar-tegas: #dcfce7;
+  --color-peringatan: #f59e0b;
+  --color-peringatan-latar: #fef9c3;
+  --color-penjelasan: #fffbeb;
+  --color-gutter: #f1f1f4;
+  --color-gutter-garis: #d8d8de;
+
+  /* --- Tipografi (§2.2) --- */
+  --font-pixel: var(--font-pixelify), 'Silkscreen', monospace;
+  --font-badge: var(--font-silkscreen), monospace;
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+
+  /* --- Bayangan keras (§2.3) — bukan blur ---
+     Warnanya token karena di malam hari bayangan hitam di atas latar gelap
+     tidak terlihat sama sekali; bayangan harus menjadi TERANG. */
+  --shadow-pixel-ink: 6px 6px 0px var(--color-bayangan);
+  --shadow-pixel-pink: 6px 6px 0px #ec268f;
+  --shadow-pixel-sm: 3px 3px 0px var(--color-bayangan);
+  --shadow-prompt-glow: 0 8px 24px rgba(236, 38, 143, 0.14);
+
+  /* --- Grid kertas 20px (§2.4) --- */
+  --background-image-graph-grid:
+    linear-gradient(to right, var(--color-gridline) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--color-gridline) 1px, transparent 1px);
+  --background-size-grid-20: 20px 20px;
+
+  /* --- Animasi bertahap (§2.5) — wajib steps() --- */
+  --animate-pixel-float: pixelFloat 2.2s steps(3, end) infinite;
+  --animate-pixel-blink: pixelBlink 3.5s steps(1, end) infinite;
+  --animate-water-flow: waterFlow 1.2s steps(4, end) infinite;
+  --animate-waterfall-drop: waterfallDrop 0.8s steps(4, end) infinite;
+  --animate-petal-fall: petalFall 2.8s steps(6, end) infinite;
+}
+
+/*
+ * ==================================================================
+ * NILAI SIANG — dipakai sebagai BAWAAN (tanpa atribut apa pun)
+ * ==================================================================
+ *
+ * `--color-bayangan` sengaja dipisah dari `--color-ink-primary`: di siang hari
+ * keduanya sama-sama gelap, tetapi di malam hari bayangan harus TERANG
+ * sementara teks juga terang. Kalau digabung, salah satu pasti salah.
+ */
+:root {
+  --color-bayangan: #141115;
+  /* Sintaks editor — SIANG: kontras tinggi di atas putih. */
+  --sintaks-kunci: #b8146a;
+  --sintaks-nilai: #0284c7;
+  --sintaks-komentar: #5a5560;
+
+  /* --- Token PEMANDANGAN (dipakai `PemandanganPixel`) --- */
+  --pemandangan-langit-atas: #f8f8fa;
+  --pemandangan-langit-tengah: #ffffff;
+  --pemandangan-langit-bawah: #fce8f3;
+  --pemandangan-matahari: #ec268f;
+  --pemandangan-matahari-terang: #ff7ac2;
+  --pemandangan-matahari-halo: #f7c6e0;
+  --pemandangan-awan: #ffffff;
+  --pemandangan-awan-bayang: #e4dfea;
+  --pemandangan-burung: #141115;
+  --pemandangan-burung-bayang: #b8146a;
+  --pemandangan-bintang: #ffffff;
+  --pemandangan-gunung-jauh: #e6d4e3;
+  --pemandangan-gunung-dekat: #d5b8d0;
+  --pemandangan-gunung-saluran: #fce8f3;
+  --pemandangan-gunung-saluran2: #f7c6e0;
+  --pemandangan-daratan: #fce8f3;
+  --pemandangan-daratan-gelap: #f2acd2;
+  --pemandangan-bukit: #e87db4;
+  --pemandangan-bukit-gelap: #c2528c;
+  --pemandangan-air: #e0f2fe;
+  --pemandangan-air-terang: #38bdf8;
+  --pemandangan-air-gelap: #0284c7;
+  --pemandangan-batang: #592e42;
+  --pemandangan-daun: #fce8f3;
+  --pemandangan-daun-bayang: #f7c6e0;
+  /* Kanopi pohon sakura. SENGAJA dipisah dari --pemandangan-matahari: dulu
+     mahkota pohon memakai token matahari, sehingga saat matahari berubah jadi
+     bulan di malam hari, SELURUH POHON ikut memutih menyala — cacat yang
+     terlihat di scripts/bukti-malam.png sebelum perbaikan ini. */
+  --pemandangan-pohon: #ec268f;
+  --pemandangan-pohon-terang: #ff7ac2;
+
+  /* --- Token ADEGAN (dipakai `AdeganMakhluk` di halaman level) ---
+     Dipisah dari token pemandangan karena adegannya berbeda: langit adegan
+     hanya dua pita, dan tanahnya tiga lapis rumput. */
+  --adegan-langit-atas: #dbeafe;
+  --adegan-langit-bawah: #eaf6ff;
+  --adegan-awan: #ffffff;
+  --adegan-tanah-0: #c7e9b0;
+  --adegan-tanah-1: #a8d98f;
+  --adegan-tanah-2: #86c46e;
+  --adegan-tanah-0-gelap: #b2dfa0;
+  --adegan-tanah-1-gelap: #94ce7c;
+  --adegan-tanah-2-gelap: #6fb25a;
+  /* Bulan & bintang adegan. Siang: tidak terlihat (lapisan disembunyikan),
+     tetapi nilainya harus tetap ada agar tidak ada warna yang tidak terdefinisi. */
+  --adegan-bulan: #e8ecf7;
+  --adegan-bintang: #ffffff;
+  /* Cahaya malam: kunang-kunang dan pantulan bulan. Dipakai HANYA di lapisan
+     malam, tetapi tetap token supaya tidak ada warna mati di komponen. */
+  --pemandangan-cahaya: #fde047;
+  --pemandangan-pantulan: #e8ecf7;
+}
+
+/*
+ * ==================================================================
+ * NILAI MALAM
+ * ==================================================================
+ *
+ * Dipasang lewat `[data-tema='malam']` pada `<html>`. Tombol toggle di navbar
+ * menulis atribut itu (lihat `TombolTema.tsx`).
+ *
+ * PRINSIP WARNA MALAM:
+ *   1. MEREK TETAP. `--color-brand` TIDAK diubah: pink #EC268F adalah
+ *      identitas JSDojo. Yang berubah hanya latar dan teks.
+ *   2. BUKAN HITAM MURNI. Latar memakai ungu sangat gelap (#14111A..) agar
+ *      masih terasa keluarga warna yang sama dengan siang, bukan abu-abu mati.
+ *   3. TEKS TIDAK PUTIH MURNI. Putih murni di atas gelap menyilaukan pada
+ *      layar lama; dipakai #F3EFF5 yang sedikit hangat.
+ *   4. BAYANGAN JADI TERANG. Pixel art memakai bayangan keras tanpa blur; di
+ *      atas latar gelap, bayangan hitam tidak terlihat sehingga tombol kehilangan
+ *      kesan "timbul". Karena itu bayangannya dibalik jadi warna pucat.
+ *   5. AIR TETAP BIRU. Air malam bukan hitam — ia memantulkan langit. Biru
+ *      tua yang lebih pekat menjaga sungai tetap terbaca sebagai air.
+ */
+[data-tema='malam'] {
+  --color-canvas: #17131d;
+  --color-gridline: #241d2e;
+  --color-brand: #ec268f;
+  --color-brand-hover: #ff4fa8;
+  --color-brand-soft: #35202e;
+  --color-surface-card: #201a29;
+  --color-surface-white: #1c1624;
+  --color-ink-primary: #f3eff5;
+  --color-ink-secondary: #c4bacd;
+  --color-ink-muted: #9a8fa6;
+  --color-subtle: #3a3145;
+
+  /* --- Warna KEADAAN versi MALAM ---
+     LATARNYA gelap, TINTANYA terang. Ini kebalikan dari siang, dan itu memang
+     yang dibutuhkan: teks di dalam panel-panel ini memakai `text-tinta` yang
+     di malam hari menjadi terang. Latar terang + tinta terang = tak terbaca.
+
+     Hijau dan kuningnya TIDAK dihapus, hanya digelapkan secukupnya, supaya
+     pemain masih bisa membedakan "berhasil" dari "sedang meninjau" tanpa
+     harus membaca tulisannya. */
+  --color-sukses: #4ade80;
+  --color-sukses-tekan: #22c55e;
+  --color-sukses-latar: #14291d;
+  --color-sukses-tinta: #86efac;
+  --color-sukses-latar-tegas: #14301f;
+  --color-peringatan: #fbbf24;
+  --color-peringatan-latar: #2b2410;
+  --color-penjelasan: #211d14;
+  --color-gutter: #1a1520;
+  --color-gutter-garis: #302839;
+
+  /* Bayangan: terang, bukan hitam (lihat prinsip 4). */
+  --color-bayangan: #f3eff5;
+
+  /* Sintaks editor — MALAM: lebih terang dan lebih pekat warnanya, karena
+     di atas latar gelap warna yang sama dengan siang jadi tidak terbaca. */
+  --sintaks-kunci: #ff7ac2;
+  --sintaks-nilai: #7dd3fc;
+  --sintaks-komentar: #9a8fa6;
+
+  /* --- Pemandangan malam --- */
+  --pemandangan-langit-atas: #0d0a15;
+  --pemandangan-langit-tengah: #191233;
+  --pemandangan-langit-bawah: #2a1f45;
+  /* Bulan: pucat kebiruan, bukan pink, supaya jelas ini bukan matahari. */
+  --pemandangan-matahari: #e8ecf7;
+  --pemandangan-matahari-terang: #ffffff;
+  --pemandangan-matahari-halo: #8f9bc4;
+  /* Awan malam: gelap dengan tepi lebih terang supaya tetap terbaca. */
+  --pemandangan-awan: #332b46;
+  --pemandangan-awan-bayang: #201a2e;
+  --pemandangan-burung: #6b6180;
+  --pemandangan-burung-bayang: #8f84a6;
+  --pemandangan-bintang: #ffffff;
+  --pemandangan-gunung-jauh: #2e2540;
+  --pemandangan-gunung-dekat: #241d33;
+  --pemandangan-gunung-saluran: #3a2f52;
+  --pemandangan-gunung-saluran2: #4a3c66;
+  /* Daratan malam: hijau sangat gelap, bukan cokelat — supaya tetap "taman". */
+  --pemandangan-daratan: #1b2a24;
+  --pemandangan-daratan-gelap: #14201b;
+  --pemandangan-bukit: #23392f;
+  --pemandangan-bukit-gelap: #17281f;
+  --pemandangan-air: #12203a;
+  --pemandangan-air-terang: #3b6ea8;
+  --pemandangan-air-gelap: #16294a;
+  --pemandangan-batang: #2b1f2c;
+  --pemandangan-daun: #24382c;
+  --pemandangan-daun-bayang: #1a2a20;
+  /* Malam: pohon jadi hijau sangat gelap supaya terbaca sebagai pohon di bawah
+     cahaya bulan, bukan sebagai benda putih yang menyala. */
+  --pemandangan-pohon: #2f4a38;
+  --pemandangan-pohon-terang: #3d5c46;
+
+  /* --- ADEGAN malam: langit berbintang gelap, tanah rumput gelap --- */
+  --adegan-langit-atas: #131029;
+  --adegan-langit-bawah: #1d1838;
+  --adegan-awan: #332b46;
+  --adegan-tanah-0: #24382c;
+  --adegan-tanah-1: #1e3025;
+  --adegan-tanah-2: #17281f;
+  --adegan-tanah-0-gelap: #1a2a20;
+  --adegan-tanah-1-gelap: #16261d;
+  --adegan-tanah-2-gelap: #101c16;
+  --adegan-bulan: #e8ecf7;
+  --adegan-bintang: #ffffff;
+  --pemandangan-cahaya: #fde047;
+  --pemandangan-pantulan: #e8ecf7;
+}
+
+
+@keyframes pixelFloat {
+  0%, 100% { transform: translateY(0); }
+  33% { transform: translateY(-6px); }
+  66% { transform: translateY(-3px); }
+}
+
+@keyframes pixelBlink {
+  0%, 92%, 100% { opacity: 1; }
+  94%, 98% { opacity: 0.25; }
+}
+
+@keyframes waterFlow {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(8px); }
+}
+
+@keyframes waterfallDrop {
+  0% { transform: translateY(0); opacity: 1; }
+  100% { transform: translateY(8px); opacity: 0.4; }
+}
+
+@keyframes petalFall {
+  0% { transform: translate(0, 0); opacity: 1; }
+  100% { transform: translate(6px, 14px); opacity: 0; }
+}
+
+/* ==========================================================================
+   PARALLAX PENUH — tiga sumber gerak yang saling melengkapi
+   --------------------------------------------------------------------------
+   (1) KURSOR   : --px / --py ditulis JS, dipakai semua lapisan (§6 panduan).
+   (2) SCROLL   : CSS Scroll-Driven Animations, berjalan di compositor.
+   (3) TILT HP  : --tx / --ty dari gyroscope, hanya bila perangkat mendukung.
+
+   Semua memakai transform/opacity saja (panduan modern-web-guidance:
+   "animasikan properti yang bisa ditangani compositor"). Tidak ada
+   perpindahan layout, jadi tidak ada biaya reflow saat gerak.
+   ========================================================================== */
+
+/*
+  Daftarkan custom property supaya peramban tahu tipenya. Tanpa @property,
+  nilai --px/--py tidak bisa diinterpolasi dan transisi jadi melompat —
+  ini pola resmi dari panduan "interactive content reveal".
+*/
+@property --px {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --py {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --tx {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --ty {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+/* Wadah parallax: semua lapisan mewarisi posisi kursor dari sini. */
+[data-parallax] {
+  --px: 0;
+  --py: 0;
+  --tx: 0;
+  --ty: 0;
+  overflow: clip;
+}
+
+/*
+  Lapisan bergerak dengan dua sumbu sekaligus:
+
+    translate — dari kursor + tilt HP
+    rotate     — hanya tilt HP, supaya terasa seperti jendela 2.5D
+
+  `depth` sudah disediakan tiap <g> lewat data-parallax-depth, jadi satu
+  aturan CSS melayani keempat lapisan tanpa duplikasi.
+*/
+[data-parallax] [data-parallax-depth] {
+  /*
+    Amplitudo px dihitung: 5px horizontal, 2.5px vertikal (sesuai §6),
+    dikali kedalaman lapisan. Angka kedalaman dibaca dari atribut lewat
+    `attr()` — didukung Baseline untuk <number>.
+  */
+  --d: attr(data-parallax-depth type(<number>), 1);
+  --geser-x: calc((var(--px) + var(--tx)) * -5px * var(--d));
+  --geser-y: calc((var(--py) + var(--ty)) * -2.5px * var(--d));
+  --miring: calc(var(--tx) * 0.6deg * var(--d));
+
+  transform:
+    translate3d(var(--geser-x), var(--geser-y), 0)
+    rotate(var(--miring));
+  transition: transform 75ms linear;
+  will-change: transform;
+}
+
+/*
+  PARALLAX SAAT SCROLL — memakai view-timeline, bukan listener JS
+  (panduan `motion`: "Use Scroll-Driven Animations instead of JS listeners").
+
+  Animasi DIBUNGKUS no-preference, bukan dideklarasikan lalu dimatikan dengan
+  `animation: none` — itu pola yang diminta panduan untuk efek dekoratif.
+  Efeknya murni hiasan, jadi peramban lama cukup mengabaikannya
+  (progressive enhancement, aman tanpa fallback).
+*/
+@supports (animation-timeline: view()) and (animation-range: entry) {
+  @media (prefers-reduced-motion: no-preference) {
+    /*
+      PENTING: timeline dipasang pada HERO (induk), bukan pada elemen latar.
+      Elemen latar berposisi `absolute; bottom: 0` — ia tidak ikut menggulir
+      bersama halaman, sehingga timeline-nya statis dan lapisan akan membeku
+      di satu nilai. Hero-lah yang benar-benar bergerak melewati viewport.
+    */
+    section:has(> [data-parallax][data-parallax-scroll='ya']) {
+      view-timeline: --hero-blok;
+    }
+
+    [data-parallax][data-parallax-scroll='ya'] [data-parallax-depth] {
+      animation: geserScroll linear both;
+      animation-timeline: --hero-blok;
+      /*
+        `cover` = sepanjang hero terlihat, dari tepi bawah layar sampai
+        meninggalkan tepi atas. Ini memberi rentang gulir terpanjang, jadi
+        gerakan terasa sepanjang hero masih di layar. `entry`/`exit` saja
+        terlalu pendek: pergeseran langsung mentok di awal gulir.
+      */
+      animation-range: cover 0% cover 100%;
+    }
+
+    /* Lapisan belakang bergeser paling sedikit, depan paling banyak. */
+    [data-parallax] [data-parallax-depth='0.4'] { --jarak-scroll: 8px; }
+    [data-parallax] [data-parallax-depth='0.8'] { --jarak-scroll: 18px; }
+    [data-parallax] [data-parallax-depth='1.3'] { --jarak-scroll: 32px; }
+    [data-parallax] [data-parallax-depth='2.0'] { --jarak-scroll: 52px; }
+  }
+}
+
+@keyframes geserScroll {
+  from {
+    translate: 0 0;
+  }
+  to {
+    /* Lapisan turun saat hero tergulir, memberi kesan kedalaman. */
+    translate: 0 var(--jarak-scroll, 0px);
+  }
+}
+
+/*
+  Reduced motion: efek di atas sudah tidak pernah aktif (dibungkus
+  no-preference), jadi di sini cukup mengunci lapisan agar tetap di posisi
+  netral kalau ada transform sisa dari kursor/tilt.
+*/
+@media (prefers-reduced-motion: reduce) {
+  [data-parallax] [data-parallax-depth] {
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+/* Latar utama: grid kertas 20px di atas canvas terang (§2.4) */
+body {
+  background-color: var(--color-canvas);
+  background-image: var(--background-image-graph-grid);
+  background-size: var(--background-size-grid-20);
+  color: var(--color-ink-primary);
+  font-family: var(--font-sans);
+}
+
+/* ==========================================================================
+   MODE MALAM — elemen yang HANYA ada saat malam
+   --------------------------------------------------------------------------
+   `PemandanganPixel` menggambar bintang, kunang-kunang, dan pantulan bulan
+   sebagai bagian dari SVG yang sama, lalu menyembunyikannya saat siang lewat
+   CSS. Dengan begitu tidak ada perbedaan HTML antara server dan peramban
+   (tema hanya diketahui peramban dari localStorage), sehingga tidak ada galat
+   hidrasi — dan tidak ada kedipan sebelum React terpasang.
+   ========================================================================== */
+[data-tema='siang'] .lapisan-malam {
+  display: none;
+}
+
+/*
+  Transisi warna saat tema berganti.
+
+  KENAPA HANYA 200 ms DAN HANYA `background-color`/`color`/`fill`:
+    Target NFR aplikasi ini adalah transisi < 300 ms. Lebih dari itu terasa
+    lambat. Dan transisi `all` akan ikut menganimasikan posisi & ukuran, yang
+    pada pemandangan SVG menyebabkan tepi pixel jadi BUIR sesaat — persis yang
+    dilarang panduan §3.
+
+  KENAPA `prefers-reduced-motion` DIHORMATI:
+    Perubahan terang → gelap yang berangsur bisa memicu ketidaknyamanan.
+    Pemain yang meminta gerak dikurangi mendapat pergantian seketika.
+*/
+body,
+body * {
+  transition-property: background-color, border-color, color, fill;
+  transition-duration: 200ms;
+  transition-timing-function: steps(4, end);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body,
+  body * {
+    transition-duration: 1ms;
+  }
+}
+
+/* --- Rendering aset pixel (§3) --- */
+img[data-piksel],
+canvas[data-piksel] {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+svg[data-piksel] {
+  shape-rendering: crispEdges;
+}
+
+/* ==========================================================================
+   BENTUK PIXEL — sudut tegas untuk tombol, kartu, input
+   --------------------------------------------------------------------------
+   Pixel art tidak mengenal lengkung. Jadi:
+     .pixel-tegas  -> sudut 90° lurus, tanpa bayangan blur sama sekali
+     .pixel-tangga -> sudut dipotong bertangga 2px (lebih "8-bit")
+     .pixel-kartu  -> kartu pixel lengkap: tegas + border tebal + bayangan keras
+
+   Semua memakai `box-shadow` keras (offset, blur 0), bukan `blur()`, karena
+   bayangan blur langsung merusak kesan pixel.
+   ========================================================================== */
+
+.pixel-tegas {
+  border-radius: 0 !important;
+}
+
+/* Sudut dipotong bertangga: ciri paling khas pixel art. */
+.pixel-tangga {
+  border-radius: 0 !important;
+  clip-path: polygon(
+    0 6px, 2px 6px, 2px 4px, 4px 4px, 4px 2px, 6px 2px, 6px 0,
+    calc(100% - 6px) 0, calc(100% - 6px) 2px, calc(100% - 4px) 2px,
+    calc(100% - 4px) 4px, calc(100% - 2px) 4px, calc(100% - 2px) 6px, 100% 6px,
+    100% calc(100% - 6px), calc(100% - 2px) calc(100% - 6px),
+    calc(100% - 2px) calc(100% - 4px), calc(100% - 4px) calc(100% - 4px),
+    calc(100% - 4px) calc(100% - 2px), calc(100% - 6px) calc(100% - 2px),
+    calc(100% - 6px) 100%, 6px 100%, 6px calc(100% - 2px), 4px calc(100% - 2px),
+    4px calc(100% - 4px), 2px calc(100% - 4px), 2px calc(100% - 6px), 0 calc(100% - 6px)
+  );
+}
+
+/* Kartu pixel: tegas, border tebal, bayangan keras tanpa blur. */
+.pixel-kartu {
+  border-radius: 0 !important;
+  border-width: 3px;
+  border-style: solid;
+  border-color: var(--color-ink-primary);
+  box-shadow: var(--shadow-pixel-ink);
+}
+
+/* Varian kartu di atas latar brand (pink) memakai bayangan terang. */
+.pixel-kartu-terang {
+  border-radius: 0 !important;
+  border-width: 3px;
+  border-style: solid;
+  border-color: var(--color-ink-primary);
+  box-shadow: 6px 6px 0 0 #ffffff;
+}
+
+
+/* Fokus keyboard tetap terlihat, memakai warna brand */
+:focus-visible {
+  outline: 3px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+/*
+  Hormati "kurangi gerak" TANPA merusak efek yang memang perlu.
+  Panduan `motion` melarang pola global `animation-duration: 0.01ms` karena
+  justru membuat sebagian animasi melompat kasar. Pendekatan yang benar:
+  matikan hanya gerak SPASIAL (transform) dan animasi berulang, sambil
+  membiarkan transisi warna/tipografi tetap hidup.
+*/
+@media (prefers-reduced-motion: reduce) {
+  /* Animasi berulang tak berujung dimatikan; keadaan akhir tetap tampil. */
+  .animate-pixel-float,
+  .animate-pixel-blink,
+  .animate-water-flow,
+  .animate-waterfall-drop,
+  .animate-petal-fall {
+    animation: none !important;
+  }
+
+  /* Gerak/putaran spasial dihilangkan, tapi bukan durasinya yang dipangkas. */
+  [data-piksel] {
+    transform: none !important;
+  }
+}
+

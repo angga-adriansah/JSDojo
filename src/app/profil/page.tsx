@@ -1,0 +1,279 @@
+/**
+ * HALAMAN PROFIL & PROGRES: /profil
+ *
+ * PERMINTAAN PEMILIK: "ada manajemen khusus user juga, yang menampilkan progres
+ * grafik, level user, nama user, profile user".
+ *
+ * KENAPA SERVER COMPONENT:
+ *   Seluruh isinya berasal dari akun (nama, email, XP, progres). Membacanya di
+ *   server berarti pemain melihat angka yang SUDAH benar pada tampilan pertama
+ *   — bukan angka nol yang berubah sekejap kemudian. Itu juga menghilangkan
+ *   satu permintaan jaringan tambahan.
+ *
+ * KENAPA HALAMAN INI TETAP BERGUNA TANPA LOGIN:
+ *   Pemain boleh bermain tanpa akun (keputusan D2). Kalau /profil langsung
+ *   mengalihkan ke /masuk, pemain yang penasaran kehilangan kesempatan melihat
+ *   seberapa jauh ia sudah berjalan. Karena itu: belum login → tampilkan
+ *   profil "tamu" dengan ajakan masuk, bukan pengalihan paksa.
+ */
+import { redirect } from 'next/navigation'
+
+import { AvatarProfil } from '@/components/AvatarProfil'
+import { GrafikBatang, type BatangData } from '@/components/GrafikBatang'
+import { KartuStatistik } from '@/components/KartuStatistik'
+import { LevelPemain } from '@/components/LevelPemain'
+import { TautanTombol } from '@/components/TautanTombol'
+import { TombolKeluar } from '@/components/TombolKeluar'
+import { TombolMasuk } from '@/components/TombolMasuk'
+import { cariModul } from '@konten/index'
+import { DAFTAR_MATERI } from '@konten/daftar-materi'
+import { auth } from '@/lib/auth'
+import { gelarLevel, hitungLevel } from '@/lib/level'
+import { prisma, isDatabaseConfigured } from '@/lib/prisma'
+
+export const metadata = {
+  title: 'Profil — JSDojo',
+  description: 'Progres, level, dan statistik belajarmu.',
+}
+
+/** Harus selalu segar: XP berubah setiap level selesai. */
+export const dynamic = 'force-dynamic'
+
+type BarisProgres = { levelId: string; selesaiPada: Date }
+
+/**
+ * Menghitung rentetan hari belajar berturut-turut.
+ *
+ * CARA KERJA: kumpulkan tanggal unik (tanpa jam), urutkan menurun, lalu hitung
+ * berapa hari berurutan tanpa bolong sampai hari ini.
+ *
+ * KENAPA TIDAK MEMBANDINGKAN "kemarin" SAJA: pemain yang belajar 30 hari
+ * berturut-turut berhak melihat angka 30, bukan 1. Membandingkan hanya dengan
+ * kemarin akan selalu menghasilkan 1 atau 0.
+ *
+ * KENAPA HARI INI DIHITUNG DARI AWAL HARI LOKAL: memakai selisih milidetik
+ * membuat "hari" berganti pada jam yang salah (dan berbeda untuk tiap pemain).
+ */
+function hitungStreak(tanggalSelesai: Date[]): number {
+  if (tanggalSelesai.length === 0) return 0
+
+  const hariDari = (d: Date) => {
+    const lokal = new Date(d.getFullYear(), d.getMonth(), d.getDate())
+    return lokal.getTime()
+  }
+
+  const hariUnik = [...new Set(tanggalSelesai.map(hariDari))].sort((a, b) => b - a)
+
+  const SEHARI = 24 * 60 * 60 * 1000
+  const hariIni = hariDari(new Date())
+
+  /*
+    Rentetan boleh dimulai KEMARIN. Kalau pemain belum belajar hari ini tetapi
+    belajar kemarin, rentetannya belum putus — ia masih punya sisa hari ini
+    untuk melanjutkan. Memulai hanya dari hari ini akan menampilkan 0 dan
+    membuat pemain merasa usahanya kemarin hangus.
+  */
+  const mulai = hariUnik[0]
+  if (mulai !== hariIni && mulai !== hariIni - SEHARI) return 0
+
+  let streak = 1
+  for (let i = 1; i < hariUnik.length; i += 1) {
+    if (hariUnik[i - 1] - hariUnik[i] === SEHARI) streak += 1
+    else break
+  }
+  return streak
+}
+
+export default async function Halaman() {
+  const sesi = await auth()
+  const pengguna = sesi?.user
+
+  // ---------------------------------------------------------------------
+  // BELUM LOGIN — profil tamu, bukan pengalihan paksa.
+  // ---------------------------------------------------------------------
+  if (!pengguna?.id) {
+    return (
+      <main className="mx-auto w-full max-w-3xl px-4 py-12">
+        <div className="pixel-kartu border-[3px] border-tinta bg-canvas p-6 shadow-pixel sm:p-8">
+          <p className="font-badge text-[11px] uppercase tracking-wider text-brand">Profil</p>
+          <h1 className="mt-2 font-pixel text-3xl leading-none text-tinta">Kamu belum masuk</h1>
+
+          <p className="mt-4 font-sans text-sm leading-relaxed text-tinta/80">
+            Progresmu saat ini tersimpan di peramban ini. Masuk dengan Google
+            untuk menyimpannya ke akun, lalu lanjutkan dari perangkat mana pun.
+          </p>
+
+          <div className="mt-6">
+            <TombolMasuk />
+          </div>
+
+          <div className="mt-4">
+            <TautanTombol href="/tingkat" jenis="kedua" lebarPenuh>
+              LANJUT BERMAIN
+            </TautanTombol>
+          </div>
+        </div>
+      </main>
+    )
+  }
+
+  // ---------------------------------------------------------------------
+  // SUDAH LOGIN
+  // ---------------------------------------------------------------------
+  if (!isDatabaseConfigured()) {
+    // Konfigurasi server belum lengkap. Dikatakan apa adanya — lebih baik
+    // daripada menampilkan profil kosong yang terlihat seperti data hilang.
+    return (
+      <main className="mx-auto w-full max-w-3xl px-4 py-12">
+        <div className="border-[3px] border-tinta bg-canvas p-6">
+          <h1 className="font-pixel text-2xl text-tinta">Profil belum bisa dimuat</h1>
+          <p className="mt-3 font-sans text-sm text-tinta/75">
+            Database di server ini belum dikonfigurasi. Progresmu tetap aman di
+            peramban.
+          </p>
+        </div>
+      </main>
+    )
+  }
+
+  let baris: BarisProgres[] = []
+  let xpTersimpan = 0
+  let galatDb = false
+
+  try {
+    const data = await prisma.user.findUnique({
+      where: { id: pengguna.id },
+      select: {
+        xp: true,
+        progres: { select: { levelId: true, selesaiPada: true } },
+      },
+    })
+    if (data) {
+      xpTersimpan = data.xp
+      baris = data.progres
+    }
+  } catch (e) {
+    console.error('[/profil] gagal membaca progres:', e)
+    galatDb = true
+  }
+
+  if (galatDb) {
+    return (
+      <main className="mx-auto w-full max-w-3xl px-4 py-12">
+        <div className="border-[3px] border-tinta bg-canvas p-6">
+          <h1 className="font-pixel text-2xl text-tinta">Progres belum bisa dimuat</h1>
+          <p className="mt-3 font-sans text-sm text-tinta/75">
+            Server sedang tidak bisa dihubungi. Coba muat ulang halaman ini.
+          </p>
+          <TautanTombol href="/tingkat" jenis="kedua" className="mt-4">
+            KEMBALI BERMAIN
+          </TautanTombol>
+        </div>
+      </main>
+    )
+  }
+
+  // --- Perhitungan ------------------------------------------------------
+  const level = hitungLevel(xpTersimpan)
+
+  /** Jumlah level selesai per kode materi, dari `levelId` ("P1-7"). */
+  const selesaiPerMateri = new Map<string, number>()
+  for (const b of baris) {
+    const kode = b.levelId.split('-')[0]
+    selesaiPerMateri.set(kode, (selesaiPerMateri.get(kode) ?? 0) + 1)
+  }
+
+  const dataGrafik: BatangData[] = DAFTAR_MATERI.map((m) => {
+    const modul = cariModul(m.kode)
+    return {
+      label: m.kode,
+      nama: m.nama,
+      nilai: selesaiPerMateri.get(m.kode) ?? 0,
+      maks: modul?.level.length ?? m.jumlahLevel,
+      aktif: (selesaiPerMateri.get(m.kode) ?? 0) > 0,
+    }
+  })
+
+  const totalSelesai = baris.length
+  const totalLevel = DAFTAR_MATERI.reduce((n, m) => n + m.jumlahLevel, 0)
+  const streak = hitungStreak(baris.map((b) => b.selesaiPada))
+
+  const SEHARI = 24 * 60 * 60 * 1000
+  const awalHariIni = new Date()
+  awalHariIni.setHours(0, 0, 0, 0)
+  const selesaiHariIni = baris.filter((b) => b.selesaiPada.getTime() >= awalHariIni.getTime()).length
+  const selesaiPekanIni = baris.filter((b) => b.selesaiPada.getTime() >= Date.now() - 7 * SEHARI).length
+
+  return (
+    <main className="mx-auto w-full max-w-[1500px] px-4 pb-24 pt-8">
+      {/*
+        DASHBOARD 2 KOLOM DI PC/LAPTOP, 1 KOLOM DI HP.
+        Permintaan pemilik: layout PC/laptop menjadi dashboard. Di `lg` ke atas,
+        kolom kiri memuat identitas & level, kolom kanan memuat grafik & angka.
+      */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        {/* ===== KOLOM KIRI: IDENTITAS ===== */}
+        <section className="border-[3px] border-tinta bg-canvas p-5 lg:col-span-1">
+          <AvatarProfil nama={pengguna.name ?? 'Pemain'} gambar={pengguna.image ?? null} />
+
+          <h1 className="mt-4 font-pixel text-2xl leading-tight text-tinta">
+            {pengguna.name ?? 'Pemain'}
+          </h1>
+          <p className="mt-1 break-all font-sans text-sm text-tinta/60">{pengguna.email}</p>
+
+          <div className="mt-3">
+            <span className="border-2 border-tinta bg-brand-soft px-2 py-1 font-badge text-[10px] uppercase text-brand">
+              {gelarLevel(level.level)}
+            </span>
+          </div>
+
+          <div className="mt-5 border-t-[3px] border-tinta/15 pt-5">
+            <LevelPemain data={level} />
+          </div>
+
+          <div className="mt-5 flex flex-col gap-2 border-t-[3px] border-tinta/15 pt-5">
+            <TautanTombol href="/tingkat" jenis="utama" lebarPenuh>
+              LANJUT BERMAIN
+            </TautanTombol>
+            <TombolKeluar />
+          </div>
+        </section>
+
+        {/* ===== KOLOM KANAN: PROGRES ===== */}
+        <section className="flex flex-col gap-4 lg:col-span-2">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <KartuStatistik label="Level selesai" nilai={totalSelesai} satuan={`/ ${totalLevel}`} />
+            <KartuStatistik label="Total XP" nilai={level.totalXp} />
+            <KartuStatistik label="Hari ini" nilai={selesaiHariIni} />
+            <KartuStatistik label="Rentetan" nilai={streak} satuan="hari" />
+          </div>
+
+          <div className="border-[3px] border-tinta bg-canvas p-5">
+            <h2 className="font-pixel text-lg text-tinta">Progres per materi</h2>
+            <p className="mt-1 font-sans text-sm text-tinta/65">
+              Berapa level yang sudah kamu selesaikan di tiap materi.
+            </p>
+            <div className="mt-4">
+              <GrafikBatang data={dataGrafik} judul="Level selesai per materi" />
+            </div>
+          </div>
+
+          <div className="border-[3px] border-tinta bg-canvas p-5">
+            <h2 className="font-pixel text-lg text-tinta">Minggu ini</h2>
+            <p className="mt-2 font-sans text-sm text-tinta/75">
+              Kamu menyelesaikan <strong className="text-tinta">{selesaiPekanIni} level</strong> dalam
+              tujuh hari terakhir
+              {streak > 0 ? (
+                <>
+                  , dan belajar {streak} hari berturut-turut.
+                </>
+              ) : (
+                '. Selesaikan satu level hari ini untuk memulai rentetan.'
+              )}
+            </p>
+          </div>
+        </section>
+      </div>
+    </main>
+  )
+}

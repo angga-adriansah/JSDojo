@@ -1,0 +1,72 @@
+/**
+ * Halaman masuk: /masuk
+ *
+ * KEPUTUSAN PEMILIK (D2): login TIDAK dipaksakan di awal. Ia ditawarkan
+ * setelah Level 5 materi pertama, dan halaman ini adalah tujuannya.
+ *
+ * KENAPA HANYA GOOGLE:
+ *   Satu provider berarti tidak ada kata sandi yang perlu disimpan, direset,
+ *   atau bocor dari sisi kita. Keputusan pemilik, dan alasan teknisnya nyata.
+ *
+ * KENAPA HALAMAN INI MENJELASKAN AKIBATNYA, BUKAN HANYA MENAMPILKAN TOMBOL:
+ *   Pemain tiba di sini setelah menyelesaikan beberapa level TANPA akun. Yang
+ *   ia khawatirkan bukan "bagaimana cara login", melainkan "apakah progres saya
+ *   hilang". Halaman ini menjawab pertanyaan itu lebih dulu.
+ */
+import { TautanTombol } from '@/components/TautanTombol'
+import { TombolMasuk } from '@/components/TombolMasuk'
+
+export const metadata = {
+  title: 'Masuk — JSDojo',
+  description: 'Masuk dengan Google untuk menyimpan progresmu ke akun.',
+}
+
+export default function Halaman() {
+  return (
+    <main className="mx-auto flex min-h-[80vh] w-full max-w-lg flex-col justify-center px-4 py-16">
+      {/*
+        Panel berlatar solid: sejak pemandangan dipakai sebagai latar semua
+        halaman, teks tanpa bidang duduk langsung di atas bulan dan bintang.
+      */}
+      <div className="pixel-kartu border-[3px] border-tinta bg-canvas p-6 shadow-pixel sm:p-8">
+        <p className="font-badge text-[11px] uppercase tracking-wider text-brand">Masuk</p>
+
+        <h1 className="mt-2 font-pixel text-3xl leading-none text-tinta">Simpan progresmu</h1>
+
+        <p className="mt-4 font-sans text-sm leading-relaxed text-tinta/80">
+          Kamu sudah bisa bermain tanpa akun. Dengan masuk, level yang sudah kamu
+          selesaikan di perangkat ini <strong>ikut dipindahkan</strong> ke akunmu —
+          tidak ada yang hilang.
+        </p>
+
+        <ul className="mt-5 space-y-2 font-sans text-sm text-tinta/75">
+          {[
+            'Progres tersimpan, tidak hilang saat ganti perangkat.',
+            'Bisa lanjut dari HP lalu lanjut lagi di laptop.',
+            'Hanya butuh akun Google — tidak ada kata sandi baru.',
+          ].map((t) => (
+            <li key={t} className="flex gap-2">
+              <span aria-hidden="true" className="text-brand">
+                ▪
+              </span>
+              {t}
+            </li>
+          ))}
+        </ul>
+
+        <div className="mt-7">
+          <TombolMasuk />
+        </div>
+
+        <div className="mt-6 border-t-[3px] border-tinta/15 pt-5">
+          <TautanTombol href="/tingkat" jenis="kedua" lebarPenuh judul="Lanjut bermain tanpa akun">
+            LANJUT TANPA AKUN
+          </TautanTombol>
+          <p className="mt-2 text-center font-sans text-xs text-tinta/55">
+            Progresmu tetap tersimpan di peramban ini.
+          </p>
+        </div>
+      </div>
+    </main>
+  )
+}

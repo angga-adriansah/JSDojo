@@ -1,0 +1,52 @@
+# Dependensi — dipasang ulang dengan `npm install`, tidak perlu disimpan.
+node_modules/
+
+# Hasil build Next.js — dibangkitkan ulang dengan `npm run build`.
+.next/
+out/
+build/
+
+# Rahasia. BERKAS INI TIDAK BOLEH PERNAH MASUK REPO.
+#
+# KENAPA DIKECUALIKAN, DAN KENAPA INI BARIS PALING PENTING DI BERKAS INI:
+#   `.env.local` berisi `DATABASE_URL` Neon (kata sandi database) dan kunci
+#   OAuth Google. Sekali satu commit berisi berkas ini, nilainya ada di riwayat
+#   git SELAMANYA — menghapusnya di commit berikutnya tidak menghilangkannya,
+#   dan siapa pun yang mengkloning repo bisa membacanya.
+.env
+.env.*
+!.env.example
+
+# Cadangan editor
+*.swp
+*~
+
+# Berkas sistem operasi
+.DS_Store
+Thumbs.db
+
+# Log
+*.log
+dev*.log
+dev*.err
+tm*.log
+tl*.log
+vv*.log
+
+# Laporan uji coba peramban
+playwright-report/
+test-results/
+blob-report/
+.playwright/
+
+# Tangkapan layar bukti di `scripts/`.
+#
+# KENAPA DIKECUALIKAN: ini hasil pengukuran (3,6 MB dan terus bertambah setiap
+# kali ada perbaikan tampilan). Ia berguna sebagai bukti saat mengerjakan, tetapi
+# bukan bagian dari aplikasi — dan riwayat git yang penuh PNG membuat setiap
+# kloning menjadi berat. Berkasnya tetap ada di mesin ini.
+scripts/*.png
+
+# Berkas sementara dari alat ukur
+_*.log
+*.tmp
