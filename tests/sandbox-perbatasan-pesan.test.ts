@@ -43,11 +43,24 @@ const dokumen = buatDokumenSandbox('/* skrip worker tiruan */')
 
 /** Isi yang dikirim iframe ke worker, sebagai potongan kode sumber. */
 function potonganPostMessageKeWorker(): string {
-  const cocok = dokumen.match(/pekerja\.postMessage\(\{([\s\S]*?)\}\)/g)
-  expect(cocok, 'tidak ada pekerja.postMessage({...}) di dokumen sandbox').not.toBeNull()
-  // Yang terakhir adalah pesan ke worker (yang pertama tidak ada; ini menjaga
-  // kalau nanti urutannya berubah).
-  return cocok![cocok!.length - 1]
+  const semua = dokumen.match(/pekerja\.postMessage\(\{([\s\S]*?)\}\)/g)
+  expect(semua, 'tidak ada pekerja.postMessage({...}) di dokumen sandbox').not.toBeNull()
+  /*
+    PILIH YANG BENAR-BENAR BERISI `pekerja`, JANGAN YANG TERAKHIR.
+
+    Versi pertama tes ini mengambil `cocok[cocok.length - 1]`, dan itu bekerja
+    selama hanya ada satu blok `pekerja.postMessage`. Begitu pemeriksa
+    `panggil` ditambahkan, regex menjadi rakus-lunak dan ikut menangkap
+    `window.parent.postMessage({ jenis: 'siap' } — blok yang TIDAK berisi
+    `pekerja`. Tes lalu memeriksa blok yang salah dan melaporkan "dengan tidak
+    diteruskan" padahal diteruskan.
+
+    Yang dipakai sekarang: blok yang memuat kata `kode`, karena pesan ke worker
+    selalu membawa kode pemain.
+  */
+  const pekerja = semua!.filter((s) => /\bkode\s*:/.test(s))
+  expect(pekerja.length, 'tidak ada pekerja.postMessage yang membawa kode').toBeGreaterThan(0)
+  return pekerja[pekerja.length - 1]
 }
 
 describe('perbatasan iframe → worker: semua data kode pemain ikut terkirim', () => {
@@ -75,17 +88,41 @@ describe('perbatasan iframe → worker: semua data kode pemain ikut terkirim', (
     const potongan = potonganPostMessageKeWorker()
     expect(potongan).toMatch(/dengan\s*:\s*data\.dengan/)
   })
+
+  it('`panggil` (pemeriksa materi Fungsi) diteruskan ke worker', () => {
+    /*
+      Bentuk cacat yang SAMA dengan `dengan` di atas, dan alasannya sama:
+      pemeriksa `panggil` hanya berguna kalau namanya sampai ke worker. Kalau
+      properti ini hilang di persimpangan, worker menerima null, fungsi pemain
+      tidak pernah dipanggil, dan jawaban BENAR terlihat seperti kode kosong —
+      tanpa galat apa pun, sehingga tidak ada yang curiga.
+    */
+    expect(potonganPostMessageKeWorker()).toMatch(/panggil\s*:/)
+  })
+
+  it('nilai `panggil` diambil dari pesan induk', () => {
+    expect(potonganPostMessageKeWorker()).toMatch(/panggil\s*:\s*data\.panggil/)
+  })
 })
 
 describe('perbatasan induk → iframe: semua data kode pemain ikut terkirim', () => {
   it('`postMessage` di jalankan.ts membawa kode, namaAmbil, dan dengan', () => {
-    const cocok = isiJalankan.match(/postMessage\(\{([\s\S]*?)\}, '\*'\)/)
+    /*
+      POLA TIDAK BOLEH MENGUNCI FORMAT BARIS.
+
+      Versi pertama: /postMessage\(\{([\s\S]*?)\}, '\*'\)/ — dan ia gagal saat
+      pemanggilan ditulis beberapa baris (pemeriksa `panggil` menambah satu
+      argumen, sehingga barisnya jadi panjang). Yang diuji adalah DATA yang
+      dikirim, bukan letak baris barunya. Jadi `\s*` dipakai di sekitar objek.
+    */
+    const cocok = isiJalankan.match(/postMessage\(\s*\{([\s\S]*?)\}\s*,\s*'\*'/)
     expect(cocok, 'postMessage induk tidak ditemukan').not.toBeNull()
     const isi = cocok![1]
 
     expect(isi, 'kode tidak dikirim').toMatch(/\bkode\b/)
     expect(isi, 'namaAmbil tidak dikirim').toMatch(/\bnamaAmbil\b/)
     expect(isi, 'dengan tidak dikirim').toMatch(/\bdengan\b/)
+    expect(isi, 'panggil tidak dikirim').toMatch(/\bpanggil\b/)
   })
 })
 

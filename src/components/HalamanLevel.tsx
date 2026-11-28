@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Satu level: adegan makhluk hidup, instruksi, editor, JALANKAN, dan asisten.
  *
  * URUTAN TATA LETAK — dan alasannya:
@@ -43,6 +43,7 @@ import {
   jalankanPemeriksa,
   namaVariabelDiperiksa,
   periksaJalan,
+  periksaPanggil,
 } from '@/lib/periksa'
 import type { MateriKonten } from '@/lib/tipe'
 import { totalSkor } from '@/lib/tipe'
@@ -314,6 +315,19 @@ export function HalamanLevel({ materi, nomor }: Props) {
     [level],
   )
 
+  /**
+   * Kasus yang harus DIPANGGIL untuk pemeriksa `panggil` (materi Fungsi).
+   * Kosong untuk materi lain, sehingga `PanelJalankan` berperilaku seperti
+   * biasa.
+   */
+  const kasusPanggil = useMemo(() => {
+    if (!level || level.pemeriksa.tipe !== 'panggil') return []
+    return level.pemeriksa.kasus.map((k) => ({
+      fungsi: level.pemeriksa.tipe === 'panggil' ? level.pemeriksa.fungsi : '',
+      argumen: k.argumen,
+    }))
+  }, [level])
+
   /** Nama-nama variabel yang disuntikkan soal, untuk ditulis di pesan adegan. */
   const namaSuntikan = useMemo(() => kondisiJalan[0] ?? {}, [kondisiJalan])
 
@@ -354,17 +368,38 @@ export function HalamanLevel({ materi, nomor }: Props) {
         setTanpaKeluaran(false)
       } else {
         setPesanGalat(undefined)
-        setTanpaKeluaran(hasil.log.length === 0)
+        /*
+          `tanpaKeluaran` HANYA bermakna untuk pemeriksa yang MEMANG meminta
+          keluaran console.
+
+          CACAT YANG PERNAH TERJADI (dan hanya terlihat saat level dimainkan):
+          nilainya diisi apa adanya, `hasil.log.length === 0`. Pada materi Fungsi
+          (P5) console kosong itu NORMAL — soal meminta fungsi yang
+          MENGEMBALIKAN nilai, bukan yang mencetak. Akibatnya balon menolak
+          dengan kalimat yang salah jenis:
+
+            "Kodemu berjalan tanpa galat, tetapi tidak ada yang ditampilkan.
+             Pastikan kamu memakai console.log..."
+
+          Padahal soalnya tidak pernah meminta console.log, dan pesan pemeriksa
+          yang sebenarnya informatif ("hasil harus benar untuk semua bahan")
+          ikut TERTUTUP olehnya. Pemain disuruh memperbaiki hal yang tidak salah.
+
+          Karena itu: untuk `panggil`, keluaran kosong bukan tanda apa pun.
+        */
+        setTanpaKeluaran(level.pemeriksa.tipe !== 'panggil' && hasil.log.length === 0)
       }
 
       const keluaran =
         level.pemeriksa.tipe === 'jalan'
           ? await periksaJalan(level.pemeriksa, kode, hasil.perKondisi ?? [])
-          : await jalankanPemeriksa(level.pemeriksa, kode, {
-              log: hasil.log,
-              nilai: hasil.nilai,
-              galat: hasil.galat ?? undefined,
-            })
+          : level.pemeriksa.tipe === 'panggil'
+            ? await periksaPanggil(level.pemeriksa, kode, hasil.perKondisi ?? [])
+            : await jalankanPemeriksa(level.pemeriksa, kode, {
+                log: hasil.log,
+                nilai: hasil.nilai,
+                galat: hasil.galat ?? undefined,
+              })
 
       if (keluaran.lulus) {
         setLulus(true)
@@ -675,6 +710,7 @@ export function HalamanLevel({ materi, nomor }: Props) {
             kode={kode}
             namaAmbil={namaAmbil}
             kondisi={kondisiJalan}
+            kasusPanggil={kasusPanggil}
             label="JALANKAN & PERIKSA"
             onHasil={(h) => {
               if (h.galat) {
@@ -843,6 +879,14 @@ function jelaskanPemeriksa(p: MateriKonten['level'][number]['pemeriksa']): strin
       teks di kartu "YANG DIPERIKSA", jadi cukup jumlah kondisinya.
     */
     return `Kode dicoba pada ${p.jalan.length} kondisi berbeda, dan semuanya harus benar`
+  }
+  if (p.tipe === 'panggil') {
+    /*
+      Materi Fungsi. Pemain perlu tahu bahwa fungsinya DIPANGGIL, dan dengan
+      bahan berbeda — bukan berapa hasil tepatnya. Menyebut hasilnya akan
+      memberi tahu jawabannya, dan itu menghapus seluruh soalnya.
+    */
+    return `Fungsi "${p.fungsi}" dipanggil dengan ${p.kasus.length} bahan berbeda, dan hasilnya harus benar semuanya`
   }
   return `Elemen "${p.selektor}" harus sesuai`
 }

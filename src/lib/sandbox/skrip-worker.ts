@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Skrip Web Worker sandbox, sebagai STRING.
  *
  * KENAPA BERUPA STRING DI DALAM MODUL TS, BUKAN BERKAS .js YANG DIIMPOR:
@@ -20,7 +20,8 @@
  *   - Jangan memakai backtick di dalam skrip ini; ia akan menutup template.
  *   - Jangan memakai `${` di dalam skrip ini; ia akan ditafsirkan sebagai
  *     interpolasi.
- *   - Escape seperti `\n` di sini adalah `\\n` supaya sampai ke peramban
+ *   - Escape seperti `\n` di sini adalah `"
+"` supaya sampai ke peramban
  *     sebagai `\n` yang akan ditafsirkan saat runtime.
  *
  * BATAS KEAMANAN: skrip ini berjalan di dalam Web Worker di dalam iframe
@@ -76,6 +77,24 @@ self.onmessage = function (e) {
   //
   // KENAPA async: kode pemain boleh memakai await (materi M6). Tanpa async,
   // console.log sesudah await hilang — terukur sebagai log kosong.
+  /*
+    PEMISAH BARIS SEBAGAI NILAI, BUKAN SEBAGAI ESCAPE.
+
+    Berkas ini adalah TEMPLATE LITERAL yang dikirim sebagai TEKS ke peramban.
+    Dulu baris baru ditulis dengan escape di dalam string, dan itu bekerja —
+    sampai escape bersarang membuat pekerjaannya rapuh: satu penggantian teks
+    yang salah mengubah escape itu menjadi tanda kutip + baris baru + tanda
+    kutip, dan skrip yang sampai ke peramban jadi RUSAK sebagai teks.
+
+    Gejalanya menipu: bukan galat TypeScript, melainkan
+    "Unexpected identifier 'undefined'" saat kode pemain dijalankan, karena
+    variabel pemisah tidak pernah terdefinisi.
+
+    Sekarang tidak ada escape sama sekali: baris baru diambil dari
+    String.fromCharCode(10). NL WAJIB dideklarasikan SEBELUM pemakaian
+    pertamanya, dan pemakaian pertamanya ada di blok pengambil di bawah.
+  */
+  var NL = String.fromCharCode(10)
   var pengambil = ''
   for (var k = 0; k < namaAmbil.length; k += 1) {
     var nm = namaAmbil[k]
@@ -138,17 +157,39 @@ self.onmessage = function (e) {
     berisi deret nilainya, lalu di dalam program fungsi itu dipanggil dengan
     ...__nilai.
   */
+  var panggil = e.data.panggil || null
+  var pemanggil = ''
+  if (panggil && panggil.fungsi) {
+    var daftarBahan = (panggil.argumen || []).map(function (a) {
+      return JSON.stringify(a)
+    })
+    /*
+      Baris baru disusun dengan NL, BUKAN escape di dalam literal.
+      Escape bersarang di berkas ini pernah ditulis ulang menjadi baris baru
+      SUNGGUHAN di dalam tanda kutip. Itu galat sintaks JavaScript, tetapi
+      pemeriksa tipe tidak melihatnya karena berkas ini template literal yang
+      dikirim sebagai TEKS. Gejala di peramban: Unexpected identifier undefined.
+    */
+    pemanggil =
+      'try {' + NL +
+      "  if (typeof " + panggil.fungsi + " === 'function') {" + NL +
+      '    var __kembali = await ' + panggil.fungsi + '(' + daftarBahan.join(', ') + ')' + NL +
+      '    __kumpul.__hasil = __kembali === undefined ? null : JSON.parse(JSON.stringify(__kembali))' + NL +
+      '  } else {' + NL +
+      "    __kumpul.__hasil = '__bukan_fungsi__'" + NL +
+      '  }' + NL +
+      '} catch (e) {' + NL +
+      '  __kumpul.__galat_panggil = e && e.message ? e.message : String(e)' + NL +
+      '}' + NL
+  }
   var program =
-    'var __kumpul = {};\\n' +
-    'return (async function (' +
-    namaParam +
-    ') {\\n' +
-    kode +
-    '\\n' +
-    pengambil +
-    '\\nreturn __kumpul\\n' +
-    '})(...__nilai)\\n'
-
+    'var __kumpul = {};' + NL +
+    'return (async function (' + namaParam + ') {' + NL +
+    kode + NL +
+    pengambil + NL +
+    pemanggil + NL +
+    'return __kumpul' + NL +
+    '})(...__nilai)' + NL
   var keluaran
   try {
     /*

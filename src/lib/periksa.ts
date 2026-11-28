@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Penilai jawaban — membaca `Pemeriksa` sebagai DATA.
  *
  * Acuan: docs/desain-v4.md §7.3, docs/SRS.md §7.
@@ -18,6 +18,19 @@
  *   3. Pemeriksa `nilai` membandingkan TIPE juga. `"3"` dan `3` berbeda:
  *      membedakannya adalah inti materi tipe data P1.
  */
+
+/**
+ * Satu bahan yang boleh dikirim ke fungsi pemain lewat pemeriksa `panggil`.
+ *
+ * `string | number | boolean` saja TIDAK CUKUP: materi Fungsi menguji
+ * `cariPertama([5, 12, 20])`, dan materi Array (P6) akan lebih sering lagi.
+ * Array di sini aman karena ia hanya DATA yang di-JSON-kan, bukan kode.
+ *
+ * Diekspor supaya `PanelJalankan` dan `HalamanLevel` memakai tipe yang SAMA —
+ * kesalahan pertama fitur ini adalah tiga tempat mendefinisikan bentuk sendiri
+ * lalu tidak cocok satu sama lain.
+ */
+export type NilaiBahan = string | number | boolean | NilaiBahan[]
 
 export type Pemeriksa =
   | { tipe: 'console'; urutan: string[] }
@@ -61,6 +74,74 @@ export type Pemeriksa =
       /** Satu entri = satu kali jalan. Kuncinya nama variabel, nilainya nilai awal. */
       jalan: { dengan: Record<string, string | number | boolean>; harap: Pemeriksa }[]
     }
+  /**
+   * MEMANGGIL FUNGSI PEMAIN — KHUSUS MATERI FUNGSI (P5).
+   *
+   * ==================================================================
+   * KENAPA SEMUA PEMERIKSA LAIN GAGAL UNTUK MATERI FUNGSI
+   * ==================================================================
+   *
+   * P5 adalah materi PERTAMA yang kodenya tidak melakukan apa pun saat
+   * dijalankan. Yang diminta pemain hanya ini:
+   *
+   *     function luasPersegi(sisi) {
+   *       return sisi * sisi
+   *     }
+   *
+   * Dijalankan apa adanya, kode itu mencetak KOSONG dan tidak membuat variabel
+   * apa pun. Akibatnya, untuk soal ini:
+   *
+   *   - `console` → pemain tidak diminta mencetak; solusi benar terlihat kosong
+   *   - `nilai`   → fungsi bukan nilai yang bisa di-JSON-kan. Terukur:
+   *                 `JSON.stringify(function(){})` menghasilkan `undefined`,
+   *                 jadi sandbox selalu melaporkan "variabel tidak ditemukan"
+   *   - `jalan`   → menjalankan kode, tetapi tidak pernah MEMANGGIL fungsinya
+   *
+   * Tanpa pemeriksa ini, pemain yang menulis fungsi BENAR ditolak, dan yang
+   * menulis `console.log(25)` justru lulus — kebalikan dari yang diajarkan.
+   *
+   * ==================================================================
+   * CARA KERJANYA
+   * ==================================================================
+   *
+   * Sandbox MEMANGGIL fungsi pemain dengan `argumen` dari tiap kasus, lalu
+   * menyuntikkan nilai KEMBALIANNYA ke variabel `__hasil`. Variabel itu yang
+   * diperiksa `harap` seperti biasa. Pemain tidak perlu tahu `__hasil` ada.
+   *
+   * HASILNYA HARUS DIUJI DI BEBERAPA KASUS, karena satu kasus bisa diloloskan
+   * dengan angka mati:
+   *
+   *     function luasPersegi(sisi) { return 25 }   // lolos kalau hanya sisi=5
+   *
+   * Dengan kasus 5, 3, dan 1, angka mati itu gagal di kasus kedua. Ini juga
+   * yang membongkar kesalahan paling umum: parameter diabaikan lalu nilainya
+   * ditulis langsung (`return 5 * 5`).
+   *
+   * NAMA `__hasil` dipilih dengan garis bawah ganda supaya tidak bertabrakan
+   * dengan nama yang mungkin ditulis pemula. Bila pemain tetap membuatnya,
+   * sandbox menolak dengan pesan jelas — sama seperti variabel suntikan `jalan`.
+   */
+  | {
+      tipe: 'panggil'
+      /** Nama fungsi yang harus ADA dan bisa dipanggil. */
+      fungsi: string
+      /**
+       * Satu entri = satu kali panggil. Minimal 3 untuk soal biasa, karena satu
+       * kasus bisa diloloskan dengan nilai mati.
+       */
+      kasus: {
+        /**
+         * Bahan yang dikirim ke fungsi pemain.
+         *
+         * `NilaiBahan[]` saja TIDAK CUKUP: materi Fungsi
+         * memakai array sebagai bahan (`cariPertama([5, 12, 20])`), dan materi
+         * Array (P6) akan lebih sering lagi. Array di sini aman karena ia hanya
+         * DATA yang di-JSON-kan, bukan kode.
+         */
+        argumen: NilaiBahan[]
+        harap: Pemeriksa
+      }[]
+    }
 
 /** Hasil satu kali pemeriksaan. */
 export type HasilPeriksa = {
@@ -94,6 +175,30 @@ export function namaVariabelDiperiksa(p: Pemeriksa): string[] {
   if (p.tipe === 'nilai') return [p.nama]
   if (p.tipe === 'banyak') return p.semua.flatMap((s) => namaVariabelDiperiksa(s))
   /*
+    `panggil`: yang perlu diambil HANYA variabel pemain yang diperiksa di dalam
+    kasusnya — dan `__hasil` TIDAK termasuk, karena itu artefak sandbox.
+
+    CACAT YANG PERNAH TERJADI (hanya terlihat saat level dimainkan di peramban):
+    fungsi ini dulu mengembalikan `[]` untuk `panggil`. Akibatnya level yang
+    meminta pemain MENYIMPAN hasil fungsi ke variabel — misalnya P5-13, yang
+    meminta `let menit = konversiMenit(3)` — selalu gagal dengan
+    "Variabel menit tidak ditemukan", walaupun kodenya benar dan variabelnya
+    ADA di kode pemain. Sandbox tidak pernah mengambilnya.
+
+    Nama FUNGSINYA tetap tidak boleh masuk ke sini: sandbox mengambilnya lewat
+    `panggil`, dan `JSON.stringify(fungsi)` menghasilkan `undefined` sehingga
+    akan dilaporkan sebagai "variabel tidak ditemukan".
+  */
+  if (p.tipe === 'panggil') {
+    return Array.from(
+      new Set(
+        p.kasus
+          .flatMap((k) => namaVariabelDiperiksa(k.harap))
+          .filter((nama) => nama !== '__hasil'),
+      ),
+    )
+  }
+  /*
     `jalan`: nama yang disuntikkan DAN nama yang diperiksa tiap jalan.
     DIURUTKAN TANPA DUPLIKAT: dua kondisi biasanya memakai nama yang sama
     (`umur` di kedua jalan), dan mengembalikannya dua kali membuat sandbox
@@ -105,6 +210,31 @@ export function namaVariabelDiperiksa(p: Pemeriksa): string[] {
       ...p.jalan.flatMap((j) => namaVariabelDiperiksa(j.harap)),
     ]),
   )
+}
+
+/**
+ * Nama fungsi yang harus DIPANGGIL sandbox untuk pemeriksa `panggil`.
+ *
+ * `null` bila pemeriksa ini bukan `panggil` — artinya sandbox berperilaku
+ * seperti biasa dan tidak memanggil apa pun.
+ *
+ * KENAPA DIPISAH DARI `namaVariabelDiperiksa`: keduanya menjawab pertanyaan
+ * berbeda. Yang satu "nilai apa yang harus diambil", yang lain "fungsi apa yang
+ * harus dipanggil". Menyatukannya pernah membuat seluruh jalur salah.
+ */
+export function fungsiDipanggil(
+  p: Pemeriksa,
+): { fungsi: string; kasus: { argumen: NilaiBahan[]; harap: Pemeriksa }[] } | null {
+  if (p.tipe === 'panggil') return { fungsi: p.fungsi, kasus: p.kasus }
+  /*
+    `banyak` boleh berisi `panggil` di dalamnya? TIDAK — dan itu disengaja.
+    `banyak` menerima `nilai`/`console`, yang membaca satu keadaan hasil.
+    `panggil` menghasilkan keadaan BERBEDA per kasus, sehingga menggabungkannya
+    akan memaksa tiap anggota membaca kasus yang sama. Kalau nanti benar-benar
+    dibutuhkan, bentuk yang benar adalah `panggil` yang berisi `banyak`, bukan
+    sebaliknya — dan `harap` di dalam `kasus` sudah menerima `banyak`.
+  */
+  return null
 }
 
 /**
@@ -176,6 +306,85 @@ function keTeks(nilai: unknown): string {
 }
 
 /**
+ * Memeriksa satu pemeriksa `panggil` terhadap HASIL SEMUA PANGGILAN.
+ *
+ * `dapat` berisi keluaran sandbox untuk tiap kasus, urutannya sama dengan
+ * `pemeriksa.kasus`.
+ *
+ * KENAPA PESANNYA MENYEBUT ARGUMENNYA: pemain yang melihat "seharusnya 25,
+ * tetapi 9" tidak tahu itu untuk bahan yang mana. Dengan "kalau sisi = 5",
+ * ia langsung tahu kasus mana yang belum benar — dan biasanya itu cukup untuk
+ * menyadari bahwa parameternya tidak dipakai.
+ */
+export async function periksaPanggil(
+  pemeriksa: Extract<Pemeriksa, { tipe: 'panggil' }>,
+  kode: string,
+  dapat: (KeluaranSandbox | undefined)[],
+): Promise<HasilPeriksa> {
+  for (let i = 0; i < pemeriksa.kasus.length; i += 1) {
+    const satu = pemeriksa.kasus[i]
+    const keluaran = dapat[i]
+    const bahan = satu.argumen.map(keTeks).join(', ')
+    if (!keluaran) {
+      return {
+        lulus: false,
+        pesan: `Panggilan ke fungsi "${pemeriksa.fungsi}" dengan bahan ${bahan} belum bisa dijalankan. Coba tekan JALANKAN & PERIKSA lagi.`,
+      }
+    }
+
+    /*
+      Galat di sini HAMPIR SELALU berarti fungsinya tidak ada. Pesan bawaan
+      sandbox ("x is not defined") tidak berguna untuk pemula, jadi diganti.
+    */
+    if (keluaran.galat) {
+      return {
+        lulus: false,
+        pesan: `Fungsi "${pemeriksa.fungsi}" belum bisa dipanggil: ${keluaran.galat}`,
+      }
+    }
+
+    /*
+      FUNGSI YANG TIDAK ADA HARUS DISEBUT NAMANYA — dan diperiksa SEBELUM
+      pemeriksa hasil.
+
+      Tanpa cabang ini, pesannya menjadi "Kalau bahannya 5 — Variabel __hasil
+      belum diisi", yang menyuruh pemain memeriksa variabel yang bahkan tidak
+      pernah ia tulis. Jawaban sebenarnya biasanya salah satu dari dua:
+      fungsinya belum dibuat, atau namanya salah ketik. Keduanya hanya bisa
+      ditindaklanjuti kalau pesannya MENYEBUT fungsi yang dicari soal.
+
+      URUTAN PENTING: cabang ini HARUS di atas `jalankanPemeriksa`, karena
+      pemeriksa hasil akan lebih dulu gagal dengan pesan `__hasil` yang
+      membingungkan. Versi pertama berkas ini menaruhnya sesudah, dan tes
+      menangkapnya.
+
+      Penandanya `__bukan_fungsi__`: dipakai KEDUA penjalan (sandbox peramban
+      dan `jalankan-uji.ts` di Node) supaya pesannya sama di mana pun.
+    */
+    if ((keluaran.nilai ?? {}).__hasil === '__bukan_fungsi__') {
+      return {
+        lulus: false,
+        pesan: `Fungsi "${pemeriksa.fungsi}" belum ada di kodemu. Pastikan namanya sama persis, lalu pastikan ia dibuat dengan function atau =>.`,
+      }
+    }
+
+    const hasil = await jalankanPemeriksa(satu.harap, kode, keluaran)
+
+    if (!hasil.lulus) {
+      /*
+        Pesan sudah ditangani `bandingkanNilai`: `__hasil` di sana berbunyi
+        "Nilai kembalian fungsinya", bukan "Variabel __hasil".
+      */
+      return {
+        lulus: false,
+        pesan: bahan ? `Kalau bahannya ${bahan} — ${hasil.pesan ?? 'hasilnya belum sesuai.'}` : hasil.pesan ?? 'hasilnya belum sesuai.',
+      }
+    }
+  }
+  return { lulus: true }
+}
+
+/**
  * Membandingkan dua deret teks, secara urut.
  *
  * Pesan kegagalan menyebut POSISI yang pertama berbeda, bukan sekadar "salah".
@@ -211,16 +420,30 @@ function bandingkanUrutan(harapan: string[], dapat: string[]): HasilPeriksa {
 
 /** Membandingkan satu nilai, termasuk tipenya. */
 function bandingkanNilai(nama: string, harapan: unknown, dapat: unknown): HasilPeriksa {
+  /*
+    `__hasil` BUKAN VARIABEL PEMAIN.
+
+    Sandbox menyimpan nilai kembalian fungsi ke `__hasil` agar pemeriksa
+    `nilai` bisa membacanya. Kalau nama itu dipakai apa adanya, kalimatnya
+    menyuruh pemain memeriksa variabel yang tidak pernah ia tulis.
+
+    Frasa penggantinya juga harus MENGUBAH BENTUK KALIMAT, bukan sekadar
+    menukar kata: "Variabel "nilai kembalian fungsinya" seharusnya 0" terdengar
+    rusak. Karena itu `__hasil` punya kalimatnya sendiri.
+  */
+  const hasil = nama === '__hasil'
+  const subjek = hasil ? 'Nilai kembalian fungsinya' : `Variabel "${nama}"`
+
   if (typeof harapan !== typeof dapat) {
     return {
       lulus: false,
-      pesan: `Variabel "${nama}" seharusnya bertipe ${typeof harapan}, tetapi isinya ${typeof dapat}.`,
+      pesan: `${subjek} seharusnya bertipe ${typeof harapan}, tetapi isinya ${typeof dapat}.`,
     }
   }
   if (harapan !== dapat) {
     return {
       lulus: false,
-      pesan: `Variabel "${nama}" seharusnya ${keTeks(harapan)}, tetapi isinya ${keTeks(dapat)}.`,
+      pesan: `${subjek} seharusnya ${keTeks(harapan)}, tetapi isinya ${keTeks(dapat)}.`,
     }
   }
   return { lulus: true }
@@ -282,6 +505,16 @@ export async function jalankanPemeriksa(
       lain — jadi kita minta pemanggil menjalankan ulang. Yang boleh memanggil
       jalur ini adalah `jalankanKodeUntukUji` (tes) dan `periksaDenganJalan`
       (browser); keduanya menyiapkan semua jalan lebih dulu.
+    */
+    const { jalankanKodeUntukUji } = await import('./jalankan-uji')
+    return jalankanKodeUntukUji(pemeriksa, kode)
+  }
+
+  if (pemeriksa.tipe === 'panggil') {
+    /*
+      Sama seperti `jalan`: satu `keluaran` hanya mewakili SATU kasus. Data
+      kasus lain hanya bisa didapat dengan memanggil fungsinya lagi, dan itu
+      dilakukan penjalan (Node untuk tes, sandbox untuk peramban).
     */
     const { jalankanKodeUntukUji } = await import('./jalankan-uji')
     return jalankanKodeUntukUji(pemeriksa, kode)

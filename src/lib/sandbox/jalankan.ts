@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Sisi induk: menjalankan kode pemain di dalam `<iframe sandbox>`.
  *
  * HANYA BERJALAN DI BROWSER. Berkas ini memakai `window`/`document`.
@@ -21,6 +21,7 @@
  */
 import { buatDokumenSandbox } from './dokumen'
 import { SKRIP_WORKER } from './skrip-worker'
+import type { NilaiBahan } from '@/lib/periksa'
 
 export type HasilJalan = {
   log: string[]
@@ -36,6 +37,11 @@ export type Penjalan = {
     kode: string,
     namaAmbil?: string[],
     dengan?: Record<string, unknown>,
+    /**
+     * Pemeriksa `panggil` (materi Fungsi): fungsi mana yang harus DIPANGGIL
+     * sandbox, dan dengan bahan apa. Hanya DATA — tidak pernah berisi kode.
+     */
+    panggil?: { fungsi: string; argumen: NilaiBahan[] } | null,
   ) => Promise<HasilJalan>
   buang: () => void
 }
@@ -101,6 +107,7 @@ export function buatPenjalan(wadah: HTMLElement): Penjalan {
     kode: string,
     namaAmbil: string[] = [],
     dengan: Record<string, unknown> = {},
+    panggil: { fungsi: string; argumen: NilaiBahan[] } | null = null,
   ): Promise<HasilJalan> => {
     const el = pastikanIframe()
 
@@ -119,7 +126,10 @@ export function buatPenjalan(wadah: HTMLElement): Penjalan {
         }, BATAS_INDUK_MS)
 
         tunggu.set(id, { selesai, jam })
-        el.contentWindow?.postMessage({ jenis: 'jalankan', id, kode, namaAmbil, dengan }, '*')
+        el.contentWindow?.postMessage(
+          { jenis: 'jalankan', id, kode, namaAmbil, dengan, panggil },
+          '*',
+        )
       }
 
       if (siap) {

@@ -34,6 +34,16 @@ type HasilJalan = {
   log: string[]
   nilai: Record<string, unknown>
   galat?: string
+  /**
+   * Konteks `vm` tempat kode dijalankan.
+   *
+   * KENAPA DISIMPAN: pemeriksa `panggil` harus MEMANGGIL fungsi pemain di
+   * dalam konteks yang sama dengan tempat ia dideklarasikan. `function
+   * luasPersegi` di tingkat atas tidak menempel di objek global (sama seperti
+   * `let`), jadi memanggilnya dari konteks lain akan gagal dengan
+   * "luasPersegi is not defined" padahal fungsinya ada.
+   */
+  konteks?: vm.Context
 }
 
 function ubahKeTeks(nilai: unknown): string {
@@ -150,7 +160,7 @@ function jalankan(kode: string, namaYangDiambil: string[], dengan: Record<string
     }
   }
 
-  return { log, nilai }
+  return { log, nilai, konteks }
 }
 
 /**
@@ -194,6 +204,96 @@ export async function jalankanKodeUntukUji(
         return {
           lulus: false,
           pesan: `Dengan ${syarat} — ${hasilDalam.pesan ?? 'hasilnya belum sesuai.'}`,
+        }
+      }
+    }
+    return { lulus: true }
+  }
+
+  /*
+    PEMERIKSA `panggil` — kode dijalankan sekali, lalu fungsinya DIPANGGIL
+    untuk tiap kasus.
+
+    KENAPA HARUS MENJALANKAN ULANG PER KASUS, BUKAN SEKALI: fungsi yang memakai
+    variabel di luar dirinya (mis. `function bayar(h){ return h + pajak }`)
+    butuh keadaan awal yang sama setiap kali. Menjalankan ulang membuat tiap
+    kasus berangkat dari keadaan yang identik, sehingga hasilnya adil.
+  */
+  if (pemeriksa.tipe === 'panggil') {
+    for (const satu of pemeriksa.kasus) {
+      const namaDiambil = namaVariabelDiperiksa(satu.harap)
+      const hasil = jalankan(kode, namaDiambil)
+      const bahan = satu.argumen.map(ubahKeTeks).join(', ')
+
+      if (hasil.galat) {
+        return {
+          lulus: false,
+          pesan: `Kalau bahannya ${bahan} — kode berhenti karena galat: ${hasil.galat}`,
+        }
+      }
+
+      /*
+        Memanggil fungsinya di dalam konteks yang SAMA dengan kode pemain.
+        Hasilnya disimpan di `__hasil` lalu diperiksa seperti variabel biasa,
+        sehingga `harap` bisa berupa `nilai` maupun `banyak`.
+      */
+      const panggilan = `typeof ${pemeriksa.fungsi} === 'function' ? ${pemeriksa.fungsi}(${satu.argumen
+        .map((a) => JSON.stringify(a))
+        .join(', ')}) : '__bukan_fungsi__'`
+      let kembalian: unknown
+      try {
+        if (!hasil.konteks) {
+          return { lulus: false, pesan: 'Kode belum sempat dijalankan. Coba lagi.' }
+        }
+        kembalian = vm.runInContext(panggilan, hasil.konteks, { timeout: BATAS_MS })
+      } catch (e) {
+        return {
+          lulus: false,
+          pesan: `Fungsi "${pemeriksa.fungsi}" belum bisa dipanggil: ${
+            e instanceof Error ? e.message : String(e)
+          }`,
+        }
+      }
+
+      /*
+        FUNGSI YANG TIDAK ADA DISEBUT NAMANYA — dan diperiksa SEBELUM hasilnya.
+
+        Kenapa di sini DAN di `periksaPanggil`: dua jalur ini berbeda.
+        - Jalur peramban memakai `periksaPanggil` (menerima hasil per kasus).
+        - Jalur Node (tes & pagar §8) memeriksa langsung di sini, karena ia
+          yang memegang hasil panggilannya.
+        Tanpa cabang ini, pesannya menjadi "Variabel __hasil seharusnya
+        bertipe number, tetapi string" — menyuruh pemain memeriksa variabel
+        yang tidak pernah ia tulis. Tes `periksa-panggil.test.ts` menangkapnya.
+      */
+      if (kembalian === '__bukan_fungsi__') {
+        return {
+          lulus: false,
+          pesan: `Fungsi "${pemeriksa.fungsi}" belum ada di kodemu. Pastikan namanya sama persis, lalu pastikan ia dibuat dengan function atau =>.`,
+        }
+      }
+
+      const wadah: HasilJalan = {
+        log: hasil.log,
+        nilai: {
+          ...hasil.nilai,
+          __hasil: kembalian === undefined ? undefined : JSON.parse(JSON.stringify(kembalian) ?? 'null'),
+        },
+      }
+
+      const hasilDalam = periksaLangsung(satu.harap, wadah)
+      if (!hasilDalam.lulus) {
+        /*
+          Pesan sudah ditangani `bandingkanNilai` di periksa.ts: `__hasil` di
+          sana berbunyi "Nilai kembalian fungsinya". Aturan ini HARUS sama di
+          kedua jalur (peramban & Node), jadi tidak ada penggantian teks di sini.
+          Fungsi tanpa parameter juga tidak punya "bahan", jadi frasa pembukanya
+          dibuang daripada menyisakan celah kosong.
+        */
+        const pesan = hasilDalam.pesan ?? 'hasilnya belum sesuai.'
+        return {
+          lulus: false,
+          pesan: bahan ? `Kalau bahannya ${bahan} — ${pesan}` : pesan,
         }
       }
     }
@@ -258,20 +358,38 @@ function periksaLangsung(
   }
 
   if (pemeriksa.tipe === 'nilai') {
+    /*
+      `__hasil` BUKAN VARIABEL PEMAIN — kalimatnya harus berbentuk lain.
+
+      Sandbox menyimpan nilai kembalian fungsi ke `__hasil` supaya pemeriksa
+      `nilai` bisa membacanya. Pemain tidak pernah menulis nama itu. Aturan ini
+      SAMA dengan `bandingkanNilai` di periksa.ts; dua jalur (peramban & Node)
+      harus berbunyi identik, karena pemain bisa melihat salah satunya
+      tergantung ia bermain atau menjalankan tes.
+    */
+    const subjek =
+      pemeriksa.nama === '__hasil' ? 'Nilai kembalian fungsinya' : `Variabel "${pemeriksa.nama}"`
+
     if (!(pemeriksa.nama in hasil.nilai)) {
-      return { lulus: false, pesan: `Variabel "${pemeriksa.nama}" tidak ditemukan.` }
+      return {
+        lulus: false,
+        pesan:
+          pemeriksa.nama === '__hasil'
+            ? 'Fungsinya tidak mengembalikan nilai apa pun. Pastikan ada `return`.'
+            : `Variabel "${pemeriksa.nama}" tidak ditemukan.`,
+      }
     }
     const dapat = hasil.nilai[pemeriksa.nama]
     if (typeof dapat !== typeof pemeriksa.harapan) {
       return {
         lulus: false,
-        pesan: `Variabel "${pemeriksa.nama}" seharusnya bertipe ${typeof pemeriksa.harapan}, tetapi ${typeof dapat}.`,
+        pesan: `${subjek} seharusnya bertipe ${typeof pemeriksa.harapan}, tetapi ${typeof dapat}.`,
       }
     }
     if (dapat !== pemeriksa.harapan) {
       return {
         lulus: false,
-        pesan: `Variabel "${pemeriksa.nama}" seharusnya ${ubahKeTeks(pemeriksa.harapan)}, tetapi ${ubahKeTeks(dapat)}.`,
+        pesan: `${subjek} seharusnya ${ubahKeTeks(pemeriksa.harapan)}, tetapi ${ubahKeTeks(dapat)}.`,
       }
     }
     return { lulus: true }

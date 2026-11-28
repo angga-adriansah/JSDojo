@@ -164,6 +164,57 @@ describe('periksaKodeRealtime — TIDAK menegur kode yang benar', () => {
     // boleh memicu peringatan.
     expect(periksaKodeRealtime('// jangan lupa ( dan " ini\nlet umur = 17', level())).toBeNull()
   })
+
+  /*
+    REGRESI — CACAT YANG HANYA MUNCUL DI P5 (materi Fungsi).
+
+    P5 mengajarkan MEMBUAT fungsi. Asisten menyebut setiap nama yang bukan kata
+    kunci sebagai "variabel yang belum dibuat", sehingga jawaban yang BENAR
+    ditegur dua kali sekaligus: nama fungsinya dan nama parameternya.
+
+    Teguran itu keluar SEBELUM sandbox berjalan, jadi pemain tidak punya cara
+    melewatinya — bentuk cacat yang sama dengan P3. Tes ini ada supaya
+    perbaikannya tidak bisa dihapus tanpa ada yang gagal.
+  */
+  it('diam untuk fungsi yang dibuat pemain beserta parameternya', () => {
+    const lv = level({
+      instruksi: 'Buat fungsi luasPersegi dengan satu parameter sisi, kembalikan sisi * sisi.',
+      pemeriksa: {
+        tipe: 'panggil',
+        fungsi: 'luasPersegi',
+        kasus: [{ argumen: [5], harap: { tipe: 'nilai', nama: '__hasil', harapan: 25 } }],
+      },
+    })
+    expect(periksaKodeRealtime('function luasPersegi(sisi) {\n  return sisi * sisi\n}', lv)).toBeNull()
+  })
+
+  it('diam untuk arrow function beserta parameternya', () => {
+    const lv = level({ instruksi: 'Buat fungsi kaliDua dengan satu parameter angka.' })
+    expect(periksaKodeRealtime('const kaliDua = (angka) => angka * 2', lv)).toBeNull()
+  })
+
+  it('diam untuk arrow function satu parameter tanpa kurung', () => {
+    const lv = level({ instruksi: 'Buat fungsi kaliDua dengan satu parameter angka.' })
+    expect(periksaKodeRealtime('const kaliDua = angka => angka * 2', lv)).toBeNull()
+  })
+
+  it('diam untuk function expression dengan dua parameter', () => {
+    const lv = level({ instruksi: 'Buat fungsi tambah dengan dua parameter.' })
+    expect(
+      periksaKodeRealtime('const tambah = function (a, b) {\n  return a + b\n}', lv),
+    ).toBeNull()
+  })
+
+  it('tetap menegur variabel asing di dalam fungsi', () => {
+    // Pagar sisi lain: perbaikan di atas tidak boleh mematikan pemeriksaan.
+    // `pajak` tidak dibuat di mana pun, jadi asisten HARUS menegurnya.
+    const lv = level({ instruksi: 'Buat fungsi bayar dengan satu parameter harga.' })
+    const temuan = periksaKodeRealtime(
+      'function bayar(harga) {\n  return harga + pajak\n}',
+      lv,
+    )
+    expect(temuan?.pesan).toContain('pajak')
+  })
 })
 
 describe('periksaKodeRealtime — bentuk hasil', () => {

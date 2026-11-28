@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Panel "JALANKAN" — menjalankan kode pemain dan menampilkan hasilnya.
  *
  * ATURAN YANG DIJAGA:
@@ -19,7 +19,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { Tombol } from '@/components/Tombol'
-import type { KeluaranSandbox } from '@/lib/periksa'
+import type { KeluaranSandbox, NilaiBahan } from '@/lib/periksa'
 import type { Penjalan } from '@/lib/sandbox/jalankan'
 import { buatPenjalan } from '@/lib/sandbox/jalankan'
 
@@ -50,6 +50,16 @@ type Props = {
    * Lihat pemeriksa `jalan` di `src/lib/periksa.ts`.
    */
   kondisi?: Record<string, unknown>[]
+  /**
+   * Kasus pemeriksa `panggil` (materi Fungsi). Satu entri = satu kali jalan
+   * sandbox, dengan `panggil` berisi nama fungsi + bahan kasus itu.
+   *
+   * KENAPA TERPISAH DARI `kondisi`: keduanya menjalankan sandbox berkali-kali,
+   * tetapi `kondisi` menyuntik VARIABEL (`dengan`) sedangkan ini meminta
+   * sandbox MEMANGGIL fungsi pemain. Menggabungkannya menjadi satu prop akan
+   * memaksa salah satu jalur mengirim data yang tidak ia butuhkan.
+   */
+  kasusPanggil?: { fungsi: string; argumen: NilaiBahan[] }[]
   /** Label tombol. */
   label?: string
 }
@@ -59,6 +69,7 @@ export function PanelJalankan({
   onHasil,
   namaAmbil = [],
   kondisi = [],
+  kasusPanggil = [],
   label = 'JALANKAN',
 }: Props) {
   const wadahRef = useRef<HTMLDivElement>(null)
@@ -92,26 +103,39 @@ export function PanelJalankan({
 
     try {
       /*
-        SATU JALAN PER KONDISI.
+        SATU JALAN PER KONDISI — ATAU SATU JALAN PER KASUS FUNGSI.
 
-        Kalau `kondisi` kosong, ini sama persis dengan perilaku lama: satu kali
+        Kalau keduanya kosong, ini sama persis dengan perilaku lama: satu kali
         jalan tanpa nilai suntikan. Materi percabangan mengirim dua kondisi
         (mis. umur 20 dan umur 15), sehingga kode pemain dijalankan dua kali
         dan kedua cabangnya benar-benar dieksekusi.
+
+        Materi Fungsi mengirim `kasusPanggil`: sandbox menjalankan kode pemain,
+        lalu MEMANGGIL fungsinya dengan bahan kasus itu dan mengembalikan
+        hasilnya sebagai `nilai.__hasil`. Jumlah jalan tetap satu per kasus.
       */
       const daftar = kondisi.length > 0 ? kondisi : [{}]
+      const perKasus: { dengan: Record<string, unknown>; panggil: { fungsi: string; argumen: NilaiBahan[] } | null }[] =
+        kasusPanggil.length > 0
+          ? kasusPanggil.map((satu) => ({ dengan: daftar[0] ?? {}, panggil: satu }))
+          : daftar.map((dengan) => ({ dengan, panggil: null }))
       const perKondisi: KeluaranSandbox[] = []
 
       if (typeof window !== 'undefined') {
         ;(window as unknown as Record<string, unknown>).__jejakKirim = {
-          daftar,
+          daftar: perKasus,
           namaAmbil,
           kode,
         }
       }
 
-      for (const dengan of daftar) {
-        const keluaran = await penjalanRef.current.jalankan(kode, namaAmbil, dengan)
+      for (const satu of perKasus) {
+        const keluaran = await penjalanRef.current.jalankan(
+          kode,
+          namaAmbil,
+          satu.dengan,
+          satu.panggil,
+        )
         perKondisi.push({
           log: keluaran.log,
           nilai: keluaran.nilai,
@@ -125,7 +149,7 @@ export function PanelJalankan({
         log: pertama.log,
         galat: pertama.galat ?? null,
         nilai: pertama.nilai ?? {},
-        perKondisi: daftar.length > 1 ? perKondisi : undefined,
+        perKondisi: perKasus.length > 1 ? perKondisi : undefined,
       })
     } finally {
       setSedangJalan(false)
@@ -144,7 +168,7 @@ export function PanelJalankan({
       "variabel umur belum dibuat", dan tidak ada satu pun tes yang menangkapnya
       karena tes merender ulang komponen, bukan menekan tombol setelah mengetik.
     */
-  }, [kode, namaAmbil, kondisi, onHasil, sedangJalan])
+  }, [kode, namaAmbil, kondisi, kasusPanggil, onHasil, sedangJalan])
 
   return (
     <div className="mt-3">

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * PENGAWAS KODE REALTIME — asisten yang membaca kode pemain sambil diketik.
  *
  * PERMINTAAN PEMILIK:
@@ -236,6 +236,73 @@ function variabelDibuat(kode: string): string[] {
   return hasil
 }
 
+/**
+ * Nama FUNGSI dan PARAMETER yang dideklarasikan kode pemain.
+ *
+ * ==================================================================
+ * KENAPA INI WAJIB ADA — CACAT YANG DICEGAH
+ * ==================================================================
+ *
+ * Materi P5 mengajarkan MEMBUAT fungsi. Kode yang benar bentuknya:
+ *
+ *     function luasPersegi(sisi) {
+ *       return sisi * sisi
+ *     }
+ *
+ * `variabelDipakai()` melihat setiap nama yang bukan kata kunci sebagai
+ * "variabel yang dipakai". Tanpa fungsi ini, `luasPersegi` dan `sisi` dianggap
+ * variabel asing, dan asisten menegur
+ *
+ *     "Variabel 'luasPersegi' belum pernah kamu buat."
+ *
+ * tepat ketika pemain menulis jawaban yang BENAR. Teguran itu muncul SEBELUM
+ * sandbox berjalan, jadi pemain tidak punya cara melewatinya. Bentuk cacatnya
+ * persis sama dengan P3 (asisten menegur `umur` yang justru disuntikkan soal).
+ *
+ * Yang dikenali:
+ *   1. `function nama(a, b)` → `nama`, `a`, `b`
+ *   2. `const nama = (a, b) =>` dan `const nama = a =>` → `nama`, `a`
+ *   3. `const nama = function (a)` → `nama`, `a`
+ *   4. `return` di dalam fungsi TIDAK diperiksa di sini; hasilnya diuji sandbox.
+ */
+function namaDideklarasikanFungsi(kode: string): string[] {
+  const hasil: string[] = []
+
+  // 1. function nama(a, b) { ... }
+  const polaFungsi = /\bfunction\s+([A-Za-z_$][\w$]*)\s*\(([^)]*)\)/g
+  let m: RegExpExecArray | null
+  while ((m = polaFungsi.exec(kode)) !== null) {
+    hasil.push(m[1])
+    for (const p of m[2].split(',')) {
+      const nama = p.trim().split(/[=\s]/)[0]
+      if (nama) hasil.push(nama)
+    }
+  }
+
+  // 2. const nama = (a, b) => ...   dan   const nama = a => ...
+  const polaPanah = /\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:\(([^)]*)\)|([A-Za-z_$][\w$]*))\s*=>/g
+  while ((m = polaPanah.exec(kode)) !== null) {
+    hasil.push(m[1])
+    const daftar = m[2] ?? m[3] ?? ''
+    for (const p of daftar.split(',')) {
+      const nama = p.trim().split(/[=\s]/)[0]
+      if (nama) hasil.push(nama)
+    }
+  }
+
+  // 3. const nama = function (a) { ... }
+  const polaEkspresi = /\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*function\s*\(([^)]*)\)/g
+  while ((m = polaEkspresi.exec(kode)) !== null) {
+    hasil.push(m[1])
+    for (const p of m[2].split(',')) {
+      const nama = p.trim().split(/[=\s]/)[0]
+      if (nama) hasil.push(nama)
+    }
+  }
+
+  return hasil
+}
+
 /** Nama yang ditulis `let`/`const` LEBIH DARI SEKALI — itu galat JavaScript. */
 function variabelGanda(kode: string): string | null {
   const dibuat = variabelDibuat(kode)
@@ -289,6 +356,9 @@ function variabelDipakai(kode: string): Set<string> {
   }
   // Buang nama yang justru DIBUAT oleh kode itu sendiri.
   for (const nama of variabelDibuat(kode)) hasil.delete(nama)
+  // Buang nama fungsi dan parameternya — keduanya DIBUAT oleh kode, bukan
+  // dipakai dari luar. Tanpa ini, materi P5 menegur jawaban yang benar.
+  for (const nama of namaDideklarasikanFungsi(kode)) hasil.delete(nama)
   return hasil
 }
 

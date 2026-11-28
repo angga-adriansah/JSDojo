@@ -114,7 +114,11 @@ export function buatDokumenSandbox(skripWorker: string): string {
       pekerja.postMessage({
         kode: data.kode,
         namaAmbil: data.namaAmbil || [],
-        dengan: data.dengan || {}
+        dengan: data.dengan || {},
+        // Pemeriksa panggil (materi Fungsi). WAJIB diteruskan di sini juga:
+        // kalau lupa, worker menerima null dan fungsi pemain tidak pernah
+        // dipanggil, sehingga jawaban BENAR terlihat seperti kode kosong.
+        panggil: data.panggil || null
       })
     })
 

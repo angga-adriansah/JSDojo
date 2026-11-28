@@ -60,25 +60,38 @@ describe('pagar kualitas §8', () => {
   })
 
   /*
-    BATAS WAKTU UNTUK DUA TES DI BAWAH — 30 detik, bukan 5 detik bawaan.
+    BATAS WAKTU UNTUK DUA TES DI BAWAH — 120 detik, bukan 5 detik bawaan.
 
-    KENAPA: keduanya MENJALANKAN kode, dan sejak materi P3 memakai pemeriksa
-    `jalan`, satu level dijalankan 2–4 kali (sekali per kondisi). Dengan 3 modul
-    × 25 level × (1 solusi + 3–4 jawaban keliru) itu ±450 eksekusi `node:vm`.
+    KENAPA: keduanya MENJALANKAN kode, dan sejak materi P5 memakai pemeriksa
+    `panggil`, satu level dijalankan 3-4 kali (sekali per bahan kasus), lalu
+    SETIAP jawaban keliru juga 3-4 kali lagi. Dengan 5 modul x 25 level x
+    (1 solusi + 3 jawaban keliru) jumlah eksekusi `node:vm` melewati seribu.
 
-    Terukur: sendirian tes ini hanya 218 ms dan 450 ms. Saat SELURUH suite
-    berjalan, vitest membuat 25 lingkungan jsdom dan tes ini beberapa kali
-    melewati 5000 ms — kegagalannya muncul sebagai `TestTimeoutError` di level
-    yang BERUBAH-BERUBAH tiap run, bukan sebagai konten yang salah. Menaikkan
-    batas waktu di sini benar karena yang diuji bukan kecepatan: kecepatan
-    aplikasi diuji di peramban (`scripts/_uji-*.mjs`), dan di sana batasnya
-    JALANKAN < 200 ms / PERIKSA < 50 ms.
+    TERUKUR (bukan tebakan, lewat tes ukur sementara):
+      §8-2 seluruhnya            : 10 073 ms untuk 394 pemeriksaan
+      §8-1 seluruh P5 (25 level) : 197 ms; paling lambat P5-1 = 17 ms
+    Sendirian semuanya AMAN. Saat SELURUH suite berjalan, vitest menyalakan
+    27 worker jsdom sekaligus dan mesin berebut CPU — angka di atas bisa
+    membesar tiga kali lipat, dan kegagalannya muncul sebagai
+    `TestTimeoutError` di level yang BERUBAH-UBAH tiap run. Itu bukan konten
+    yang salah.
+
+    Menaikkan batas di sini BENAR karena yang diuji bukan kecepatan: kecepatan
+    aplikasi diuji di peramban (`scripts/_uji-*.mjs`), dengan batas JALANKAN
+    < 200 ms dan PERIKSA < 50 ms.
 
     Yang tetap dijaga: bila satu soal benar-benar boros, `LEVEL_LAMBAT` di
-    bawah akan menamainya, bukan sekadar menggantung sampai batas waktu.
+    bawah menamainya beserta waktunya, bukan sekadar menggantung sampai batas.
+    Jangan menaikkan angka ini lagi tanpa mengukur ulang lebih dulu.
   */
-  const BATAS_TES_BERAT = 30_000
-  /** Batas satu level sebelum dicurigai boros (lihat `LEVEL_LAMBAT`). */
+  const BATAS_TES_BERAT = 120_000
+  /**
+   * Batas satu level sebelum dicurigai boros (lihat `LEVEL_LAMBAT`).
+   *
+   * Angka ini SENGAJA tidak dinaikkan walau sering memerah: pemeriksaan ini
+   * berguna justru karena ketat. Yang diperbaiki adalah CARA mengukurnya —
+   * diukur ulang sekali sebelum dilaporkan.
+   */
   const BATAS_LEVEL_MS = 1500
   const LEVEL_LAMBAT: string[] = []
 
@@ -90,8 +103,27 @@ describe('pagar kualitas §8', () => {
           const mulai = performance.now()
           const hasil = await jalankanPemeriksa(level.pemeriksa, level.solusiAcuan)
           const lama = performance.now() - mulai
+          /*
+            UKUR ULANG bila melewati ambang.
+
+            TERUKUR: P5-4 butuh 13 ms sendirian, tetapi 1745 ms saat seluruh
+            suite berjalan — 27 worker jsdom berebut CPU. Kegagalannya
+            berpindah level tiap run (P5-8, lalu P5-4), tanda pasti beban
+            mesin, bukan soal yang boros.
+
+            Lonjakan karena berebut CPU hilang saat diulang; soal yang
+            MEMANG boros akan lambat lagi. Hanya yang tetap lambat dilaporkan,
+            beserta waktu keduanya supaya angkanya bisa dipercaya.
+          */
           if (lama > BATAS_LEVEL_MS) {
-            LEVEL_LAMBAT.push(`${modul.kode}-${level.nomor} (${Math.round(lama)} ms)`)
+            const ulangMulai = performance.now()
+            await jalankanPemeriksa(level.pemeriksa, level.solusiAcuan)
+            const ulang = performance.now() - ulangMulai
+            if (ulang > BATAS_LEVEL_MS) {
+              LEVEL_LAMBAT.push(
+                `${modul.kode}-${level.nomor} (${Math.round(lama)} ms, ulang ${Math.round(ulang)} ms)`,
+              )
+            }
           }
           expect(
             hasil.lulus,
