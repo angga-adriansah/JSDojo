@@ -135,6 +135,27 @@ export type MakhlukAdegan = {
    * `gambarMakhluk`. Contoh: { 'true': 'lampuNyala', 'false': 'lampuMati' }.
    */
   wujud?: Record<string, string>
+  /**
+   * NAMA VARIABEL yang nilainya menentukan `wujud`.
+   *
+   * ==================================================================
+   * KENAPA HARUS EKSPLISIT — CACAT YANG DICEGAH
+   * ==================================================================
+   *
+   * Sebelum field ini ada, `hitungAdegan` mencari nama variabelnya dengan
+   * menebak: `m.tag` dulu, kalau tidak ada pakai `m.jumlah` (bila berupa teks).
+   * Untuk soal boolean P1 itu cukup, karena jumlahnya memang variabel boolean.
+   *
+   * Tetapi di materi PERCABANGAN lampunya SELALU satu (`jumlah: 1`) dan tidak
+   * punya `tag` — yang menentukan rupanya adalah variabel lain (`status`,
+   * `nyala`, `petugas`). Dengan penebakan lama, adegan tidak pernah menemukan
+   * variabel itu, lampu selamanya padam, dan pemain yang kodenya benar melihat
+   * tidak ada yang berubah. Pemain menyimpulkan kodenya salah.
+   *
+   * Jadi kalau `wujud` dipakai pada makhluk yang jumlahnya tetap, isi
+   * `wujudDari`. `tag`/`jumlah` hanya dipakai sebagai cadangan untuk resep lama.
+   */
+  wujudDari?: string
 }
 
 /**
@@ -212,6 +233,34 @@ export type ResepAdegan = {
    *   'diam'    → tanpa animasi
    */
   gerak?: 'muncul' | 'tumbuh' | 'bergerak' | 'diam'
+  /**
+   * Konteks adegan untuk level BERPERCABANGAN (pemeriksa `jalan`).
+   *
+   * ==================================================================
+   * KENAPA PERLU — DAN APA YANG TERJADI KALAU TIDAK ADA
+   * ==================================================================
+   *
+   * Pada materi percabangan, kode pemain dijalankan di beberapa kondisi
+   * (mis. umur 20 dan umur 15) dan hasilnya BERBEDA. Adegan hanya bisa
+   * menggambar satu keadaan, jadi ia memakai jalan pertama. Tanpa keterangan
+   * apa pun, pemain melihat adegan yang berubah sesuai `umur = 20` dan wajar
+   * mengira itulah satu-satunya yang diuji — padahal cabang `else` juga diuji.
+   *
+   * `jalanTampil` mengisi dua hal: (1) label kondisi yang ditulis di kotak
+   * adegan ("umur = 20"), dan (2) nama variabel yang disuntikkan, supaya adegan
+   * tahu nilai mana yang berasal dari soal, bukan dari kode pemain.
+   *
+   * Kalau kosong, adegan berperilaku seperti materi biasa.
+   */
+  jalanTampil?: {
+    /** Teks yang ditulis di adegan, mis. "umur = 20". */
+    label: string
+    /**
+     * Nama variabel suntikan yang ikut ditampilkan di kotak nilai adegan.
+     * Kosong = hanya variabel pemain yang ditampilkan.
+     */
+    variabel?: string
+  }
 }
 
 /**
@@ -267,6 +316,8 @@ export type AdeganTampil = {
    */
   tagAngka?: string | null
   gerak: 'muncul' | 'tumbuh' | 'bergerak' | 'diam'
+  /** Label kondisi yang sedang diilustrasikan (khusus level berperiksa `jalan`). */
+  labelKondisi?: string
 }
 
 /**
@@ -349,7 +400,13 @@ export function hitungAdegan(
     */
     let wujud: string | undefined
     if (m.wujud) {
-      const namaVar = m.tag ?? (typeof m.jumlah === 'string' ? m.jumlah : undefined)
+      /*
+        URUTAN PENCARIAN: `wujudDari` dulu (eksplisit, dipakai materi
+        percabangan), lalu `tag`, lalu `jumlah` (cadangan untuk resep P1 lama).
+        Tanpa `wujudDari`, lampu ber-jumlah-tetap tidak pernah menemukan
+        variabelnya dan selamanya tampil di keadaan awal.
+      */
+      const namaVar = m.wujudDari ?? m.tag ?? (typeof m.jumlah === 'string' ? m.jumlah : undefined)
       const nilaiVar = namaVar ? nilai[namaVar] : undefined
       if (nilaiVar !== undefined) {
         wujud = m.wujud[String(nilaiVar)] ?? m.wujud['*']
@@ -399,6 +456,7 @@ export function hitungAdegan(
     variabelUtama: resep.variabelUtama,
     tagAngka,
     gerak: resep.gerak ?? 'muncul',
+    labelKondisi: resep.jalanTampil?.label,
   }
 }
 

@@ -475,4 +475,123 @@ balon 138×158px, tetap di dalam layar, dan tumbuh ke ATAS (bukan ke samping).
 
 
 
+## P3 (Percabangan) — mesin `jalan` dan cacat lintas-perbatasan
+
+P3 memperkenalkan cara menilai yang baru: kode pemain dijalankan **sekali per
+kondisi**, dan SEMUA kondisi harus benar. Ini perlu karena pemeriksa lama hanya
+menjalankan kode sekali, sehingga `if (true)` atau `console.log("dewasa")` bisa
+lolos sebagai jawaban.
+
+### Yang ditambahkan ke mesin
+
+| Bagian | Berkas | Gunanya |
+| --- | --- | --- |
+| `Pemeriksa` tipe `jalan` | `src/lib/periksa.ts` | `{ jalan: [{ dengan, harap }] }` — satu kondisi satu jalan |
+| `daftarJalan()` | `src/lib/periksa.ts` | Daftar nilai suntikan, dipakai halaman dan pengawas |
+| `periksaJalan()` | `src/lib/periksa.ts` | Membandingkan hasil yang sudah ada, menyebut kondisi ke berapa |
+| `ResepAdegan.jalanTampil` | `src/lib/adegan.ts` | Label "dengan umur = 20" di adegan → `[data-kondisi-adegan]` |
+| `MakhlukAdegan.wujudDari` | `src/lib/adegan.ts` | Menunjuk variabel penentu wujud secara eksplisit |
+| `...__nilai` di worker | `src/lib/sandbox/skrip-worker.ts` | Nilai suntikan menjadi PARAMETER fungsi pemain |
+| `dengan` di postMessage | `src/lib/sandbox/dokumen.ts` | Meneruskan nilai itu melewati perbatasan iframe → worker |
+
+`...__nilai` sengaja berupa ARRAY yang disebar, bukan parameter tersebar, supaya
+jumlah parameter fungsi pembungkusnya selalu dua berapa pun banyaknya variabel.
+Kalau pemain menulis `let umur = 20` untuk variabel yang disuntik, kode itu
+DITOLAK — kalau tidak, deklarasinya menutupi parameter dan kedua kondisi jadi
+sama, sehingga pemeriksa kehilangan maknanya.
+
+### Cacat 1 — `dengan` hilang di perbatasan postMessage
+
+Ini cacat paling mahal di sesi ini, dan pelajarannya umum: **data harus
+diperiksa di SETIAP persimpangan, bukan hanya di ujung-ujungnya.**
+
+Data untuk kode pemain melewati dua perbatasan:
+
+```
+halaman induk  --postMessage-->  iframe  --postMessage-->  worker
+              (jalankan.ts)             (dokumen.ts)
+```
+
+`jalankan.ts` sudah mengirim `dengan`. Skrip worker sudah menerapkannya. Tetapi
+`dokumen.ts` meneruskan `{ kode, namaAmbil }` saja — `dengan` tidak disebut.
+
+Akibatnya berantai dan menyesatkan:
+
+1. Worker menerima `dengan` kosong → `Object.keys(dengan)` kosong.
+2. Tidak ada variabel soal yang menjadi parameter → `umur` selalu `undefined`.
+3. `if (umur >= 17)` selalu `false` → `console.log` di dalamnya tidak tercetak,
+   `status` tetap `"padam"`.
+4. Pemeriksa menyatakan jawaban BENAR sebagai salah, dengan pesan
+   "variabel umur belum dibuat" — pesan yang menunjuk ke tempat yang salah.
+
+Mengapa 360 tes LULUS: tes sandbox memanggil skrip worker LANGSUNG, jadi tidak
+ada satu pun yang melewati perbatasan iframe → worker; dan tes render (jsdom)
+tidak menjalankan sandbox sama sekali.
+
+Pencegahannya `tests/sandbox-perbatasan-pesan.test.ts` — sebuah tes yang tidak
+menguji perilaku JavaScript, melainkan memeriksa bahwa TIDAK ADA DATA YANG
+HILANG DI PERSIMPANGAN. Sudah dibuktikan: kalau perbaikannya dikembalikan, dua
+tes langsung gagal.
+
+### Cacat 2 — pengawas menegur jawaban yang benar
+
+`variabelDariLevel()` hanya membaca `kodeAwal`. P3 sengaja ber-`kodeAwal` kosong
+(variabelnya disiapkan soal), sehingga pengawas realtime melaporkan "Variabel
+`umur` belum pernah kamu buat" SEBELUM sandbox berjalan — pemain tidak punya
+cara melewatinya. Sekarang ia juga membaca `daftarJalan(level.pemeriksa)`.
+Sengaja TIDAK memakai `namaVariabelDiperiksa`, karena itu juga memutihkan
+variabel yang justru harus dibuat pemain.
+
+### Cacat 3 — `kondisi` terkunci di closure lama
+
+`PanelJalankan` memakai `useCallback` dengan dependensi
+`[kode, namaAmbil, onHasil, sedangJalan]` — `kondisi` tidak ikut. Fungsi
+`jalankan` mengunci nilai `kondisi` dari render PERTAMA (masih kosong) dan
+memakainya selamanya. Gejalanya menipu: soal menampilkan "Kode dicoba pada 3
+kondisi berbeda" karena teks itu dibaca dari scope komponen yang benar.
+
+### Cacat 4 — penguji memakai penanda karangan
+
+Skrip uji mencari `[data-lampu-nyala]`, penanda yang TIDAK PERNAH ADA di
+aplikasi. Selama itu hasilnya selalu "0" dan aplikasi yang sebenarnya benar
+terlihat rusak. Penanda nyata: `svg g[data-makhluk]` + warna `#FDE047` untuk
+lampu menyala. **Periksa penanda ke kode sumber sebelum memakainya di tes.**
+
+### Komentar `kodeAwal` harus menyebut nama dan nilai variabel
+
+Keluhan pemilik: "alangkah baiknya jika ada kasus seperti ini, keterangan
+variabelnya kamu tulis menggunakan komen, agar user tidak bingung."
+
+Versi pertama hanya berbunyi "Variabel soal sudah disiapkan — jangan ditulis
+ulang". Pemain melihat dua baris tanpa tahu variabel APA yang tersedia dan
+isinya berapa, lalu menebak dengan `let umur = 20` — dan ditolak. Sekarang
+`ingatSuntikan(nilai, tugas)` menulis keduanya per level:
+
+```
+// Variabel soal sudah disiapkan — JANGAN ditulis ulang:
+//   umur = 20 (lalu diuji juga 17 dan 15)
+// Tulis percabangannya saja. Tugasmu: buat `status` berisi "nyala"/"padam"...
+```
+
+### Pelajaran proses
+
+- **Cacat lintas-perbatasan tidak bisa ditemukan dengan membaca satu berkas.**
+  Tiga berkas terlihat benar sendirian; yang salah adalah apa yang TIDAK
+  disebut di antaranya. Jejaki data dari ujung ke ujung.
+- **Pesan galat bisa menunjuk ke tempat yang salah.** "variabel umur belum
+  dibuat" terdengar seperti masalah kode pemain, padahal penyebabnya satu
+  properti yang hilang di dalam sandbox.
+- **Dev server memegang modul dari saat ia mulai.** Setelah menyunting berkas
+  sandbox, restart server dan hapus `.next` sebelum menyimpulkan perbaikan
+  gagal — dua kali di sesi ini "perbaikan tidak bekerja" ternyata server lama.
+- **Jangan menaruh komentar atau backtick di dalam template literal
+  `dokumen.ts`/`skrip-worker.ts`.** Isinya dikirim sebagai teks ke peramban,
+  jadi komentar yang sah di TypeScript bisa menjadi galat sintaks di sana.
+- **Perbaiki dulu penyebab yang bisa dibuktikan, jangan menumpuk dugaan.**
+  Beberapa jam terbuang karena menyalahkan cache, `namaAmbil`, dan `closure`,
+  padahal satu baris `dengan` yang hilang menjelaskan SEMUA gejala sekaligus.
+
+
+
+
 

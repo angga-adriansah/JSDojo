@@ -19,6 +19,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { Tombol } from '@/components/Tombol'
+import type { KeluaranSandbox } from '@/lib/periksa'
 import type { Penjalan } from '@/lib/sandbox/jalankan'
 import { buatPenjalan } from '@/lib/sandbox/jalankan'
 
@@ -26,6 +27,15 @@ export type HasilTampil = {
   log: string[]
   galat: string | null
   nilai: Record<string, unknown>
+  /**
+   * HASIL PER KONDISI — hanya terisi saat pemeriksa bertipe `jalan`.
+   *
+   * KENAPA TERPISAH DARI `log`/`nilai` DI ATAS: `log` dan `nilai` adalah hasil
+   * jalan PERTAMA, dan itulah yang dipakai untuk menggerakkan adegan serta
+   * pemeriksa biasa. `perKondisi` menyimpan semua jalan supaya pemeriksa
+   * `jalan` bisa membandingkan cabang `if` dan `else` sekaligus.
+   */
+  perKondisi?: KeluaranSandbox[]
 }
 
 type Props = {
@@ -35,11 +45,22 @@ type Props = {
   onHasil?: (hasil: HasilTampil) => void
   /** Variabel yang perlu diambil untuk pemeriksa `nilai`. */
   namaAmbil?: string[]
+  /**
+   * Nilai awal yang disuntikkan per jalan. Kosong/absen = satu jalan biasa.
+   * Lihat pemeriksa `jalan` di `src/lib/periksa.ts`.
+   */
+  kondisi?: Record<string, unknown>[]
   /** Label tombol. */
   label?: string
 }
 
-export function PanelJalankan({ kode, onHasil, namaAmbil = [], label = 'JALANKAN' }: Props) {
+export function PanelJalankan({
+  kode,
+  onHasil,
+  namaAmbil = [],
+  kondisi = [],
+  label = 'JALANKAN',
+}: Props) {
   const wadahRef = useRef<HTMLDivElement>(null)
   const penjalanRef = useRef<Penjalan | null>(null)
   const [sedangJalan, setSedangJalan] = useState(false)
@@ -70,16 +91,60 @@ export function PanelJalankan({ kode, onHasil, namaAmbil = [], label = 'JALANKAN
     setSedangJalan(true)
 
     try {
-      const keluaran = await penjalanRef.current.jalankan(kode, namaAmbil)
+      /*
+        SATU JALAN PER KONDISI.
+
+        Kalau `kondisi` kosong, ini sama persis dengan perilaku lama: satu kali
+        jalan tanpa nilai suntikan. Materi percabangan mengirim dua kondisi
+        (mis. umur 20 dan umur 15), sehingga kode pemain dijalankan dua kali
+        dan kedua cabangnya benar-benar dieksekusi.
+      */
+      const daftar = kondisi.length > 0 ? kondisi : [{}]
+      const perKondisi: KeluaranSandbox[] = []
+
+      if (typeof window !== 'undefined') {
+        ;(window as unknown as Record<string, unknown>).__jejakKirim = {
+          daftar,
+          namaAmbil,
+          kode,
+        }
+      }
+
+      for (const dengan of daftar) {
+        const keluaran = await penjalanRef.current.jalankan(kode, namaAmbil, dengan)
+        perKondisi.push({
+          log: keluaran.log,
+          nilai: keluaran.nilai,
+          galat: keluaran.galat ? rapikanGalat(keluaran.galat) : undefined,
+        })
+      }
+
+      // Hasil jalan pertama dipakai untuk adegan dan pemeriksa biasa.
+      const pertama = perKondisi[0]
       onHasil?.({
-        log: keluaran.log,
-        galat: keluaran.galat ? rapikanGalat(keluaran.galat) : null,
-        nilai: keluaran.nilai,
+        log: pertama.log,
+        galat: pertama.galat ?? null,
+        nilai: pertama.nilai ?? {},
+        perKondisi: daftar.length > 1 ? perKondisi : undefined,
       })
     } finally {
       setSedangJalan(false)
     }
-  }, [kode, namaAmbil, onHasil, sedangJalan])
+    /*
+      `kondisi` WAJIB ADA DI SINI.
+
+      CACAT YANG PERNAH TERJADI: daftar dependensi tertulis
+      [kode, namaAmbil, onHasil, sedangJalan] — `kondisi` tidak ikut. Akibatnya
+      `jalankan` mengunci nilai `kondisi` dari render PERTAMA, yaitu ketika
+      kondisinya masih kosong, lalu memakai closure itu selamanya.
+
+      Gejalanya menipu: soal menampilkan "Kode dicoba pada 3 kondisi berbeda"
+      (dibaca dari scope komponen yang benar), tetapi sandbox dijalankan SEKALI
+      tanpa nilai suntikan. Pemain melihat kode yang benar ditolak dengan
+      "variabel umur belum dibuat", dan tidak ada satu pun tes yang menangkapnya
+      karena tes merender ulang komponen, bukan menekan tombol setelah mengetik.
+    */
+  }, [kode, namaAmbil, kondisi, onHasil, sedangJalan])
 
   return (
     <div className="mt-3">

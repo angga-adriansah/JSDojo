@@ -25,6 +25,7 @@
 import vm from 'node:vm'
 
 import type { Pemeriksa } from './periksa'
+import { namaVariabelDiperiksa } from './periksa'
 
 /** Batas waktu satu kali menjalankan kode, dalam milidetik. */
 const BATAS_MS = 2000
@@ -53,7 +54,7 @@ function ubahKeTeks(nilai: unknown): string {
  * `console.log` diganti versi yang menampung ke array — bukan mencetak ke
  * terminal, supaya keluarannya bisa dibandingkan.
  */
-function jalankan(kode: string, namaYangDiambil: string[]): HasilJalan {
+function jalankan(kode: string, namaYangDiambil: string[], dengan: Record<string, unknown> = {}): HasilJalan {
   const log: string[] = []
   const nilai: Record<string, unknown> = {}
 
@@ -76,10 +77,42 @@ function jalankan(kode: string, namaYangDiambil: string[]): HasilJalan {
     // memang yang diinginkan.
   } as Record<string, unknown>
 
+  const namaDengan = Object.keys(dengan)
+
+  /*
+    NILAI SUNTIKAN untuk pemeriksa `jalan`.
+
+    Disuntikkan sebagai `let` di AWAL kode, bukan sebagai properti konteks:
+    variabel tingkat atas yang ditulis dengan `let` di dalam `vm.Script` TIDAK
+    menempel ke objek global (itulah yang dipakai `jalankanKodeUntukUji` untuk
+    membedakan `let` dari `var`). Menaruhnya di objek konteks akan membuatnya
+    terlihat seperti `var`, dan pemeriksa bisa salah menyimpulkan.
+
+    Deklarasi pemain untuk nama yang sama DITOLAK, sama seperti di sandbox
+    peramban — kalau tidak, nilai suntikan tertimpa dan kedua jalan jadi sama.
+  */
+  let kodeFinal = kode
+  if (namaDengan.length > 0) {
+    for (const nama of namaDengan) {
+      const pola = new RegExp(`\\b(?:let|const|var)\\s+${nama}\\b`)
+      if (pola.test(kode)) {
+        return {
+          log,
+          nilai,
+          galat: `Variabel ${nama} sudah disiapkan soal dengan nilai awal. Jangan menulis let/const/var untuk variabel itu.`,
+        }
+      }
+    }
+    const awal = namaDengan
+      .map((nama) => `let ${nama} = ${JSON.stringify(dengan[nama])};`)
+      .join('\n')
+    kodeFinal = `${awal}\n${kode}`
+  }
+
   const konteks = vm.createContext(kotak)
 
   try {
-    const skrip = new vm.Script(kode, { filename: 'kode-pemain.js' })
+    const skrip = new vm.Script(kodeFinal, { filename: 'kode-pemain.js' })
     skrip.runInContext(konteks, { timeout: BATAS_MS })
   } catch (e) {
     return { log, nilai, galat: e instanceof Error ? e.message : String(e) }
@@ -136,18 +169,58 @@ export async function jalankanKodeUntukUji(
   pemeriksa: Pemeriksa,
   kode: string,
 ): Promise<{ lulus: boolean; pesan?: string }> {
-  const namaDiambil =
-    pemeriksa.tipe === 'nilai'
-      ? [pemeriksa.nama]
-      : pemeriksa.tipe === 'banyak'
-        ? pemeriksa.semua.map((s) => s.nama)
-        : []
+  /*
+    PEMERIKSA `jalan` — kode dijalankan SEKALI PER KONDISI.
+
+    Inilah yang membuat materi percabangan bisa diuji jujur: pemain yang
+    menulis `if (true) console.log("dewasa")` akan gagal pada kondisi kedua,
+    karena cabang `else`-nya tidak pernah menghasilkan apa pun.
+  */
+  if (pemeriksa.tipe === 'jalan') {
+    for (const satu of pemeriksa.jalan) {
+      const namaDiambil = namaVariabelDiperiksa(satu.harap)
+      const hasil = jalankan(kode, namaDiambil, satu.dengan)
+
+      const syarat = Object.entries(satu.dengan)
+        .map(([nama, nilai]) => `${nama} = ${ubahKeTeks(nilai)}`)
+        .join(', ')
+
+      if (hasil.galat) {
+        return { lulus: false, pesan: `Dengan ${syarat} — kode berhenti karena galat: ${hasil.galat}` }
+      }
+
+      const hasilDalam = periksaLangsung(satu.harap, hasil)
+      if (!hasilDalam.lulus) {
+        return {
+          lulus: false,
+          pesan: `Dengan ${syarat} — ${hasilDalam.pesan ?? 'hasilnya belum sesuai.'}`,
+        }
+      }
+    }
+    return { lulus: true }
+  }
+
+  const namaDiambil = namaVariabelDiperiksa(pemeriksa)
   const hasil = jalankan(kode, namaDiambil)
 
   if (hasil.galat) {
     return { lulus: false, pesan: `Kode berhenti karena galat: ${hasil.galat}` }
   }
 
+  return periksaLangsung(pemeriksa, hasil)
+}
+
+/**
+ * Memeriksa satu hasil jalan terhadap satu pemeriksa NON-`jalan`.
+ *
+ * Dipisah dari `jalankanKodeUntukUji` supaya pemeriksa `jalan` bisa memakai
+ * hasil jalan yang SUDAH membawa nilai suntikan. Menjalankan ulang di sini akan
+ * menghilangkan suntikan itu dan membuat pengujian cabang tidak bermakna.
+ */
+function periksaLangsung(
+  pemeriksa: Pemeriksa,
+  hasil: HasilJalan,
+): { lulus: boolean; pesan?: string } {
   if (pemeriksa.tipe === 'console') {
     const harapan = pemeriksa.urutan
     const dapat = hasil.log
@@ -169,24 +242,36 @@ export async function jalankanKodeUntukUji(
     return { lulus: true }
   }
 
-  if (pemeriksa.tipe === 'nilai' || pemeriksa.tipe === 'banyak') {
-    const daftar = pemeriksa.tipe === 'nilai' ? [pemeriksa] : pemeriksa.semua
-    for (const satu of daftar) {
-      if (!(satu.nama in hasil.nilai)) {
-        return { lulus: false, pesan: `Variabel "${satu.nama}" tidak ditemukan.` }
+  if (pemeriksa.tipe === 'banyak') {
+    /*
+      `banyak` boleh berisi pemeriksa `console` MAUPUN `nilai`. Sebelum ini,
+      isinya selalu diperlakukan sebagai `nilai` (`satu.nama`, `satu.harapan`),
+      sehingga anggota `console` dibaca sebagai variabel bernama "undefined" —
+      solusi yang BENAR pun ditolak dengan pesan yang membingungkan.
+      Rekursi ke `periksaLangsung` membuat tiap anggota ditangani sesuai tipenya.
+    */
+    for (const satu of pemeriksa.semua) {
+      const hasilDalam = periksaLangsung(satu, hasil)
+      if (!hasilDalam.lulus) return hasilDalam
+    }
+    return { lulus: true }
+  }
+
+  if (pemeriksa.tipe === 'nilai') {
+    if (!(pemeriksa.nama in hasil.nilai)) {
+      return { lulus: false, pesan: `Variabel "${pemeriksa.nama}" tidak ditemukan.` }
+    }
+    const dapat = hasil.nilai[pemeriksa.nama]
+    if (typeof dapat !== typeof pemeriksa.harapan) {
+      return {
+        lulus: false,
+        pesan: `Variabel "${pemeriksa.nama}" seharusnya bertipe ${typeof pemeriksa.harapan}, tetapi ${typeof dapat}.`,
       }
-      const dapat = hasil.nilai[satu.nama]
-      if (typeof dapat !== typeof satu.harapan) {
-        return {
-          lulus: false,
-          pesan: `Variabel "${satu.nama}" seharusnya bertipe ${typeof satu.harapan}, tetapi ${typeof dapat}.`,
-        }
-      }
-      if (dapat !== satu.harapan) {
-        return {
-          lulus: false,
-          pesan: `Variabel "${satu.nama}" seharusnya ${ubahKeTeks(satu.harapan)}, tetapi ${ubahKeTeks(dapat)}.`,
-        }
+    }
+    if (dapat !== pemeriksa.harapan) {
+      return {
+        lulus: false,
+        pesan: `Variabel "${pemeriksa.nama}" seharusnya ${ubahKeTeks(pemeriksa.harapan)}, tetapi ${ubahKeTeks(dapat)}.`,
       }
     }
     return { lulus: true }

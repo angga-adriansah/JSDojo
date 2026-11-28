@@ -26,6 +26,23 @@
  *
  * 4. Hasil dikirim sebagai DATA (JSON), bukan HTML yang disisipkan.
  *
+ * 5. SEMUA DATA YANG DIBUTUHKAN KODE PEMAIN HARUS DITERUSKAN DI DUA PERBATASAN
+ *    postMessage: induk → iframe (`jalankan.ts`) dan iframe → worker (di sini).
+ *
+ *    CACAT YANG PERNAH TERJADI (dan hanya terlihat saat level dimainkan):
+ *    `pekerja.postMessage` dulu hanya mengirim `kode` dan `namaAmbil` — `dengan`
+ *    tidak disebut. Nilai suntikan dari halaman induk dibuang tepat di
+ *    perbatasan ini, sehingga worker menerima `dengan` kosong, `Object.keys`
+ *    kosong, dan tidak ada variabel soal yang menjadi parameter fungsi. `umur`
+ *    selalu undefined, cabang `if` tidak pernah dijalankan, dan jawaban BENAR
+ *    ditolak dengan "variabel umur belum dibuat".
+ *
+ *    Mengapa lama tidak ketahuan: halaman mengirim 3 kondisi dengan benar,
+ *    `buatPenjalan` meneruskannya dengan benar, dan worker juga sudah benar —
+ *    yang hilang hanya satu properti di persimpangan. Tes sandbox memanggil
+ *    worker LANGSUNG, jadi tidak ada satu pun yang melewati perbatasan ini.
+ *    Kalau menambah data baru untuk kode pemain, tambahkan di KEDUA tempat.
+ *
  * RIWAYAT KESALAHAN YANG MAHAL: versi pertama menyusun skrip worker sebagai
  * string di dalam template literal. Escape bersarang (`\\u0022`, `\\n`)
  * membuat skrip yang sampai ke peramban BERBEDA dari yang tertulis, dan
@@ -94,7 +111,11 @@ export function buatDokumenSandbox(skripWorker: string): string {
         }, '*')
       }
 
-      pekerja.postMessage({ kode: data.kode, namaAmbil: data.namaAmbil || [] })
+      pekerja.postMessage({
+        kode: data.kode,
+        namaAmbil: data.namaAmbil || [],
+        dengan: data.dengan || {}
+      })
     })
 
     window.parent.postMessage({ jenis: 'siap' }, '*')

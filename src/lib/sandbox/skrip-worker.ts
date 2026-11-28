@@ -89,19 +89,75 @@ self.onmessage = function (e) {
       ')) } } catch (e) {}\\n'
   }
 
+  // NILAI SUNTIKAN — dipakai pemeriksa jalan (materi percabangan).
+  //
+  // Kode pemain dijalankan di dalam fungsi, jadi variabel suntikan harus
+  // menjadi PARAMETER fungsi itu, bukan var di luar. Kalau pemain menulis
+  // let umur = 20 sendiri, ia akan menutupi parameter dan kedua jalan jadi
+  // sama — karena itu ditolak dengan pesan jelas di bawah.
+  var dengan = e.data.dengan || {}
+  var namaDengan = Object.keys(dengan)
+  for (var d = 0; d < namaDengan.length; d += 1) {
+    var polaDeklarasi = new RegExp('\\\\b(?:let|const|var)\\\\s+' + namaDengan[d] + '\\\\b')
+    if (polaDeklarasi.test(kode)) {
+      selesai(
+        'Variabel ' + namaDengan[d] + ' sudah disiapkan soal dengan nilai awal. ' +
+          'Jangan menulis let/const/var untuk variabel itu, langsung pakai namanya.',
+      )
+      return
+    }
+  }
+
+  var namaParam = namaDengan.length > 0 ? namaDengan.join(', ') : ''
+  var nilaiParam = namaDengan.length > 0 ? namaDengan.map(function (n) { return dengan[n] }) : []
+
+  /*
+    NILAI SUNTIKAN DITERUSKAN SEBAGAI ARGUMEN FUNGSI DALAM — BUKAN KE fn.
+
+    CACAT YANG PERNAH TERJADI (dan hanya terlihat di peramban):
+      Dulu fn dibuat dengan new Function('console', program) — jadi fn HANYA
+      punya satu parameter, yaitu console. Lalu nilainya dikirim lewat
+
+        fn.apply(null, [consolePalsu].concat(nilaiParam))
+
+      Argumen pertama masuk ke console (benar), tetapi nilaiParam menjadi
+      argumen KEDUA dan seterusnya — dan fn tidak punya parameter untuk
+      menampungnya. Karena fn juga tidak meneruskannya ke
+      async function (umur) (fungsi itu dipanggil dengan () kosong), nilai
+      suntikan HILANG tanpa galat apa pun.
+
+      Akibatnya umur selalu undefined, if (umur >= 17) selalu false,
+      console.log di dalam cabang tidak pernah tercetak, dan pemeriksa
+      menyatakan jawaban BENAR sebagai salah. Seluruh 357 tes lulus karena
+      jalur tes memakai jalankan-uji.ts (Node), yang menyuntik dengan let
+      di awal kode — bukan jalur ini.
+
+    PERBAIKANNYA: nilai dikirim ke fungsi yang MEMANG berparameter, yaitu
+    async function (namaParam). Dibuat lewat
+    new Function('console', '__nilai', program) dan dipanggil dengan __nilai
+    berisi deret nilainya, lalu di dalam program fungsi itu dipanggil dengan
+    ...__nilai.
+  */
   var program =
     'var __kumpul = {};\\n' +
-    'return (async function () {\\n' +
+    'return (async function (' +
+    namaParam +
+    ') {\\n' +
     kode +
     '\\n' +
     pengambil +
     '\\nreturn __kumpul\\n' +
-    '})()\\n'
+    '})(...__nilai)\\n'
 
   var keluaran
   try {
-    var fn = new Function('console', program)
-    keluaran = fn(consolePalsu)
+    /*
+      __nilai sengaja berupa ARRAY, bukan parameter tersebar, supaya jumlah
+      parameter fn selalu dua berapa pun banyaknya variabel suntikan.
+      ...__nilai yang menyebarkannya ke async function (namaParam).
+    */
+    var fn = new Function('console', '__nilai', program)
+    keluaran = fn(consolePalsu, nilaiParam)
   } catch (err) {
     selesai(err && err.message ? err.message : String(err))
     return

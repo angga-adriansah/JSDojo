@@ -38,7 +38,12 @@ import { hitungAdegan, type AdeganTampil } from '@/lib/adegan'
 import { skorSah, xpLevel } from '@/lib/nilai'
 import { pesanAsisten, type KeadaanAsisten } from '@/lib/asisten'
 import { usePengawasKode } from '@/hooks/usePengawasKode'
-import { jalankanPemeriksa } from '@/lib/periksa'
+import {
+  daftarJalan,
+  jalankanPemeriksa,
+  namaVariabelDiperiksa,
+  periksaJalan,
+} from '@/lib/periksa'
 import type { MateriKonten } from '@/lib/tipe'
 import { totalSkor } from '@/lib/tipe'
 import { bacaProgres, simpanSelesai } from '@/lib/progres-browser'
@@ -238,30 +243,31 @@ export function HalamanLevel({ materi, nomor }: Props) {
 
   const namaAmbil = useMemo(() => {
     if (!level) return []
-    const p = level.pemeriksa
-    const dariPemeriksa =
-      p.tipe === 'nilai' ? [p.nama] : p.tipe === 'banyak' ? p.semua.map((s) => s.nama) : []
+    /*
+      SATU SUMBER UNTUK NAMA VARIABEL: `namaVariabelDiperiksa` di `periksa.ts`.
+
+      KENAPA TIDAK DITULIS DI SINI LAGI: daftar ini pernah ditulis manual, dan
+      setiap pemeriksa baru membuatnya basi. Saat pemeriksa `nilai` ada, `nama`
+      lupa dimasukkan; saat `variabelAngka` ditambahkan, ia lupa dimasukkan juga
+      (papan angka besar kosong di semua level). Sekarang pemeriksa baru cukup
+      ditambahkan di `periksa.ts`, dan tempat ini otomatis ikut.
+    */
+    const dariPemeriksa = namaVariabelDiperiksa(level.pemeriksa)
     // Variabel yang menggerakkan adegan juga harus diambil, meskipun
     // pemeriksanya hanya memeriksa console. Tanpa ini, `apel = 6` tidak pernah
     // terbaca dan adegan tidak berubah.
-    /*
-      CACAT YANG DIPERBAIKI — `variabelAngka` TIDAK IKUT DIAMBIL.
-
-      Daftar ini tadinya hanya memuat `jumlah`, `variabelUtama`, dan
-      `variabelTeks`. `variabelAngka` — variabel yang nilainya ditulis sebagai
-      ANGKA BESAR di papan adegan — tertinggal. Akibatnya nilai hitungan pemain
-      tidak pernah sampai ke adegan, `tagAngka` selalu kosong, dan papan di
-      level hitung tampil kosong walaupun jawabannya benar.
-
-      Terlihat pertama kali di P2-1 ("Menambah dua angka"): papan hanya
-      menampilkan tanda "=" tanpa angka. Cacat ini sudah ada sejak P1 dan
-      mengenai SEMUA level ber-`variabelAngka` (mis. P1-11, P1-21, P1-22) —
-      tes render tidak bisa menangkapnya karena JSDOM tidak menjalankan sandbox.
-    */
     const dariAdegan = level.adegan
       ? level.adegan.makhluk
           .map((m) => m.jumlah)
           .filter((j): j is string => typeof j === 'string')
+          // `wujudDari`: nama variabel yang menentukan RUPA makhluk. Tanpa ini
+          // lampu percabangan tidak pernah tahu nilai `status`/`nyala`.
+          .concat(
+            level.adegan.makhluk
+              .map((m) => m.wujudDari)
+              .filter((w): w is string => typeof w === 'string'),
+          )
+          .concat(level.adegan.makhluk.map((m) => m.tag).filter((t): t is string => typeof t === 'string'))
           .concat(level.adegan.variabelUtama ? [level.adegan.variabelUtama] : [])
           .concat(level.adegan.variabelTeks ? [level.adegan.variabelTeks] : [])
           .concat(level.adegan.variabelAngka ? [level.adegan.variabelAngka] : [])
@@ -297,14 +303,41 @@ export function HalamanLevel({ materi, nomor }: Props) {
     return hitungAdegan(level.adegan, nilaiTerbaca, bawaan)
   }, [level, nilaiTerbaca])
 
+  /**
+   * Kondisi yang dipakai `PanelJalankan` untuk menjalankan kode berkali-kali.
+   *
+   * Kosong untuk materi biasa (satu jalan). Terisi hanya bila pemeriksanya
+   * `jalan` — materi percabangan.
+   */
+  const kondisiJalan = useMemo(
+    () => (level ? daftarJalan(level.pemeriksa).map((j) => j.dengan) : []),
+    [level],
+  )
+
+  /** Nama-nama variabel yang disuntikkan soal, untuk ditulis di pesan adegan. */
+  const namaSuntikan = useMemo(() => kondisiJalan[0] ?? {}, [kondisiJalan])
+
   const periksa = useCallback(
     async (hasil: HasilTampil) => {
       if (!level) return
 
-      // Nilai yang baru terbaca dipakai untuk memperbarui adegan, baik benar
-      // maupun salah. Pemain harus melihat ADEGANNYA berubah meski jawabannya
-      // belum tepat — itulah umpan balik yang membuat belajar terasa nyata.
-      setNilaiTerbaca(hasil.nilai)
+      /*
+        NILAI UNTUK ADEGAN — DARI JALAN PERTAMA.
+
+        Percabangan menghasilkan keluaran BERBEDA per kondisi. Adegan hanya
+        bisa menggambar satu keadaan, jadi ia memakai jalan pertama, dan
+        `jalanTampil` memberi tahu resep ADEGAN kondisi apa yang sedang
+        ditampilkan (lihat `ResepAdegan.jalanTampil`). Pemain yang ingin melihat
+        cabang lain cukup… tidak bisa, dan itu memang disengaja: adegan adalah
+        ILUSTRASI satu jalan, sedangkan pemeriksa yang memastikan semua jalan
+        benar. Yang wajib dijaga: pesan adegan MENYEBUT kondisinya, supaya
+        pemain tidak menyimpulkan bahwa "hanya 20" itulah soalnya.
+      */
+      const nilaiAdegan =
+        level.pemeriksa.tipe === 'jalan'
+          ? { ...(namaSuntikan as Record<string, unknown>), ...hasil.nilai }
+          : hasil.nilai
+      setNilaiTerbaca(nilaiAdegan)
 
       /*
         GALAT DICATAT LEBIH DULU, LALU DIBERITAHUKAN LEWAT ASISTEN.
@@ -324,11 +357,14 @@ export function HalamanLevel({ materi, nomor }: Props) {
         setTanpaKeluaran(hasil.log.length === 0)
       }
 
-      const keluaran = await jalankanPemeriksa(level.pemeriksa, kode, {
-        log: hasil.log,
-        nilai: hasil.nilai,
-        galat: hasil.galat ?? undefined,
-      })
+      const keluaran =
+        level.pemeriksa.tipe === 'jalan'
+          ? await periksaJalan(level.pemeriksa, kode, hasil.perKondisi ?? [])
+          : await jalankanPemeriksa(level.pemeriksa, kode, {
+              log: hasil.log,
+              nilai: hasil.nilai,
+              galat: hasil.galat ?? undefined,
+            })
 
       if (keluaran.lulus) {
         setLulus(true)
@@ -638,6 +674,7 @@ export function HalamanLevel({ materi, nomor }: Props) {
           <PanelJalankan
             kode={kode}
             namaAmbil={namaAmbil}
+            kondisi={kondisiJalan}
             label="JALANKAN & PERIKSA"
             onHasil={(h) => {
               if (h.galat) {
@@ -795,9 +832,17 @@ function jelaskanPemeriksa(p: MateriKonten['level'][number]['pemeriksa']): strin
     }`
   }
   if (p.tipe === 'banyak') {
-    return p.semua
-      .map((s) => `"${s.nama}" = ${typeof s.harapan === 'string' ? `"${s.harapan}"` : String(s.harapan)}`)
-      .join(' · ')
+    // `banyak` boleh berisi `console` maupun `nilai`, jadi tiap anggotanya
+    // diformat ulang lewat fungsi ini — bukan diasumsikan `nilai`.
+    return p.semua.map((s) => jelaskanPemeriksa(s)).join(' · ')
+  }
+  if (p.tipe === 'jalan') {
+    /*
+      Untuk pemain, yang penting adalah "kode ini dicoba di beberapa kondisi".
+      Menampilkan seluruh isi pemeriksa dalam tiap kondisi akan menjadi dinding
+      teks di kartu "YANG DIPERIKSA", jadi cukup jumlah kondisinya.
+    */
+    return `Kode dicoba pada ${p.jalan.length} kondisi berbeda, dan semuanya harus benar`
   }
   return `Elemen "${p.selektor}" harus sesuai`
 }

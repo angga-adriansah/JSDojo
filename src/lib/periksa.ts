@@ -24,13 +24,43 @@ export type Pemeriksa =
   | { tipe: 'nilai'; nama: string; harapan: string | number | boolean }
   | { tipe: 'dom'; selektor: string; harapan: Record<string, string | number> }
   /**
-   * Beberapa pemeriksaan `nilai` sekaligus. DIPAKAI KETIKA SOAL MENGUJI NAMA
-   * VARIABEL, karena pemeriksa `console` hanya melihat keluaran cetak:
-   * `namasiswa` dan `namaSiswa` mencetak teks yang sama, jadi pemeriksa
-   * console akan meloloskan nama yang salah — padahal nama itulah yang
-   * sedang diajarkan (camelCase).
+   * Beberapa pemeriksaan sekaligus — `nilai` DAN `console`.
+   *
+   * KENAPA `console` DIIZINKAN JUGA (bukan hanya `nilai`):
+   *   Materi percabangan sering perlu memeriksa DUA hal dalam satu kondisi:
+   *   keluarannya (apa yang dicetak) DAN keadaan variabel yang menggerakkan
+   *   adegan. Contoh nyata: fungsi yang lupa `return` di cabang `else`
+   *   menghasilkan `undefined`, dan `undefined` juga falsy — sehingga keluaran
+   *   console-nya tampak benar padahal fungsinya rusak. Hanya variabel adegan
+   *   yang membongkarnya, jadi keduanya harus diperiksa bersama.
    */
-  | { tipe: 'banyak'; semua: Extract<Pemeriksa, { tipe: 'nilai' }>[] }
+  | { tipe: 'banyak'; semua: Extract<Pemeriksa, { tipe: 'nilai' | 'console' }>[] }
+  /**
+   * BEBERAPA JALAN untuk satu kode — KHUSUS MATERI PERCABANGAN.
+   *
+   * MASALAH YANG DIPECAHKAN:
+   *   Pemeriksa `console`/`nilai` menjalankan kode pemain SEKALI. Untuk soal
+   *   "kalau umur >= 17 tampilkan dewasa, kalau tidak tampilkan anak", pemain
+   *   bisa lolos dengan `console.log("dewasa")` tanpa percabangan sama sekali —
+   *   atau dengan `if (true)`. Cabang `else`-nya tidak pernah diuji, padahal
+   *   itulah yang sedang diajarkan.
+   *
+   * CARA KERJANYA:
+   *   Kode pemain dijalankan sekali untuk SETIAP `jalan`. Tiap jalan
+   *   menyuntikkan nilai awal berbeda (`dengan`), lalu keluarannya diperiksa
+   *   oleh `harap` — yang bentuknya pemeriksa biasa.
+   *
+   * KENAPA `dengan` DISUNTIKKAN, BUKAN DIMINTA DITULIS PEMAIN:
+   *   Kalau pemain menulis sendiri `let umur = 20` di dalam kodenya, nilai
+   *   suntikan akan tertimpa dan kedua jalan jadi sama. Karena itu variabel
+   *   yang disebut di `dengan` DILARANG dideklarasikan pemain — sandbox
+   *   melaporkannya sebagai kesalahan yang jelas, bukan diam-diam diabaikan.
+   */
+  | {
+      tipe: 'jalan'
+      /** Satu entri = satu kali jalan. Kuncinya nama variabel, nilainya nilai awal. */
+      jalan: { dengan: Record<string, string | number | boolean>; harap: Pemeriksa }[]
+    }
 
 /** Hasil satu kali pemeriksaan. */
 export type HasilPeriksa = {
@@ -51,7 +81,87 @@ export type KeluaranSandbox = {
   galat?: string
 }
 
-/** Mengubah nilai apa pun jadi teks yang bisa dibandingkan dengan `urutan`. */
+/**
+ * Semua nama variabel yang harus diambil sandbox untuk satu pemeriksa.
+ *
+ * KENAPA DIPUSATKAN DI SINI: daftar ini tadinya ditulis ulang di
+ * `HalamanLevel.tsx`, dan saat pemeriksa `jalan` ditambahkan, salinan itu tidak
+ * ikut diperbarui — akibatnya variabel jalan tidak pernah diambil. Satu sumber
+ * berarti pemeriksa baru otomatis ikut terbaca.
+ */
+export function namaVariabelDiperiksa(p: Pemeriksa): string[] {
+  if (p.tipe === 'console' || p.tipe === 'dom') return []
+  if (p.tipe === 'nilai') return [p.nama]
+  if (p.tipe === 'banyak') return p.semua.flatMap((s) => namaVariabelDiperiksa(s))
+  /*
+    `jalan`: nama yang disuntikkan DAN nama yang diperiksa tiap jalan.
+    DIURUTKAN TANPA DUPLIKAT: dua kondisi biasanya memakai nama yang sama
+    (`umur` di kedua jalan), dan mengembalikannya dua kali membuat sandbox
+    mengambil nilai yang sama berulang kali.
+  */
+  return Array.from(
+    new Set([
+      ...p.jalan.flatMap((j) => Object.keys(j.dengan)),
+      ...p.jalan.flatMap((j) => namaVariabelDiperiksa(j.harap)),
+    ]),
+  )
+}
+
+/**
+ * Semua nilai awal yang harus disuntikkan untuk satu pemeriksa.
+ *
+ * Dikembalikan sebagai deret `{ dengan }` supaya pemanggil bisa menjalankan
+ * kode sekali per entri. Untuk pemeriksa selain `jalan`, hasilnya satu entri
+ * kosong — artinya "jalankan sekali seperti biasa".
+ */
+export function daftarJalan(p: Pemeriksa): { dengan: Record<string, unknown> }[] {
+  if (p.tipe !== 'jalan') return [{ dengan: {} }]
+  return p.jalan.map((j) => ({ dengan: j.dengan as Record<string, unknown> }))
+}
+
+/**
+ * Memeriksa satu pemeriksa `jalan` terhadap HASIL SEMUA JALAN yang sudah
+ * dijalankan pemanggil.
+ *
+ * `dapat` adalah keluaran sandbox untuk tiap jalan, urutannya sama dengan
+ * `pemeriksa.jalan`. Pesan kegagalan menyebut JALAN KE BERAPA dan dengan nilai
+ * apa, karena pemain perlu tahu kondisi mana yang belum benar.
+ */
+export async function periksaJalan(
+  pemeriksa: Extract<Pemeriksa, { tipe: 'jalan' }>,
+  kode: string,
+  dapat: (KeluaranSandbox | undefined)[],
+): Promise<HasilPeriksa> {
+  for (let i = 0; i < pemeriksa.jalan.length; i += 1) {
+    const satu = pemeriksa.jalan[i]
+    const keluaran = dapat[i]
+    const syarat = Object.entries(satu.dengan)
+      .map(([nama, nilai]) => `${nama} = ${keTeks(nilai)}`)
+      .join(', ')
+
+    if (!keluaran) {
+      return {
+        lulus: false,
+        pesan: `Bagian dengan ${syarat} belum bisa dijalankan. Coba tekan JALANKAN & PERIKSA lagi.`,
+      }
+    }
+
+    const hasil = await jalankanPemeriksa(satu.harap, kode, keluaran)
+    if (!hasil.lulus) {
+      /*
+        Pesan pemeriksa dalam digabung dengan keterangan jalan. Tanpa
+        keterangan ini, pemain melihat "Keluaran ke-1 seharusnya dewasa" tanpa
+        tahu bahwa itu untuk umur 20, lalu memperbaiki cabang yang salah.
+      */
+      return {
+        lulus: false,
+        pesan: `Dengan ${syarat} — ${hasil.pesan ?? 'hasilnya belum sesuai.'}`,
+      }
+    }
+  }
+  return { lulus: true }
+}
+
 function keTeks(nilai: unknown): string {
   if (typeof nilai === 'string') return nilai
   if (nilai === null) return 'null'
@@ -163,6 +273,18 @@ export async function jalankanPemeriksa(
       if (!hasil.lulus) return hasil
     }
     return { lulus: true }
+  }
+
+  if (pemeriksa.tipe === 'jalan') {
+    /*
+      `keluaran` di sini hanya berlaku untuk SATU jalan. Kalau pemeriksa `jalan`
+      dipanggil dengan keluaran yang sudah jadi, kita tidak punya data jalan
+      lain — jadi kita minta pemanggil menjalankan ulang. Yang boleh memanggil
+      jalur ini adalah `jalankanKodeUntukUji` (tes) dan `periksaDenganJalan`
+      (browser); keduanya menyiapkan semua jalan lebih dulu.
+    */
+    const { jalankanKodeUntukUji } = await import('./jalankan-uji')
+    return jalankanKodeUntukUji(pemeriksa, kode)
   }
 
   // pemeriksa.tipe === 'dom'

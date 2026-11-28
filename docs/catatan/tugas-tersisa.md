@@ -39,8 +39,47 @@ Diperiksa ulang dari KODE NYATA, bukan dari daftar lama. Beberapa item di
       Terbukti di browser pada 1440px dan 390px, siang dan malam: P2-1 bisa
       dimainkan, angka 12 muncul di papan, asisten mengonfirmasi, tidak ada
       scroll samping. P2-5 terbuka, P2-6 terkunci (aturan akses berlaku).
-- [ ] **6b. P3–P8 dan M1–M8.** 375 level lain baru berupa daftar; peta
-      materinya menampilkan "Segera ditulis".
+- [x] **6b. P3 (Percabangan) selesai.** `content/p3-percabangan.ts` (25 level) +
+      `content/p3-adegan.ts` (25 resep adegan), terdaftar di `content/index.ts`.
+      Pemeriksa baru `jalan` (kode dijalankan sekali per kondisi, semuanya harus
+      benar) di `src/lib/periksa.ts` + `tests/periksa-jalan.test.ts`.
+      Terbukti di peramban pada 1440px dan 390px, siang dan malam: jawaban
+      keliru ditolak dengan menyebut kondisinya, jawaban benar diterima, lampu
+      di adegan benar-benar menyala, tidak ada scroll samping.
+- [ ] **6c. P4–P8 dan M1–M8.** 350 level lain baru berupa daftar; peta materinya
+      menampilkan "Segera ditulis".
+
+### Cacat yang ditemukan saat mengerjakan P3 (sudah diperbaiki)
+
+Tiga cacat nyata yang tidak terlihat oleh tes mana pun yang ada sebelumnya:
+
+1. **Nilai suntikan soal hilang di perbatasan iframe → worker.** `dokumen.ts`
+   mengirim `pekerja.postMessage({ kode, namaAmbil })` — `dengan` tidak
+   disebut. Akibatnya `umur` selalu `undefined`, cabang `if` tidak pernah
+   dijalankan, `console.log` di dalamnya tidak pernah tercetak, dan jawaban
+   BENAR ditolak dengan "variabel umur belum dibuat". Halaman, `buatPenjalan`,
+   dan skrip worker semuanya sudah benar; yang hilang satu properti di
+   persimpangan. Sekarang dijaga `tests/sandbox-perbatasan-pesan.test.ts`
+   (terbukti GAGAL kalau perbaikannya dikembalikan).
+2. **Pengawas kode menegur jawaban yang benar.** `variabelDariLevel` hanya
+   membaca `kodeAwal`, padahal P3 menyiapkan variabel lewat
+   `pemeriksa.jalan[].dengan` dan `kodeAwal`-nya sengaja kosong. Pesan galat
+   muncul SEBELUM sandbox berjalan, jadi pemain tidak punya cara melewatinya.
+3. **`PanelJalankan` mengunci `kondisi` dari render pertama.** Daftar dependensi
+   `useCallback` tidak memuat `kondisi`, sehingga sandbox dijalankan sekali
+   tanpa nilai suntikan meski soal menampilkan "Kode dicoba pada 3 kondisi
+   berbeda".
+
+Ditambah satu cacat yang bukan milik aplikasi: skrip uji mencari
+`[data-lampu-nyala]`, penanda yang tidak pernah ada. Penguji harus memakai
+penanda nyata (`svg g[data-makhluk]` + warna `#FDE047`); penanda karangan
+membuat aplikasi yang benar terlihat rusak.
+
+Pelajaran tambahan: **komentar di `kodeAwal` harus menyebut NAMA dan NILAI
+variabel yang disiapkan soal**, bukan hanya "jangan ditulis ulang". Pemain
+melihat dua baris tanpa tahu apa yang tersedia, lalu menebak dengan menulis
+`let umur = 20` — dan ditolak.
+
 
 ### Cacat yang ditemukan saat mengerjakan P2 (sudah diperbaiki, `198e7fb`)
 

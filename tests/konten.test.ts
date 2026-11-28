@@ -59,37 +59,74 @@ describe('pagar kualitas §8', () => {
     }
   })
 
-  it('§8-1: solusi acuan LULUS pemeriksanya sendiri', async () => {
-    for (const modul of semuaModul) {
-      for (const level of modul.level) {
-        const hasil = await jalankanPemeriksa(level.pemeriksa, level.solusiAcuan)
-        expect(
-          hasil.lulus,
-          `${modul.kode} level ${level.nomor} "${level.judul}": solusi acuan GAGAL` +
-            (hasil.pesan ? ` — ${hasil.pesan}` : ''),
-        ).toBe(true)
-      }
-    }
-  })
+  /*
+    BATAS WAKTU UNTUK DUA TES DI BAWAH — 30 detik, bukan 5 detik bawaan.
 
-  it('§8-2: minimal 3 jawaban keliru yang wajar SEMUANYA gagal', async () => {
-    for (const modul of semuaModul) {
-      for (const level of modul.level) {
-        expect(
-          level.salahUmum.length,
-          `${modul.kode} level ${level.nomor}: salahUmum kurang dari 3`,
-        ).toBeGreaterThanOrEqual(3)
+    KENAPA: keduanya MENJALANKAN kode, dan sejak materi P3 memakai pemeriksa
+    `jalan`, satu level dijalankan 2–4 kali (sekali per kondisi). Dengan 3 modul
+    × 25 level × (1 solusi + 3–4 jawaban keliru) itu ±450 eksekusi `node:vm`.
 
-        for (const salah of level.salahUmum) {
-          const hasil = await jalankanPemeriksa(level.pemeriksa, salah)
+    Terukur: sendirian tes ini hanya 218 ms dan 450 ms. Saat SELURUH suite
+    berjalan, vitest membuat 25 lingkungan jsdom dan tes ini beberapa kali
+    melewati 5000 ms — kegagalannya muncul sebagai `TestTimeoutError` di level
+    yang BERUBAH-BERUBAH tiap run, bukan sebagai konten yang salah. Menaikkan
+    batas waktu di sini benar karena yang diuji bukan kecepatan: kecepatan
+    aplikasi diuji di peramban (`scripts/_uji-*.mjs`), dan di sana batasnya
+    JALANKAN < 200 ms / PERIKSA < 50 ms.
+
+    Yang tetap dijaga: bila satu soal benar-benar boros, `LEVEL_LAMBAT` di
+    bawah akan menamainya, bukan sekadar menggantung sampai batas waktu.
+  */
+  const BATAS_TES_BERAT = 30_000
+  /** Batas satu level sebelum dicurigai boros (lihat `LEVEL_LAMBAT`). */
+  const BATAS_LEVEL_MS = 1500
+  const LEVEL_LAMBAT: string[] = []
+
+  it(
+    '§8-1: solusi acuan LULUS pemeriksanya sendiri',
+    async () => {
+      for (const modul of semuaModul) {
+        for (const level of modul.level) {
+          const mulai = performance.now()
+          const hasil = await jalankanPemeriksa(level.pemeriksa, level.solusiAcuan)
+          const lama = performance.now() - mulai
+          if (lama > BATAS_LEVEL_MS) {
+            LEVEL_LAMBAT.push(`${modul.kode}-${level.nomor} (${Math.round(lama)} ms)`)
+          }
           expect(
             hasil.lulus,
-            `${modul.kode} level ${level.nomor}: jawaban keliru DITERIMA sebagai benar:\n${salah}`,
-          ).toBe(false)
+            `${modul.kode} level ${level.nomor} "${level.judul}": solusi acuan GAGAL` +
+              (hasil.pesan ? ` — ${hasil.pesan}` : ''),
+          ).toBe(true)
         }
       }
-    }
-  })
+      expect(LEVEL_LAMBAT, `level yang lambat diperiksa`).toEqual([])
+    },
+    BATAS_TES_BERAT,
+  )
+
+  it(
+    '§8-2: minimal 3 jawaban keliru yang wajar SEMUANYA gagal',
+    async () => {
+      for (const modul of semuaModul) {
+        for (const level of modul.level) {
+          expect(
+            level.salahUmum.length,
+            `${modul.kode} level ${level.nomor}: salahUmum kurang dari 3`,
+          ).toBeGreaterThanOrEqual(3)
+
+          for (const salah of level.salahUmum) {
+            const hasil = await jalankanPemeriksa(level.pemeriksa, salah)
+            expect(
+              hasil.lulus,
+              `${modul.kode} level ${level.nomor}: jawaban keliru DITERIMA sebagai benar:\n${salah}`,
+            ).toBe(false)
+          }
+        }
+      }
+    },
+    BATAS_TES_BERAT,
+  )
 
   it('§8-3: skor naik monoton (tidak pernah turun) dalam satu materi', () => {
     for (const modul of semuaModul) {

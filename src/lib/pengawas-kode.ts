@@ -30,6 +30,7 @@
  *   kode harus diam sebelum peringatan itu pantas disampaikan.
  */
 import type { LevelKonten } from './tipe'
+import { daftarJalan } from './periksa'
 
 /** Satu temuan pada kode pemain. */
 export type Temuan = {
@@ -292,12 +293,39 @@ function variabelDipakai(kode: string): Set<string> {
 }
 
 /**
- * Variabel yang sudah tersedia untuk pemain karena diberikan di kode awal.
+ * Variabel yang sudah tersedia untuk pemain tanpa perlu ditulis sendiri.
  *
- * Contoh: level 5 memberi `let judul = "Belajar JS"`, jadi `judul` boleh
- * dipakai walaupun pemain tidak menulis `let`-nya sendiri. Tanpa ini, asisten
- * akan menegur pemain yang justru mengerjakan hal benar.
+ * DUA SUMBER, dan keduanya WAJIB:
+ *
+ *   1. `kodeAwal` — pola P1/P2: level memberi `let judul = "Belajar JS"`,
+ *      jadi `judul` boleh dipakai walau pemain tidak menulis `let`-nya.
+ *
+ *   2. `pemeriksa.jalan[].dengan` — pola P3: level percabangan MENYUNTIKKAN
+ *      nilainya lewat pemeriksa, dan pemain justru DILARANG membuatnya.
+ *
+ * KENAPA SUMBER KEDUA DITAMBAHKAN (cacat nyata yang pernah terjadi):
+ *   Sebelum ini, hanya `kodeAwal` yang dibaca. Di P3 `kodeAwal` sengaja kosong
+ *   (hanya komentar pengingat), jadi `umur`, `nilai`, `musim`, dan seterusnya
+ *   tidak dikenal. Akibatnya asisten menegur
+ *
+ *     "Variabel 'umur' belum pernah kamu buat."
+ *
+ *   tepat ketika pemain menulis jawaban yang BENAR — dan galat itu muncul
+ *   SEBELUM sandbox dijalankan, sehingga pemain tidak punya cara melewatinya.
+ *   Terlihat di peramban, tidak terlihat di tes mana pun.
  */
 function variabelDariLevel(level: LevelKonten): string[] {
-  return variabelDibuat(level.kodeAwal ?? '')
+  const dariKodeAwal = variabelDibuat(level.kodeAwal ?? '')
+  /*
+    `daftarJalan` adalah sumber yang TEPAT untuk nilai suntikan: ia
+    mengembalikan `dengan` milik tiap jalan, dan `[{ dengan: {} }]` untuk
+    pemeriksa biasa (P1/P2) — sehingga materi lain tidak terpengaruh.
+
+    TIDAK memakai `namaVariabelDiperiksa`: fungsi itu juga mengembalikan nama
+    variabel yang DIMINTA dibuat pemeriksa `nilai`. Kalau dipakai di sini,
+    variabel yang seharusnya ditulis pemain justru dianggap sudah tersedia, dan
+    asisten berhenti menegur kesalahan yang nyata.
+  */
+  const dariSuntikan = daftarJalan(level.pemeriksa).flatMap((j) => Object.keys(j.dengan))
+  return Array.from(new Set([...dariKodeAwal, ...dariSuntikan]))
 }

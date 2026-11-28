@@ -101,6 +101,56 @@ describe('periksaKodeRealtime — TIDAK menegur kode yang benar', () => {
     expect(periksaKodeRealtime('console.log(judul)', lv)).toBeNull()
   })
 
+  /*
+    REGRESI — CACAT YANG HANYA MUNCUL DI P3.
+
+    Materi percabangan menyiapkan variabelnya lewat `pemeriksa.jalan[].dengan`,
+    dan `kodeAwal`-nya sengaja kosong (hanya komentar pengingat). Sebelum
+    diperbaiki, asisten menegur:
+
+      "Variabel 'umur' belum pernah kamu buat."
+
+    tepat pada jawaban yang BENAR, dan galat itu muncul SEBELUM sandbox
+    dijalankan sehingga pemain tidak bisa melewatinya. Semua 357 tes lulus saat
+    itu; yang menemukannya adalah memainkan level di peramban.
+  */
+  it('diam untuk variabel yang disuntikkan soal lewat pemeriksa jalan', () => {
+    const lv = level({
+      kodeAwal: '// Variabel soal sudah disiapkan.\n',
+      pemeriksa: {
+        tipe: 'jalan',
+        jalan: [
+          { dengan: { umur: 20 }, harap: { tipe: 'console', urutan: ['boleh masuk'] } },
+          { dengan: { umur: 15 }, harap: { tipe: 'console', urutan: [] } },
+        ],
+      },
+    })
+    const temuan = periksaKodeRealtime('if (umur >= 17) {\n  console.log("boleh masuk")\n}', lv)
+    expect(temuan).toBeNull()
+  })
+
+  it('tetap menegur variabel yang MEMANG tidak disiapkan soal jalan', () => {
+    // Pagar sisi lain: perbaikan di atas tidak boleh mematikan pemeriksaan.
+    const lv = level({
+      pemeriksa: {
+        tipe: 'jalan',
+        jalan: [{ dengan: { umur: 20 }, harap: { tipe: 'console', urutan: [] } }],
+      },
+    })
+    const temuan = periksaKodeRealtime('console.log(nilaiUjian)', lv)
+    expect(temuan?.pesan).toContain('nilaiUjian')
+  })
+
+  it('variabel yang diminta pemeriksa `nilai` TETAP harus dibuat pemain', () => {
+    // `nilai` adalah variabel HASIL yang diperiksa, bukan yang disiapkan soal.
+    // Kalau ikut dianggap tersedia, asisten berhenti menegur kesalahan nyata.
+    const lv = level({
+      pemeriksa: { tipe: 'nilai', nama: 'hasil', harapan: 10 },
+    })
+    const temuan = periksaKodeRealtime('console.log(hasil)', lv)
+    expect(temuan?.pesan).toContain('hasil')
+  })
+
   it('diam untuk properti object seperti siswa.nama', () => {
     expect(periksaKodeRealtime('let siswa = { nama: "Rina" }\nconsole.log(siswa.nama)', level())).toBeNull()
   })

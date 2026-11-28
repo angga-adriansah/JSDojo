@@ -32,7 +32,11 @@ export type HasilJalan = {
 const BATAS_INDUK_MS = 5000
 
 export type Penjalan = {
-  jalankan: (kode: string, namaAmbil?: string[]) => Promise<HasilJalan>
+  jalankan: (
+    kode: string,
+    namaAmbil?: string[],
+    dengan?: Record<string, unknown>,
+  ) => Promise<HasilJalan>
   buang: () => void
 }
 
@@ -93,7 +97,11 @@ export function buatPenjalan(wadah: HTMLElement): Penjalan {
     return el
   }
 
-  const jalankan = (kode: string, namaAmbil: string[] = []): Promise<HasilJalan> => {
+  const jalankan = (
+    kode: string,
+    namaAmbil: string[] = [],
+    dengan: Record<string, unknown> = {},
+  ): Promise<HasilJalan> => {
     const el = pastikanIframe()
 
     return new Promise<HasilJalan>((selesai) => {
@@ -111,7 +119,7 @@ export function buatPenjalan(wadah: HTMLElement): Penjalan {
         }, BATAS_INDUK_MS)
 
         tunggu.set(id, { selesai, jam })
-        el.contentWindow?.postMessage({ jenis: 'jalankan', id, kode, namaAmbil }, '*')
+        el.contentWindow?.postMessage({ jenis: 'jalankan', id, kode, namaAmbil, dengan }, '*')
       }
 
       if (siap) {

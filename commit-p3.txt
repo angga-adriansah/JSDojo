@@ -1,0 +1,53 @@
+P3 (Percabangan): mesin pemeriksa `jalan` + perbaikan cacat lintas-perbatasan
+
+Materi P3 selesai: 25 level + 25 resep adegan, terdaftar di `content/index.ts`.
+
+MESIN BARU — pemeriksa `jalan`
+  Pemeriksa lama menjalankan kode pemain SEKALI, sehingga materi percabangan
+  bisa lolos dengan `if (true)` atau `console.log("dewasa")`. Pemeriksa `jalan`
+  menjalankan kode sekali per kondisi dan menuntut SEMUA kondisi benar.
+
+  - `periksa.ts`: tipe `jalan`, `daftarJalan()`, `periksaJalan()`
+  - `adegan.ts`: `jalanTampil` (label "dengan umur = 20"), `wujudDari`
+    (variabel penentu wujud disebut eksplisit, tidak ditebak)
+  - `skrip-worker.ts`: nilai suntikan menjadi PARAMETER fungsi pemain lewat
+    `...__nilai`; pemain yang mendeklarasikan ulang variabel suntikan DITOLAK
+
+CACAT 1 — nilai suntikan hilang di perbatasan iframe -> worker
+  `dokumen.ts` mengirim `pekerja.postMessage({ kode, namaAmbil })`; `dengan`
+  tidak disebut. Halaman, `buatPenjalan`, dan skrip worker semuanya sudah benar
+  — yang hilang satu properti di persimpangan. Akibatnya `umur` selalu
+  undefined, cabang `if` tidak pernah jalan, `console.log` di dalamnya tidak
+  pernah tercetak, dan jawaban BENAR ditolak dengan "variabel umur belum
+  dibuat".
+
+  360 tes saat itu lulus karena tes sandbox memanggil worker LANGSUNG (tidak
+  melewati perbatasan ini) dan tes render tidak menjalankan sandbox.
+  Dicegah `tests/sandbox-perbatasan-pesan.test.ts` — sudah dibuktikan gagal
+  bila perbaikannya dikembalikan.
+
+CACAT 2 — pengawas menegur jawaban yang benar
+  `variabelDariLevel()` hanya membaca `kodeAwal`, padahal P3 menyiapkan
+  variabel lewat `jalan[].dengan` dan `kodeAwal`-nya sengaja kosong. Pesan
+  galat muncul sebelum sandbox berjalan, jadi pemain tidak bisa melewatinya.
+
+CACAT 3 — `kondisi` terkunci di closure lama
+  Dependensi `useCallback` di `PanelJalankan` tidak memuat `kondisi`, sehingga
+  `jalankan` memakai nilai dari render pertama (kosong) selamanya.
+
+CACAT 4 — komentar `kodeAwal` tidak menyebut variabelnya
+  Permintaan pemilik: keterangan variabel ditulis sebagai komentar. Dulu hanya
+  "jangan ditulis ulang"; sekarang tiap level menyebut nama, nilai, dan tugas
+  pemain lewat `ingatSuntikan()`.
+
+LAIN-LAIN
+  - `banyak` diperluas agar bisa memuat pemeriksa `console` (satu kondisi
+    menuntut keluaran console DAN variabel adegan sekaligus).
+  - `tests/konten.test.ts`: batas 30 s untuk tes berat; kegagalan yang menyebut
+    level berbeda tiap run adalah penjadwalan, bukan konten.
+  - `scripts/_uji-p3.mjs`: uji peramban P3 siang/malam, 1440px dan 390px.
+    Penanda lampu memakai `svg g[data-makhluk]` + warna `#FDE047` — penanda
+    `[data-lampu-nyala]` yang dipakai sebelumnya tidak pernah ada di aplikasi.
+
+BUKTI
+  tsc bersih; 26 berkas / 368 tes lulus; uji peramban P3 LULUS 24, GAGAL 0.

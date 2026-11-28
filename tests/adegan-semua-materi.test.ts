@@ -42,6 +42,37 @@ function variabelDibuat(kode: string): Set<string> {
   return hasil
 }
 
+/**
+ * Variabel yang DISIAPKAN SOAL lewat pemeriksa `jalan`.
+ *
+ * ==================================================================
+ * KENAPA ADA — DAN KENAPA BUKAN SEKADAR PELONGGARAN
+ * ==================================================================
+ *
+ * P1/P2 hanya punya pemeriksa `console`/`nilai`, jadi satu-satunya sumber data
+ * level adalah kode pemain sendiri: kalau adegan memakai `apel`, `solusiAcuan`
+ * WAJIB membuat `apel`. Aturan itu benar dan tetap berlaku.
+ *
+ * P3 (Percabangan) memakai pemeriksa `jalan`, yang MENYUNTIKKAN nilai awal
+ * (`dengan: { umur: 20 }`) supaya kode bisa diuji di beberapa keadaan. Variabel
+ * itu justru DILARANG dibuat pemain — kalau dibuat, nilai suntikan tertimpa dan
+ * kedua jalan jadi sama, sehingga pemeriksaan cabang tidak bermakna.
+ *
+ * Karena itu variabel `dengan` ikut dihitung sebagai "tersedia" untuk adegan.
+ * Tanpa pengecualian ini, aturan lama akan memaksa penulis konten membuat
+ * variabel yang dilarang mesin — dan yang lebih berbahaya, ia akan "memperbaiki"
+ * tesnya dengan menghapus pemeriksaannya, bukan dengan memahami sebabnya.
+ */
+function variabelDisuntik(level: { pemeriksa: unknown }): Set<string> {
+  const hasil = new Set<string>()
+  const p = level.pemeriksa as { tipe?: string; jalan?: { dengan?: Record<string, unknown> }[] }
+  if (p?.tipe !== 'jalan' || !Array.isArray(p.jalan)) return hasil
+  for (const j of p.jalan) {
+    for (const nama of Object.keys(j.dengan ?? {})) hasil.add(nama)
+  }
+  return hasil
+}
+
 for (const modul of semuaModul) {
   describe(`adegan ${modul.kode} — ${modul.nama}`, () => {
     it('tidak ada level tanpa adegan', () => {
@@ -70,7 +101,8 @@ for (const modul of semuaModul) {
       const salah: string[] = []
       for (const l of modul.level) {
         if (!l.adegan) continue
-        const dibuat = variabelDibuat(l.solusiAcuan)
+        // "Tersedia" = dibuat pemain sendiri ATAU disuntikkan soal lewat `jalan`.
+        const dibuat = new Set([...variabelDibuat(l.solusiAcuan), ...variabelDisuntik(l)])
         const dipakai: string[] = []
         for (const m of l.adegan.makhluk) {
           if (typeof m.jumlah === 'string') dipakai.push(m.jumlah)

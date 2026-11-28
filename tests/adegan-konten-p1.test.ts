@@ -26,6 +26,7 @@ import { describe, expect, it } from 'vitest'
 
 import { semuaModul } from '@konten/index'
 import { BATAS_MAKHLUK } from '@/lib/adegan'
+import { namaVariabelDiperiksa } from '@/lib/periksa'
 
 const p1 = semuaModul.find((m) => m.kode === 'P1')!
 
@@ -94,10 +95,9 @@ describe('pola lama tidak boleh kembali', () => {
     */
     const perlu = p1.level.filter((l) => {
       const p = l.pemeriksa
-      const nama: string[] = []
-      if (p.tipe === 'nilai') nama.push(p.nama)
-      if (p.tipe === 'banyak') nama.push(...p.semua.map((s) => s.nama))
-      return nama.some((n) => VARIABEL_TEKS.has(n))
+      // `banyak` boleh berisi `nilai` maupun `console`, jadi disaring dulu.
+      const nama = namaVariabelDiperiksa(p).filter((n) => VARIABEL_TEKS.has(n))
+      return nama.length > 0
     })
 
     const tidakMenampilkan = perlu

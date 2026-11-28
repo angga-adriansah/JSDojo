@@ -424,6 +424,19 @@ export function AdeganMakhluk({ adegan, belumJalan = false }: Props) {
       {/* Kepala panel: nama variabel & nilainya */}
       <div className="flex flex-wrap items-center gap-2 border-b-[3px] border-tinta bg-brand-soft px-3 py-2">
         <span className="font-badge text-[10px] uppercase tracking-wider text-brand">Adegan</span>
+        {/*
+          KONDISI YANG SEDANG DIILUSTRASIKAN (khusus materi percabangan).
+          Tanpa ini, adegan berubah sesuai `umur = 20` dan pemain menyimpulkan
+          hanya kondisi itulah yang diuji — padahal semua kondisi diperiksa.
+        */}
+        {adegan.labelKondisi && (
+          <span
+            className="border-[2px] border-tinta bg-surface-white px-1.5 py-0.5 font-mono text-[10px] text-tinta"
+            data-kondisi-adegan
+          >
+            {adegan.labelKondisi}
+          </span>
+        )}
         {adegan.variabelUtama && (
           <span className="font-mono text-xs text-tinta">
             {adegan.variabelUtama} ={' '}
