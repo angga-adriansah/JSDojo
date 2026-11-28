@@ -54,8 +54,13 @@ export function GrafikBatang({ data, judul }: { data: BatangData[]; judul: strin
       {/*
         `items-end` membuat batang tumbuh DARI BAWAH. Tanpa itu, batang pendek
         akan menggantung di atas dan terlihat seperti batang kosong.
+
+        Tinggi wadah TIDAK lagi ditulis mati di sini. Dulu `style={{height:132}}`
+        dipakai bersama rel `flex-1`, dan hasilnya rel setinggi NOL (lihat
+        catatan pada rel di bawah). Sekarang tinggi datang dari rel yang
+        eksplisit, sehingga wadah mengikuti isinya.
       */}
-      <div className="mt-3 flex items-end gap-2 overflow-x-auto pb-1" style={{ height: 132 }}>
+      <div className="mt-3 flex items-end gap-2 overflow-x-auto pb-1">
         {data.map((d) => {
           const penuh = d.maks > 0 ? d.nilai / d.maks : 0
           // Tinggi minimum 2px: nol harus TERLIHAT sebagai batang kosong, bukan
@@ -69,8 +74,24 @@ export function GrafikBatang({ data, judul }: { data: BatangData[]; judul: strin
                 <span className="text-tinta/30">/{d.maks}</span>
               </span>
 
+              {/*
+                TINGGI REL DITULIS EKSPLISIT, BUKAN `flex-1`.
+
+                CACAT YANG PERNAH TERJADI (hanya terlihat di tangkapan layar):
+                rel memakai `flex-1` di dalam kolom `flex flex-col`. Ruang yang
+                dibagikan bergantung pada tinggi dua `span` di atas dan di
+                bawahnya — dan hasilnya NOL. Angka "5/25" dan label "P1" tampil,
+                tetapi batangnya tidak tergambar sama sekali; grafik terlihat
+                seperti kotak kosong.
+
+                Dengan tinggi tetap, batang 20% selalu 20% dari kotak yang
+                terlihat, berapa pun ukuran huruf di sekitarnya.
+                `min-h-0` tidak diperlukan lagi karena tingginya tidak lagi
+                bergantung pada sisa ruang.
+              */}
               <div
-                className="relative flex w-full max-w-[38px] flex-1 items-end"
+                className="relative flex w-full max-w-[38px] items-end"
+                style={{ height: '92px' }}
                 title={`${d.nama}: ${d.nilai} dari ${d.maks} level`}
               >
                 {/* Rel kosong — memberi tahu pemain seberapa tinggi "penuh". */}

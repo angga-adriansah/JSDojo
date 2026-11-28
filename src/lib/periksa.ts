@@ -34,7 +34,18 @@ export type NilaiBahan = string | number | boolean | NilaiBahan[]
 
 export type Pemeriksa =
   | { tipe: 'console'; urutan: string[] }
-  | { tipe: 'nilai'; nama: string; harapan: string | number | boolean }
+  /*
+    `harapan` MENERIMA ARRAY DAN OBJECT, bukan hanya nilai tunggal.
+
+    Materi Array (P6) dan Object (P7) memang meminta pemain MENGHASILKAN
+    daftar atau wadah berlabel. Tanpa bentuk ini, soal "buat array berisi tiga
+    nama" tidak punya cara memeriksa hasilnya selain memecah jawaban menjadi
+    banyak variabel bantu yang tidak ada hubungannya dengan pelajaran.
+
+    Perbandingannya ISI, bukan alamat — lihat `bandingkanNilai`. Nilai yang
+    diterima di sini hanya DATA (sudah di-JSON-kan sandbox), tidak pernah kode.
+  */
+  | { tipe: 'nilai'; nama: string; harapan: NilaiBahan | Record<string, NilaiBahan> }
   | { tipe: 'dom'; selektor: string; harapan: Record<string, string | number> }
   /**
    * Beberapa pemeriksaan sekaligus — `nilai` DAN `console`.
@@ -433,6 +444,56 @@ function bandingkanNilai(nama: string, harapan: unknown, dapat: unknown): HasilP
   */
   const hasil = nama === '__hasil'
   const subjek = hasil ? 'Nilai kembalian fungsinya' : `Variabel "${nama}"`
+
+  /*
+    ==================================================================
+    ARRAY DAN OBJECT DIBANDINGKAN ISI-NYA, BUKAN ALAMATNYA
+    ==================================================================
+    CACAT YANG DICEGAH — TERUKUR, BUKAN DUGAAN:
+
+        Variabel "buah" seharusnya ["apel","mangga","jeruk"],
+        tetapi ["apel","mangga","jeruk"].
+
+    Dua nilai yang tercetak IDENTIK dinyatakan tidak sama. Sebabnya `!==` di
+    bawah: pada array dan object, `!==` membandingkan ALAMAT, bukan isi. Array
+    di `harapan` (dari konten) dan array di `dapat` (hasil JSON dari sandbox)
+    selalu dua wadah berbeda, jadi `!==` SELALU true.
+
+    Akibatnya, sebelum perbaikan ini, SETIAP soal berbentuk "buat array berisi
+    ..." menolak jawaban yang benar — dan itu tepat materi P6 (Array dasar).
+    Materi P1–P5 tidak pernah terkena karena harapannya selalu angka, teks, atau
+    boolean.
+
+    KENAPA DIBANDINGKAN SEBAGAI JSON: isi array/object berasal dari sandbox yang
+    sudah di-JSON-kan, dan pemeriksa ini juga yang memutuskan `console.log`.
+    Membandingkan JSON membuat aturannya sama untuk semua bentuk: urutan elemen
+    berpengaruh (penting untuk array), dan tipe di dalamnya ikut terbaca.
+    */
+  const keduanyaWadah =
+    harapan !== null &&
+    dapat !== null &&
+    typeof harapan === 'object' &&
+    typeof dapat === 'object'
+
+  if (keduanyaWadah) {
+    if (Array.isArray(harapan) !== Array.isArray(dapat)) {
+      const bentukHarap = Array.isArray(harapan) ? 'array' : 'object'
+      const bentukDapat = Array.isArray(dapat) ? 'array' : 'object'
+      return {
+        lulus: false,
+        pesan: `${subjek} seharusnya ${bentukHarap}, tetapi isinya ${bentukDapat}.`,
+      }
+    }
+    const jsonHarap = keTeks(harapan)
+    const jsonDapat = keTeks(dapat)
+    if (jsonHarap !== jsonDapat) {
+      return {
+        lulus: false,
+        pesan: `${subjek} seharusnya ${jsonHarap}, tetapi isinya ${jsonDapat}.`,
+      }
+    }
+    return { lulus: true }
+  }
 
   if (typeof harapan !== typeof dapat) {
     return {

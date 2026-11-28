@@ -25,6 +25,30 @@ import { PrismaPg } from '@prisma/adapter-pg'
 import { PrismaClient } from '../src/generated/prisma/client'
 import { semuaModul } from '../content/index'
 
+/*
+  `.env.local` HARUS DIMUAT SENDIRI DI SINI.
+
+  Next.js memuatnya otomatis untuk aplikasi, tetapi skrip mandiri yang
+  dijalankan `npx tsx prisma/seed.ts` TIDAK. Tanpa baris di bawah, seed selalu
+  berhenti dengan "DATABASE_URL belum diisi" walau berkasnya sudah benar dan
+  database-nya siap — dan pesan itu menyesatkan, karena yang salah bukan
+  konfigurasinya melainkan cara skrip ini membacanya.
+
+  Urutannya penting: `.env.local` dulu (khusus mesin ini, menimpa yang lain),
+  baru `.env`. `override: false` membuat nilai yang SUDAH ada di lingkungan
+  tidak tertimpa — penting di Vercel, yang menyuntikkan env dari dasbor.
+*/
+try {
+  process.loadEnvFile?.('.env.local')
+} catch {
+  // Berkasnya tidak ada — bukan galat; mode produksi memakai env sungguhan.
+}
+try {
+  process.loadEnvFile?.('.env')
+} catch {
+  // idem
+}
+
 const koneksi = process.env.DATABASE_URL
 if (!koneksi) {
   console.error(

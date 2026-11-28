@@ -380,16 +380,60 @@ function periksaLangsung(
       }
     }
     const dapat = hasil.nilai[pemeriksa.nama]
-    if (typeof dapat !== typeof pemeriksa.harapan) {
+
+    /*
+      ==================================================================
+      ARRAY DAN OBJECT DIBANDINGKAN ISI-NYA — SAMA PERSIS DENGAN periksa.ts
+      ==================================================================
+      Jalur ini (Node, untuk tes) dan `bandingkanNilai` di periksa.ts (peramban)
+      WAJIB berperilaku identik: pemain bisa melihat pesan dari salah satunya
+      tergantung ia bermain atau menjalankan tes.
+
+      CACAT YANG DICEGAH — terukur:
+          Variabel "buah" seharusnya ["apel","mangga","jeruk"],
+          tetapi ["apel","mangga","jeruk"].
+      Dua nilai yang tercetak sama dinyatakan berbeda, karena `!==` pada
+      array/object membandingkan ALAMAT, bukan isi. Tanpa perbaikan di sini,
+      `tests/konten.test.ts` §8-1 akan menolak setiap solusi acuan P6/P7 yang
+      menghasilkan daftar — padahal jawabannya benar.
+    */
+    const harapan = pemeriksa.harapan as unknown
+    const keduanyaWadah =
+      harapan !== null &&
+      dapat !== null &&
+      typeof harapan === 'object' &&
+      typeof dapat === 'object'
+
+    if (keduanyaWadah) {
+      if (Array.isArray(harapan) !== Array.isArray(dapat)) {
+        const bentukHarap = Array.isArray(harapan) ? 'array' : 'object'
+        const bentukDapat = Array.isArray(dapat) ? 'array' : 'object'
+        return {
+          lulus: false,
+          pesan: `${subjek} seharusnya ${bentukHarap}, tetapi isinya ${bentukDapat}.`,
+        }
+      }
+      const jsonHarap = ubahKeTeks(harapan)
+      const jsonDapat = ubahKeTeks(dapat)
+      if (jsonHarap !== jsonDapat) {
+        return {
+          lulus: false,
+          pesan: `${subjek} seharusnya ${jsonHarap}, tetapi isinya ${jsonDapat}.`,
+        }
+      }
+      return { lulus: true }
+    }
+
+    if (typeof dapat !== typeof harapan) {
       return {
         lulus: false,
-        pesan: `${subjek} seharusnya bertipe ${typeof pemeriksa.harapan}, tetapi ${typeof dapat}.`,
+        pesan: `${subjek} seharusnya bertipe ${typeof harapan}, tetapi ${typeof dapat}.`,
       }
     }
-    if (dapat !== pemeriksa.harapan) {
+    if (dapat !== harapan) {
       return {
         lulus: false,
-        pesan: `${subjek} seharusnya ${ubahKeTeks(pemeriksa.harapan)}, tetapi ${ubahKeTeks(dapat)}.`,
+        pesan: `${subjek} seharusnya ${ubahKeTeks(harapan)}, tetapi ${ubahKeTeks(dapat)}.`,
       }
     }
     return { lulus: true }

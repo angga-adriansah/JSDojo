@@ -17,10 +17,35 @@ datasource db {
 }
 
 model User {
-  id        String   @id @default(cuid())
-  email     String   @unique
-  name      String?
-  image     String?
+  id    String  @id @default(cuid())
+  email String  @unique
+  name  String?
+  image String?
+
+  /// WAJIB ADA — milik Auth.js, bukan milik kita.
+  ///
+  /// CACAT YANG PERNAH TERJADI (dan memblokir SEMUA login pertama):
+  /// `PrismaAdapter` memanggil `prisma.user.create()` dengan data
+  /// `{ name, email, emailVerified, image }`. Tanpa kolom ini Prisma menolak
+  /// SELURUH operasi:
+  ///
+  ///     PrismaClientValidationError
+  ///     Unknown argument `emailVerified`.
+  ///     -> AdapterError
+  ///
+  /// Akibatnya: pemain berhasil login di Google, lalu ditolak saat kembali.
+  /// Ia sempat melihat halaman kosong, tanpa pesan apa pun yang bisa ia
+  /// mengerti.
+  ///
+  /// KENAPA BARU KETAHUAN SEKARANG: seluruh pengujian sebelumnya memakai sesi
+  /// JWT buatan dengan user yang SUDAH ada di database. Jalur "buat user baru"
+  /// hanya berjalan sekali seumur hidup — pada login Google yang pertama.
+  /// Tidak ada tes yang pernah melewatinya.
+  ///
+  /// `DateTime?` (boleh null), BUKAN `DateTime`, mengikuti tipe `AdapterUser`
+  /// di `@auth/core/adapters.d.ts`: `emailVerified: Date | null`.
+  emailVerified DateTime?
+
   /// 1 = PEMULA, 2 = MID
   tingkatan Int      @default(1)
   xp        Int      @default(0)
