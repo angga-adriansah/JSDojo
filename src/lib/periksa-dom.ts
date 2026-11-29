@@ -40,6 +40,82 @@
  */
 export type HarapanDom = Record<string, string | number>
 
+/**
+ * Nama warna -> RGB, untuk perbandingan nilai `gaya`.
+ *
+ * KENAPA ADA — DUA jalur menormalkan warna dengan cara berbeda, dan itu sudah
+ * membuat pemeriksa menolak jawaban BENAR:
+ *
+ *   - jalur Node (jsdom) menyimpan `color: merah` apa adanya;
+ *   - peramban menerjemahkan nama yang ia kenal menjadi `rgb(255, 0, 0)`,
+ *     dan nama yang TIDAK ia kenal (seperti `merah`) dibiarkan.
+ *
+ * Materi memakai istilah Indonesia (`"merah"`, `"hijau"`), jadi ketiga bentuk
+ * itu bisa muncul untuk satu jawaban yang sama. Membandingkan teksnya langsung
+ * berarti level warna lulus di satu jalur dan gagal di jalur lain — tepat
+ * penyimpangan dua jalur yang dilarang proyek ini.
+ *
+ * Karena itu yang dibandingkan adalah NILAI warnanya: nama Indonesia dipetakan
+ * ke nama CSS, lalu nama CSS dipetakan ke RGB. Bentuk `#rgb`, `#rrggbb`, dan
+ * `rgb(...)` juga diurai. Bila bentuknya tidak dikenali, teks yang dirapatkan
+ * dipakai sebagai pembanding terakhir supaya perilakunya tidak mengejutkan.
+ */
+const WARNA_KE_RGB: Record<string, string> = {
+  merah: '255,0,0',
+  red: '255,0,0',
+  hijau: '0,128,0',
+  green: '0,128,0',
+  lime: '0,255,0',
+  biru: '0,0,255',
+  blue: '0,0,255',
+  kuning: '255,255,0',
+  yellow: '255,255,0',
+  hitam: '0,0,0',
+  black: '0,0,0',
+  putih: '255,255,255',
+  white: '255,255,255',
+  abu: '128,128,128',
+  abuabu: '128,128,128',
+  gray: '128,128,128',
+  grey: '128,128,128',
+  oranye: '255,165,0',
+  orange: '255,165,0',
+  ungu: '128,0,128',
+  purple: '128,0,128',
+}
+
+function rapikanWarna(nilai: string): string {
+  const rapat = nilai.replace(/\s+/g, ' ').trim().toLowerCase()
+
+  // `#rrggbb` atau `#rgb`
+  const heksa = /^#([0-9a-f]{3}|[0-9a-f]{6})$/.exec(rapat)
+  if (heksa) {
+    const kode =
+      heksa[1].length === 3
+        ? heksa[1]
+            .split('')
+            .map((c) => c + c)
+            .join('')
+        : heksa[1]
+    const r = parseInt(kode.slice(0, 2), 16)
+    const g = parseInt(kode.slice(2, 4), 16)
+    const b = parseInt(kode.slice(4, 6), 16)
+    return `${r},${g},${b}`
+  }
+
+  // `rgb(255, 0, 0)` / `rgba(255, 0, 0, 1)`
+  const rgb = /^rgba?\(([^)]+)\)$/.exec(rapat)
+  if (rgb) {
+    const bagian = rgb[1]
+      .split(',')
+      .slice(0, 3)
+      .map((n) => String(Math.round(Number(n.trim()))))
+    if (bagian.every((n) => n !== 'NaN')) return bagian.join(',')
+  }
+
+  return WARNA_KE_RGB[rapat] ?? rapat
+}
+
 type Hasil = { lulus: boolean; pesan?: string }
 
 /** Antarmuka minimum yang diperlukan pemeriksa ini dari sebuah dokumen. */
@@ -202,18 +278,80 @@ export async function periksaDom(selektor: string, harapan: HarapanDom, html: st
       continue
     }
 
-    // `gaya` = properti CSS yang harus punya nilai. Nilainya tidak
-    // dibandingkan huruf per huruf karena peramban menormalkannya
-    // (`merah` bisa menjadi `rgb(255, 0, 0)`); yang diperiksa adalah
-    // "properti ini benar-benar diisi".
+    /*
+      `gaya` = properti CSS yang harus terisi. DUA BENTUK DITERIMA:
+
+        gaya: 'color'         -> properti "color" harus terisi APA SAJA
+        gaya: 'color: merah'  -> properti "color" harus terisi "merah"
+
+      ==================================================================
+      CACAT YANG DICEGAH (terukur di scripts/_selidik-gaya2.ts)
+      ==================================================================
+
+      Dulu hanya bentuk PERTAMA yang diterima: seluruh isi harapan dipakai
+      sebagai NAMA properti. Akibatnya level yang menulis
+
+          { gaya: 'color: merah' }
+
+      mencari properti bernama `color: merah`, yang tidak pernah ada. Pesannya
+      lalu bertentangan dengan dirinya sendiri:
+
+          Elemen "#petunjuk" belum diberi gaya "color: merah".
+          Gaya yang terpasang: "color: merah".
+
+      Terukur: bentuk `gaya: 'color'` LULUS pada HTML yang sama, sedangkan
+      `gaya: 'color: merah'` GAGAL — padahal atributnya berbunyi `color: merah`.
+      Ini menolak jawaban BENAR, cacat paling berbahaya yang bisa dibuat
+      pemeriksa. Level M8-19 gagal karenanya.
+
+      KENAPA NILAINYA IKUT DIBANDINGKAN BILA DISEBUTKAN: kalau nilai diabaikan,
+      `gaya: 'color: merah'` akan diluluskan oleh kode yang menulis
+      `color: biru`. Pemeriksaan yang tidak membuktikan apa pun lebih buruk
+      daripada tidak ada pemeriksaan.
+
+      KENAPA TETAP DIPISAH MENJADI DUA KUNCI LEBIH DARI SATU: nama properti CSS
+      boleh mengandung tanda hubung (`background-color`) tetapi tidak boleh
+      mengandung titik dua, sehingga `:` adalah pemisah yang aman dan tidak
+      ambigu.
+
+      NILAI DINORMALKAN SEPERLUNYA: peramban mengubah `merah` menjadi `red`
+      atau `rgb(255, 0, 0)`. Karena itu perbandingan nilai dilakukan pada teks
+      yang dirapatkan spasinya (tidak peka huruf besar dan spasi), dan nama
+      warna Indonesia yang dipakai materi (`merah`, `hijau`, `biru`) dipetakan
+      ke nama CSS-nya lebih dulu. Tanpa pemetaan itu, level warna akan gagal di
+      peramban tetapi lulus di Node — dua jalur yang menyimpang, persis yang
+      dilarang proyek ini.
+    */
     if (kunci === 'gaya') {
       const atributGaya = elemen.getAttribute('style') ?? ''
-      const properti = String(nilaiHarapan).toLowerCase()
-      const pola = new RegExp(`(^|;)\\s*${properti.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*:\\s*[^;]+`, 'i')
-      if (!pola.test(atributGaya)) {
+      const harapanTeks = String(nilaiHarapan).trim()
+      const batas = harapanTeks.indexOf(':')
+      const properti = (batas === -1 ? harapanTeks : harapanTeks.slice(0, batas)).trim().toLowerCase()
+      const nilaiMau = batas === -1 ? null : harapanTeks.slice(batas + 1).trim().toLowerCase()
+
+      // Ambil nilai properti itu dari atribut `style` (format `a: b; c: d`).
+      let nilaiDapat: string | null = null
+      for (const bagian of atributGaya.split(';')) {
+        const titikDua = bagian.indexOf(':')
+        if (titikDua === -1) continue
+        const nama = bagian.slice(0, titikDua).trim().toLowerCase()
+        if (nama === properti) {
+          nilaiDapat = bagian.slice(titikDua + 1).trim().toLowerCase()
+          break
+        }
+      }
+
+      if (nilaiDapat === null || nilaiDapat === '') {
         return {
           lulus: false,
-          pesan: `Elemen "${selektor}" belum diberi gaya "${nilaiHarapan}". Gaya yang terpasang: "${atributGaya || '(belum ada)'}".`,
+          pesan: `Elemen "${selektor}" belum diberi gaya "${harapanTeks}". Gaya yang terpasang: "${atributGaya || '(belum ada)'}".`,
+        }
+      }
+
+      if (nilaiMau !== null && rapikanWarna(nilaiDapat) !== rapikanWarna(nilaiMau)) {
+        return {
+          lulus: false,
+          pesan: `Gaya "${properti}" pada "${selektor}" seharusnya "${nilaiMau}", tetapi "${nilaiDapat}".`,
         }
       }
       continue

@@ -463,7 +463,8 @@ async function main() {
     let hasil: { lulus: boolean; pesan?: string }
     try {
       // JALUR YANG SAMA DENGAN TES — bukan tiruan.
-      hasil = await jalankanPemeriksa(level.pemeriksa, b.kode, undefined, (level as never as { panggung: never }).panggung)
+      const lv = level as unknown as { pemeriksa: never; panggung: never }
+      hasil = await jalankanPemeriksa(lv.pemeriksa, b.kode, undefined, lv.panggung)
     } catch (e) {
       hasil = { lulus: false, pesan: `GALAT: ${String(e)}` }
     }

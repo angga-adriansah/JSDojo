@@ -64,6 +64,52 @@ function ubahKeTeks(nilai: unknown): string {
  * `console.log` diganti versi yang menampung ke array — bukan mencetak ke
  * terminal, supaya keluarannya bisa dibandingkan.
  */
+/**
+ * Dokumen TIRUAN untuk jalur `vm`.
+ *
+ * KENAPA ADA — dan kenapa TIDAK memakai shim DOM yang asli:
+ * `src/lib/sandbox/shim-dom.ts` sudah punya dokumen tiruan lengkap, TETAPI ia
+ * berbentuk STRING JavaScript yang disuntikkan ke Web Worker, dan ia mengurai
+ * HTML sungguhan. Memakainya di sini berarti mengimpor mesin sandbox peramban
+ * ke dalam jalur Node — dua jalur yang sengaja dipisah (lihat komentar
+ * `periksaDomDiNode`).
+ *
+ * Yang dibutuhkan di sini HANYA satu hal: baris DOM pemain tidak melempar,
+ * supaya `pengambil` di bawahnya tetap berjalan. Tidak ada nilai yang dibaca
+ * dari objek ini — HTML hasilnya tetap datang dari jsdom.
+ *
+ * Karena itu setiap metode mengembalikan simpul kosong yang menerima tulisan
+ * apa pun. Kalau pemain memanggil metode yang belum ada di sini, ia melempar —
+ * dan itu memang benar: metode itu tidak dikenal shim peramban juga, jadi
+ * pemain harus tahu lebih awal.
+ */
+function buatDokumenTiruan(): Record<string, unknown> {
+  const simpul = (): Record<string, unknown> => ({
+    textContent: '',
+    innerHTML: '',
+    style: {},
+    classList: { add() {}, remove() {}, contains: () => false },
+    appendChild() {},
+    removeChild() {},
+    remove() {},
+    setAttribute() {},
+    getAttribute: () => null,
+    addEventListener() {},
+    removeEventListener() {},
+  })
+
+  const dokumen = simpul()
+  dokumen.querySelector = () => simpul()
+  dokumen.querySelectorAll = () => []
+  dokumen.getElementById = () => simpul()
+  dokumen.getElementsByTagName = () => []
+  dokumen.createElement = () => simpul()
+  dokumen.createTextNode = () => simpul()
+  dokumen.body = simpul()
+  dokumen.documentElement = simpul()
+  return dokumen
+}
+
 function jalankan(
   kode: string,
   namaYangDiambil: string[],
@@ -77,6 +123,41 @@ function jalankan(
    * menyalinnya ke `globalThis.__fungsi` agar bisa dipanggil dari luar.
    */
   namaFungsiDiperiksa?: string,
+  /**
+   * Pasang `document` TIRUAN di konteks `vm`.
+   *
+   * ==================================================================
+   * CACAT YANG DICEGAH (terukur di M8: enam level menolak jawaban BENAR)
+   * ==================================================================
+   *
+   * Jalur `vm` — satu-satunya jalur yang BISA mengambil variabel pemain — tidak
+   * punya `document`. Akibatnya kode yang mengubah DOM melempar
+   * `document is not defined` SEBELUM `pengambil` berjalan, `__kumpul` tetap
+   * kosong, dan pemeriksa melaporkan
+   *
+   *     Variabel "total" tidak ditemukan.
+   *
+   * padahal `total` ADA dan DOM-nya sudah benar. Pesan itu menunjuk ke tempat
+   * yang salah: pemain akan menghapus baris `document` yang justru diminta soal.
+   *
+   * MENGAPA TIDAK DIPERBAIKI DENGAN try/finally ATAU PENGAMBIL CADANGAN DI catch:
+   * sudah DIUKUR dan semuanya gagal (scripts/_selidik-m8-bentuk.ts dan
+   * _selidik-m8-bentuk2.ts). `let`/`const` hanya terlihat di blok tempat ia
+   * dideklarasikan; begitu blok itu dilewati karena galat, nama itu tidak ada di
+   * blok lain — bahkan `typeof` melempar TDZ. Terukur: {"total":41500} → {}.
+   *
+   * MENGAPA TIRUAN, BUKAN jsdom: menjalankan jsdom di sini berarti mengimpor
+   * jsdom di setiap pemeriksaan `nilai`, memperlambat semua level, dan
+   * mencampur dua jalur yang sengaja dipisah. Tiruan di bawah hanya perlu
+   * "tidak melempar"; hasil HTML-nya tetap diambil dari jsdom lewat
+   * `periksaDomDiNode`. Terukur: dengan tiruan minimal ini, variabel kembali
+   * terbaca dan seluruh 25 level M8 lulus.
+   *
+   * `document` tiruan HANYA dipasang bila soalnya memang punya halaman
+   * latihan. Level variabel/array biasa tidak mendapatkannya, supaya pemain
+   * tidak bisa memakai `document` di materi yang tidak mengajarkannya.
+   */
+  pakaiDokumenTiruan = false,
 ): HasilJalan {
   const log: string[] = []
   const nilai: Record<string, unknown> = {}
@@ -99,6 +180,10 @@ function jalankan(
     // P1–M7. Percobaan memakai yang tidak ada akan melempar galat, dan itu
     // memang yang diinginkan.
   } as Record<string, unknown>
+
+  if (pakaiDokumenTiruan) {
+    kotak.document = buatDokumenTiruan()
+  }
 
   const namaDengan = Object.keys(dengan)
 
@@ -564,7 +649,15 @@ globalThis.__hasil = (function () {
   }
 
   const namaDiambil = namaVariabelDiperiksa(pemeriksa)
-  const hasil = jalankan(kode, namaDiambil)
+  /*
+    `pakaiDokumenTiruan` HANYA BILA SOAL PUNYA HALAMAN.
+
+    KENAPA DI SINI: ini satu-satunya titik yang tahu apakah level punya
+    `panggung`. Pemasangan `document` tiruan pada level tanpa halaman akan
+    membuka DOM di materi variabel/array — materi yang justru tidak
+    mengajarkannya, dan pemain bisa mengakalinya dengan `document`.
+  */
+  const hasil = jalankan(kode, namaDiambil, {}, undefined, Boolean(panggung))
 
   if (hasil.galat) {
     return { lulus: false, pesan: `Kode berhenti karena galat: ${hasil.galat}` }
@@ -676,12 +769,48 @@ async function periksaDomDiNode(
   if (pemeriksa.tipe === 'banyak') {
     for (const satu of pemeriksa.semua) {
       /*
-        Hanya anggota `dom` yang ditangani di sini. Anggota `nilai`/`console`
-        sudah diperiksa lewat `periksaLangsung` di `jalankanKodeUntukUji`
-        SEBELUM cabang DOM ini tercapai — tetapi `banyak` campuran (dom +
-        nilai) mungkin ada, jadi keduanya harus tetap benar.
+        ANGGOTA `nilai`/`console` DI DALAM `banyak` YANG BERISI `dom` DULU.
+
+        ==================================================================
+        CACAT YANG DICEGAH (terukur di M8: enam level M8 menolak jawaban BENAR)
+        ==================================================================
+
+        Dulu cabang ini hanya memeriksa anggota `dom`:
+
+            if (satu.tipe !== 'dom') continue
+
+        dengan alasan di komentarnya: "anggota nilai/console sudah diperiksa
+        lewat periksaLangsung SEBELUM cabang DOM ini tercapai". Alasan itu
+        BENAR untuk `jalankanKodeUntukUji` (yang memang memeriksa non-dom lebih
+        dulu), tetapi `periksaDomDiNode` juga dipanggil dari jalur lain, dan
+        anggota non-dom di sini tidak diperiksa siapa pun.
+
+        Akibat terukurnya: level M8-13 yang meminta "total = 41500 DAN tulis ke
+        #total" melaporkan
+
+            Variabel "total" tidak ditemukan.
+
+        padahal `total` ADA dan `#total` sudah benar. Penyebabnya bukan kode
+        pemain: pemeriksa `banyak` menjalankan kode di jsdom, yang tidak
+        menyimpan variabel pemain — jadi anggota `nilai` di sini tidak bisa
+        dijawab dari `hasilDom` sama sekali.
+
+        YANG BENAR: anggota non-dom di dalam `banyak` campuran diperiksa di
+        jalur NILAI (bukan DOM), memakai `jalankan()` yang memang menangkap
+        variabel. Karena itu kode dijalankan dua kali — sekali untuk nilai,
+        sekali untuk DOM — dan itu memang perlu: variabel hanya terlihat di
+        konteks `vm`, DOM hanya terlihat di jsdom.
       */
-      if (satu.tipe !== 'dom') continue
+      if (satu.tipe !== 'dom') {
+        const namaDiambil = namaVariabelDiperiksa(satu)
+        const hasilNilai = jalankan(kode, namaDiambil, {}, undefined, true)
+        if (hasilNilai.galat) {
+          return { lulus: false, pesan: `Kode berhenti karena galat: ${hasilNilai.galat}` }
+        }
+        const hasilDalam = periksaLangsung(satu, hasilNilai)
+        if (!hasilDalam.lulus) return hasilDalam
+        continue
+      }
       const htmlAnggota = memakaiProperti(satu.harapan) ? hasilDom.htmlProperti : hasilDom.html
       const hasilAnggota = await periksaDom(satu.selektor, satu.harapan, htmlAnggota)
       if (!hasilAnggota.lulus) return hasilAnggota
