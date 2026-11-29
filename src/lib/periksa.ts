@@ -60,7 +60,7 @@ export type Pemeriksa =
   | { tipe: 'nilai'; nama: string; harapan: NilaiBahan | Record<string, NilaiBahan> }
   | { tipe: 'dom'; selektor: string; harapan: Record<string, string | number> }
   /**
-   * Beberapa pemeriksaan sekaligus — `nilai` DAN `console`.
+   * Beberapa pemeriksaan sekaligus — `nilai`, `console`, DAN `dom`.
    *
    * KENAPA `console` DIIZINKAN JUGA (bukan hanya `nilai`):
    *   Materi percabangan sering perlu memeriksa DUA hal dalam satu kondisi:
@@ -69,8 +69,23 @@ export type Pemeriksa =
    *   menghasilkan `undefined`, dan `undefined` juga falsy — sehingga keluaran
    *   console-nya tampak benar padahal fungsinya rusak. Hanya variabel adegan
    *   yang membongkarnya, jadi keduanya harus diperiksa bersama.
+   *
+   * KENAPA `dom` DIIZINKAN (ditambahkan untuk M3):
+   *   Level DOM yang wajar sering menurutkan DUA perubahan pada satu halaman:
+   *   "ubah teks judul DAN tambahkan kelas pada tombol". Tanpa `banyak` berisi
+   *   `dom`, penulis konten harus memilih satu pemeriksaan saja — dan separuh
+   *   soalnya tidak diperiksa.
+   *
+   *   Ini BUKAN sekadar pelonggaran tipe: sebelum `banyak` berisi `dom`
+   *   diperbolehkan, jalur pemeriksa Node dulu meluluskan SEMUA anggotanya
+   *   tanpa memeriksa apa pun (`periksaLangsung` berakhir `return { lulus:
+   *   true }`). Itu sudah diperbaiki dan dikunci
+   *   `scripts/_cek-pagar-dom.ts`.
    */
-  | { tipe: 'banyak'; semua: Extract<Pemeriksa, { tipe: 'nilai' | 'console' }>[] }
+  | {
+      tipe: 'banyak'
+      semua: Extract<Pemeriksa, { tipe: 'nilai' | 'console' | 'dom' }>[]
+    }
   /**
    * BEBERAPA JALAN untuk satu kode — KHUSUS MATERI PERCABANGAN.
    *
@@ -181,6 +196,15 @@ export type KeluaranSandbox = {
   nilai?: Record<string, unknown>
   /** HTML hasil, untuk pemeriksa `dom`. */
   html?: string
+  /**
+   * HTML yang MENAMPILKAN gaya inline dan isi input (materi DOM).
+   *
+   * Terpisah dari `html` karena dua pemakai yang berbeda: pemeriksa `dom`
+   * membandingkan atribut APA ADANYA, sedangkan panggung harus menunjukkan
+   * hasil `style.color = 'merah'` dan `input.value = 'Budi'`. Tanpa pemisahan
+   * ini, kode pemain lulus pemeriksa tetapi layar tidak berubah.
+   */
+  tampilan?: string
   /** Galat saat menjalankan kode, bila ada. */
   galat?: string
 }
@@ -533,6 +557,12 @@ export async function jalankanPemeriksa(
   pemeriksa: Pemeriksa,
   kode: string,
   keluaran?: KeluaranSandbox,
+  /**
+   * Halaman latihan (materi DOM). Hanya dipakai saat pemeriksa `dom` dijalankan
+   * dari KODE MENTAH — yaitu jalur tes, karena di peramban HTML-nya sudah
+   * datang lewat `keluaran.html`.
+   */
+  panggung?: { html: string; picu?: { selektor: string; jenis: string }[] } | null,
 ): Promise<HasilPeriksa> {
   if (keluaran?.galat) {
     return { lulus: false, pesan: `Kode berhenti karena galat: ${keluaran.galat}` }
@@ -543,7 +573,7 @@ export async function jalankanPemeriksa(
   // yang hanya hidup di lingkungan tes (lihat `jalankanKodeUntukUji`).
   if (!keluaran) {
     const { jalankanKodeUntukUji } = await import('./jalankan-uji')
-    const hasil = await jalankanKodeUntukUji(pemeriksa, kode)
+    const hasil = await jalankanKodeUntukUji(pemeriksa, kode, panggung)
     return hasil
   }
 
@@ -565,7 +595,16 @@ export async function jalankanPemeriksa(
   if (pemeriksa.tipe === 'banyak') {
     const wadah = keluaran.nilai ?? {}
     for (const satu of pemeriksa.semua) {
-      const hasil = await jalankanPemeriksa(satu, kode, { ...keluaran, nilai: wadah })
+      /*
+        `panggung` IKUT DITERUSKAN.
+
+        Tanpa ini, level DOM yang dibungkus `banyak` (mis. "ubah teks DAN
+        warna") akan sampai ke pemeriksa `dom` tanpa halaman latihan — dan
+        pemeriksa DOM menolaknya dengan "soal ini tidak punya panggung",
+        padahal soalnya benar. Data halaman harus ikut menuruni seluruh
+        pemeriksa bersarang, bukan hanya yang teratas.
+      */
+      const hasil = await jalankanPemeriksa(satu, kode, { ...keluaran, nilai: wadah }, panggung)
       if (!hasil.lulus) return hasil
     }
     return { lulus: true }
@@ -580,7 +619,7 @@ export async function jalankanPemeriksa(
       (browser); keduanya menyiapkan semua jalan lebih dulu.
     */
     const { jalankanKodeUntukUji } = await import('./jalankan-uji')
-    return jalankanKodeUntukUji(pemeriksa, kode)
+    return jalankanKodeUntukUji(pemeriksa, kode, panggung)
   }
 
   if (pemeriksa.tipe === 'panggil') {
@@ -590,7 +629,7 @@ export async function jalankanPemeriksa(
       dilakukan penjalan (Node untuk tes, sandbox untuk peramban).
     */
     const { jalankanKodeUntukUji } = await import('./jalankan-uji')
-    return jalankanKodeUntukUji(pemeriksa, kode)
+    return jalankanKodeUntukUji(pemeriksa, kode, panggung)
   }
 
   // pemeriksa.tipe === 'dom'
@@ -598,5 +637,5 @@ export async function jalankanPemeriksa(
     return { lulus: false, pesan: 'Halaman hasil belum bisa dibaca. Pastikan kodemu mengubah DOM.' }
   }
   const { periksaDom } = await import('./periksa-dom')
-  return periksaDom(pemeriksa.selektor, pemeriksa.harapan, keluaran.html)
+  return await periksaDom(pemeriksa.selektor, pemeriksa.harapan, keluaran.html)
 }

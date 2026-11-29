@@ -24,8 +24,9 @@ import { P8 } from './p8-ujian-pemula'
 // TINGKATAN 2 — MID
 import { M1 } from './m1-fungsi-lanjutan'
 import { M2 } from './m2-array-lanjutan'
+import { M3 } from './m3-dom'
 
-export const semuaModul: MateriKonten[] = [P1, P2, P3, P4, P5, P6, P7, P8, M1, M2]
+export const semuaModul: MateriKonten[] = [P1, P2, P3, P4, P5, P6, P7, P8, M1, M2, M3]
 
 /** Mencari modul berdasarkan kode materi. `undefined` bila belum ditulis. */
 export function cariModul(kode: string): MateriKonten | undefined {
