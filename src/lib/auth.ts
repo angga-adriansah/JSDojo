@@ -13,6 +13,32 @@ import { prisma } from '@/lib/prisma'
  * sama sekali setelah login.
  */
 export const { handlers, auth, signIn, signOut } = NextAuth({
+  /*
+    `trustHost: true` WAJIB, bukan pilihan.
+
+    Auth.js v5 menolak host yang tidak dinyatakan tepercaya. Di mode dev ia
+    longgar, jadi cacat ini TIDAK terlihat selama pengembangan — lalu muncul di
+    mode produksi sebagai layar:
+
+        Server error
+        There is a problem with the server configuration.
+
+    dengan log server:
+
+        [auth][error] UntrustedHost: Host must be trusted.
+        URL was: http://localhost:3000/api/auth/session
+
+    Pemain sudah berhasil login di Google, lalu ditolak saat kembali. Itu
+    titik paling menyakitkan untuk gagal: usahanya sudah selesai, dan pesannya
+    tidak menyebut apa pun yang bisa ia perbaiki.
+
+    KENAPA AMAN: aplikasi ini tidak memakai `Host` untuk menentukan tujuan
+    pengalihan yang bisa dikendalikan penyerang. Di Vercel, host-nya memang
+    berubah-ubah (domain preview, domain produksi) sehingga tidak mungkin
+    didaftarkan satu per satu — `trustHost` adalah cara yang dianjurkan Auth.js
+    untuk lingkungan seperti itu.
+  */
+  trustHost: true,
   adapter: PrismaAdapter(prisma),
   providers: [
     Google({

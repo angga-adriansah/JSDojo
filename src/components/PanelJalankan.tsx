@@ -36,6 +36,16 @@ export type HasilTampil = {
    * `jalan` bisa membandingkan cabang `if` dan `else` sekaligus.
    */
   perKondisi?: KeluaranSandbox[]
+  /**
+   * HTML hasil perubahan DOM (materi M3–M5), sudah dirapikan sandbox.
+   *
+   * `null`/absen berarti level ini bukan level DOM. Perubahan DOM nyata yang
+   * dibuat pemain ada di sini, dan inilah yang membuat panggung menampilkan
+   * hasil kodenya.
+   */
+  html?: string | null
+  /** HTML yang menampilkan gaya inline & isi input, untuk menggambar panggung. */
+  tampilan?: string | null
 }
 
 type Props = {
@@ -60,6 +70,14 @@ type Props = {
    * memaksa salah satu jalur mengirim data yang tidak ia butuhkan.
    */
   kasusPanggil?: { fungsi: string; argumen: NilaiBahan[] }[]
+  /**
+   * PANGGUNG DOM (materi M3–M5): halaman yang dipasang sebagai `document` di
+   * dalam sandbox, beserta kejadian yang dipicu setelah kode pemain selesai.
+   *
+   * Kosong/absen = level biasa. Level non-DOM sengaja TIDAK mendapat
+   * `document`, supaya pemain tidak menemukannya di materi variabel/array.
+   */
+  panggung?: { html: string; picu?: { selektor: string; jenis: string }[] } | null
   /** Label tombol. */
   label?: string
 }
@@ -70,6 +88,7 @@ export function PanelJalankan({
   namaAmbil = [],
   kondisi = [],
   kasusPanggil = [],
+  panggung = null,
   label = 'JALANKAN',
 }: Props) {
   const wadahRef = useRef<HTMLDivElement>(null)
@@ -135,11 +154,14 @@ export function PanelJalankan({
           namaAmbil,
           satu.dengan,
           satu.panggil,
+          panggung,
         )
         perKondisi.push({
           log: keluaran.log,
           nilai: keluaran.nilai,
           galat: keluaran.galat ? rapikanGalat(keluaran.galat) : undefined,
+          html: keluaran.html ?? undefined,
+          tampilan: keluaran.tampilan ?? undefined,
         })
       }
 
@@ -150,6 +172,8 @@ export function PanelJalankan({
         galat: pertama.galat ?? null,
         nilai: pertama.nilai ?? {},
         perKondisi: perKasus.length > 1 ? perKondisi : undefined,
+        html: pertama.html ?? null,
+        tampilan: pertama.tampilan ?? null,
       })
     } finally {
       setSedangJalan(false)
@@ -168,7 +192,7 @@ export function PanelJalankan({
       "variabel umur belum dibuat", dan tidak ada satu pun tes yang menangkapnya
       karena tes merender ulang komponen, bukan menekan tombol setelah mengetik.
     */
-  }, [kode, namaAmbil, kondisi, kasusPanggil, onHasil, sedangJalan])
+  }, [kode, namaAmbil, kondisi, kasusPanggil, panggung, onHasil, sedangJalan])
 
   return (
     <div className="mt-3">

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Tes penilai jawaban.
  *
  * YANG DIJAGA DI SINI BUKAN SEKADAR "FUNGSINYA JALAN", TETAPI TIGA SIFAT YANG
@@ -121,40 +121,76 @@ describe('pemain tidak bisa menjawab dengan cara yang tidak diajarkan', () => {
 })
 
 describe('periksaDom', () => {
-  it('lulus bila teks elemen sesuai', () => {
-    const hasil = periksaDom('h1', { teks: 'Halo' }, '<h1>Halo</h1>')
+  it('lulus bila teks elemen sesuai', async () => {
+    const hasil = await periksaDom('h1', { teks: 'Halo' }, '<h1>Halo</h1>')
     expect(hasil.lulus).toBe(true)
   })
 
-  it('mengabaikan spasi dan baris baru yang tidak disengaja', () => {
-    const hasil = periksaDom('h1', { teks: 'Halo Dunia' }, '<h1>\n  Halo   Dunia\n</h1>')
+  it('mengabaikan spasi dan baris baru yang tidak disengaja', async () => {
+    const hasil = await periksaDom('h1', { teks: 'Halo Dunia' }, '<h1>\n  Halo   Dunia\n</h1>')
     expect(hasil.lulus).toBe(true)
   })
 
-  it('GAGAL dengan pesan berbeda bila elemennya tidak ada (bukan salah nilai)', () => {
-    const hasil = periksaDom('h1', { teks: 'Halo' }, '<p>Halo</p>')
+  it('GAGAL dengan pesan berbeda bila elemennya tidak ada (bukan salah nilai)', async () => {
+    const hasil = await periksaDom('h1', { teks: 'Halo' }, '<p>Halo</p>')
     expect(hasil.lulus).toBe(false)
     expect(hasil.pesan).toContain('tidak ada')
   })
 
-  it('memeriksa atribut', () => {
-    expect(periksaDom('a', { href: '/x' }, '<a href="/x">x</a>').lulus).toBe(true)
-    const salah = periksaDom('a', { href: '/y' }, '<a href="/x">x</a>')
+  it('memeriksa atribut', async () => {
+    expect((await periksaDom('a', { href: '/x' }, '<a href="/x">x</a>')).lulus).toBe(true)
+    const salah = await periksaDom('a', { href: '/y' }, '<a href="/x">x</a>')
     expect(salah.lulus).toBe(false)
     expect(salah.pesan).toContain('href')
   })
 
-  it('memeriksa jumlah elemen', () => {
-    expect(periksaDom('li', { jumlah: 3 }, '<ul><li>1</li><li>2</li><li>3</li></ul>').lulus).toBe(true)
-    expect(periksaDom('li', { jumlah: 2 }, '<ul><li>1</li><li>2</li><li>3</li></ul>').lulus).toBe(false)
+  it('memeriksa jumlah elemen', async () => {
+    expect((await periksaDom('li', { jumlah: 3 }, '<ul><li>1</li><li>2</li><li>3</li></ul>')).lulus).toBe(true)
+    expect((await periksaDom('li', { jumlah: 2 }, '<ul><li>1</li><li>2</li><li>3</li></ul>')).lulus).toBe(false)
   })
 
-  it('TIDAK menjalankan skrip di dalam HTML hasil', () => {
+  it('TIDAK menjalankan skrip di dalam HTML hasil', async () => {
     // Kalau skrip dijalankan, ia akan menulis ke document dan tes ini
     // menangkapnya lewat ketiadaan efek samping.
     const html = '<div id="a"><script>document.title="dibajak"</script>halo</div>'
-    periksaDom('#a', { teks: 'halo' }, html)
+    await periksaDom('#a', { teks: 'halo' }, html)
     expect(document.title).not.toBe('dibajak')
+  })
+
+  /*
+    KUNCI HARAPAN KHUSUS — ditambahkan bersama mesin DOM (M3–M5).
+
+    Sebelum ini hanya `teks` dan `jumlah` yang dikenali. `kelas`, `gaya`, dan
+    `nilai` dibaca sebagai nama ATRIBUT, sehingga `kelas: 'aktif'` mencari
+    atribut bernama "kelas" yang tidak pernah ada (namanya "class"). Akibatnya
+    level yang memeriksa kelas SELALU menolak jawaban benar.
+  */
+  it('memeriksa kelas tanpa peduli urutan dan kelas tambahan', async () => {
+    expect((await periksaDom('#a', { kelas: 'aktif' }, '<div id="a" class="kotak aktif">x</div>')).lulus).toBe(true)
+    expect((await periksaDom('#a', { kelas: 'aktif besar' }, '<div id="a" class="besar kotak aktif">x</div>')).lulus).toBe(true)
+    const kurang = await periksaDom('#a', { kelas: 'aktif' }, '<div id="a" class="kotak">x</div>')
+    expect(kurang.lulus).toBe(false)
+    expect(kurang.pesan).toContain('aktif')
+  })
+
+  it('memeriksa gaya hanya mensyaratkan propertinya terisi', async () => {
+    expect((await periksaDom('#a', { gaya: 'color' }, '<div id="a" style="color: merah">x</div>')).lulus).toBe(true)
+    // Peramban menormalkan nama warna; nilainya TIDAK dibandingkan huruf per huruf.
+    expect((await periksaDom('#a', { gaya: 'color' }, '<div id="a" style="color: rgb(255, 0, 0)">x</div>')).lulus).toBe(true)
+    const kosong = await periksaDom('#a', { gaya: 'color' }, '<div id="a">x</div>')
+    expect(kosong.lulus).toBe(false)
+  })
+
+  it('memeriksa nilai input', async () => {
+    expect((await periksaDom('#n', { nilai: 'Budi' }, '<input id="n" value="Budi">')).lulus).toBe(true)
+    expect((await periksaDom('#n', { nilai: 'Budi' }, '<input id="n" value="">')).lulus).toBe(false)
+  })
+
+  it('jumlah menerima satu wadah yang berisi banyak anak', async () => {
+    // Pemain menulis `querySelectorAll('#daftar li').length`; soal bisa memakai
+    // selektor `#daftar li` ATAU `#daftar` — keduanya harus setuju.
+    expect((await periksaDom('#daftar li', { jumlah: 2 }, '<ul id="daftar"><li>1</li><li>2</li></ul>')).lulus).toBe(true)
+    expect((await periksaDom('#daftar', { jumlah: 2 }, '<ul id="daftar"><li>1</li><li>2</li></ul>')).lulus).toBe(true)
   })
 })
 

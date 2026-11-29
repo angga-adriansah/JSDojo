@@ -32,6 +32,7 @@ import { TautanTombol } from '@/components/TautanTombol'
 import { Editor } from '@/components/Editor'
 import { PanelJalankan, type HasilTampil } from '@/components/PanelJalankan'
 import { PanelPenjelasan } from '@/components/PanelPenjelasan'
+import { PanggungDom } from '@/components/PanggungDom'
 import { Tombol } from '@/components/Tombol'
 import { levelTerbuka, pesanTerkunci } from '@/lib/akses'
 import { hitungAdegan, type AdeganTampil } from '@/lib/adegan'
@@ -211,6 +212,33 @@ export function HalamanLevel({ materi, nomor }: Props) {
   const [nilaiTerbaca, setNilaiTerbaca] = useState<Record<string, unknown>>({})
 
   /**
+   * HTML hasil perubahan DOM, untuk digambar di panggung (materi M3–M5).
+   *
+   * `null` = belum dijalankan (panggung menampilkan HTML AWAL dari soal) atau
+   * level ini bukan level DOM. Sengaja TIDAK diisi keadaan awal: pemain harus
+   * melihat perbedaan sebelum dan sesudah menekan JALANKAN.
+   */
+  const [htmlHasil, setHtmlHasil] = useState<string | null>(null)
+
+  /**
+   * Panggung yang dikirim ke sandbox — hanya untuk level yang punya
+   * `level.panggung`.
+   *
+   * `useMemo` bukan sekadar optimasi: prop ini masuk daftar dependensi
+   * `jalankan` di `PanelJalankan`. Objek baru tiap render akan membuat
+   * `jalankan` dibuat ulang terus-menerus dan — lebih buruk — membuat
+   * `useEffect` sandbox ikut berjalan ulang, membuang serta membuat ulang
+   * iframe di tengah permainan.
+   */
+  const panggungSandbox = useMemo(
+    () =>
+      level?.panggung
+        ? { html: level.panggung.html, picu: level.panggung.picu ?? [] }
+        : null,
+    [level],
+  )
+
+  /**
    * PENGAWAS KODE REALTIME — asisten membaca kode sambil pemain mengetik.
    *
    * Dimatikan setelah level lulus: menegur kode yang sudah benar akan
@@ -354,6 +382,20 @@ export function HalamanLevel({ materi, nomor }: Props) {
       setNilaiTerbaca(nilaiAdegan)
 
       /*
+        PANGGUNG DOM — HASIL KODE PEMAIN DIPASANG KE LAYAR.
+
+        PERMINTAAN PEMILIK: "jika dom USER pasti butuh html dan element yang
+        mau di manipulasi kan" — dan kalau hasilnya tidak pernah muncul, pemain
+        tidak bisa tahu kodenya bekerja atau tidak.
+
+        `hasil.tampilan` (bukan `hasil.html`) yang dipakai menggambar, karena
+        `tampilan` sudah memuat gaya inline dan isi input yang diubah pemain.
+        `hasil.html` disimpan terpisah untuk pemeriksa yang membandingkan
+        atribut apa adanya.
+      */
+      setHtmlHasil(hasil.tampilan ?? null)
+
+      /*
         GALAT DICATAT LEBIH DULU, LALU DIBERITAHUKAN LEWAT ASISTEN.
 
         Sebelumnya `HalamanLevel` hanya meneruskan galat ke `setPesan` dan
@@ -399,6 +441,16 @@ export function HalamanLevel({ materi, nomor }: Props) {
                 log: hasil.log,
                 nilai: hasil.nilai,
                 galat: hasil.galat ?? undefined,
+                /*
+                  HTML DARI SANDBOX — WAJIB DITERUSKAN.
+
+                  Tanpa baris ini, pemeriksa `dom` menerima `html: undefined`
+                  dan SELALU menjawab "Halaman hasil belum bisa dibaca", bahkan
+                  ketika kode pemain sudah benar. Gejalanya menipu: panggung di
+                  layar berubah (karena memakai `tampilan`), tetapi asisten
+                  tetap bilang belum bisa dibaca.
+                */
+                html: hasil.html ?? undefined,
               })
 
       if (keluaran.lulus) {
@@ -634,7 +686,7 @@ export function HalamanLevel({ materi, nomor }: Props) {
           `minmax(0, …)` wajib: tanpa itu blok kode bisa memaksa kolomnya
           melebar melewati layar. */}
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-start">
-        {/* ===== KOLOM KIRI (2/3): PANGGUNG — ADEGAN MAKHLUK ===== */}
+        {/* ===== KOLOM KIRI (2/3): PANGGUNG — ADEGAN MAKHLUK ATAU HALAMAN DOM ===== */}
         <div className="min-w-0" ref={wadahAdegan}>
           {/* ADEGAN MAKHLUK HIDUP — objek yang dikendalikan kode pemain.
               `belumJalan` mematikan animasi sebelum pemain menekan JALANKAN:
@@ -642,7 +694,25 @@ export function HalamanLevel({ materi, nomor }: Props) {
               per satu. Tanpa ini, pohon di level 1 terbaca sebagai bayangan
               pucat karena animasinya belum selesai — sudah terukur lewat
               `getComputedStyle`. */}
-          {adeganTampil && <AdeganMakhluk adegan={adeganTampil} belumJalan={pesan === null} />}
+          {level.panggung ? (
+            /*
+              MATERI DOM (M3–M5): yang tampil adalah HALAMAN yang diubah kode
+              pemain, bukan adegan makhluk.
+
+              KENAPA MENGGANTIKAN, BUKAN MENAMBAH: materi DOM mengajarkan
+              `querySelector`/`textContent`/`createElement`. Adegan makhluk tidak
+              bisa menunjukkan satu pun dari itu, dan dua panggung sekaligus
+              membuat layar terbelah antara "yang lucu" dan "yang diperiksa".
+              Di sini halaman itu SENDIRI yang menjadi adegan — dan ia berubah
+              persis seperti yang kode pemain perintahkan.
+
+              Pemilik meminta pemain tahu elemen apa yang bisa dimanipulasi;
+              daftarnya ada di dalam komponen ini (`elemen`), di bawah layar.
+            */
+            <PanggungDom panggung={level.panggung} htmlHasil={htmlHasil} sudahJalan={pesan !== null} />
+          ) : (
+            adeganTampil && <AdeganMakhluk adegan={adeganTampil} belumJalan={pesan === null} />
+          )}
         </div>
 
         {/* ===== KOLOM KANAN (1/3): TEMPAT MENULIS ===== */}
@@ -711,6 +781,7 @@ export function HalamanLevel({ materi, nomor }: Props) {
             namaAmbil={namaAmbil}
             kondisi={kondisiJalan}
             kasusPanggil={kasusPanggil}
+            panggung={panggungSandbox}
             label="JALANKAN & PERIKSA"
             onHasil={(h) => {
               if (h.galat) {

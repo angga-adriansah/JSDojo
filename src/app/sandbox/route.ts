@@ -1,4 +1,5 @@
 import { buatDokumenSandbox } from '@/lib/sandbox/dokumen'
+import { SKRIP_SHIM_DOM } from '@/lib/sandbox/shim-dom'
 import { SKRIP_WORKER } from '@/lib/sandbox/skrip-worker'
 
 /*
@@ -53,7 +54,7 @@ import { SKRIP_WORKER } from '@/lib/sandbox/skrip-worker'
 export const dynamic = 'force-dynamic'
 
 export async function GET() {
-  const html = buatDokumenSandbox(SKRIP_WORKER)
+  const html = buatDokumenSandbox(SKRIP_WORKER, SKRIP_SHIM_DOM)
 
   return new Response(html, {
     status: 200,
