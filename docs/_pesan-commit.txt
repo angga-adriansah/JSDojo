@@ -1,0 +1,79 @@
+feat(MID): M1 Fungsi lanjutan & M2 Array/Object lanjutan + adegan yang benar-benar bergerak
+
+Menambah dua materi pertama tingkatan MID (50 level) DAN memperbaiki cacat
+adegan yang ditemukan saat membuktikannya di peramban.
+
+## Materi baru
+
+M1 `content/m1-fungsi-lanjutan.ts` - 25 level, 8 tahap:
+  T1 arrow ringkas (1-3), T2 default parameter (4-6), T3 rest parameter (7-9),
+  T4 scope blok (10-12), T5 fungsi <-> object (13-15), T6 arrow sebagai
+  argumen (16-18), T7 gabungan (19-21), T8 ujian (22-25).
+
+M2 `content/m2-array-lanjutan.ts` - 25 level, 9 tahap:
+  T1 map (1-3), T2 filter (4-6), T3 find (7-9), T4 reduce (10-12),
+  T5 sort (13-15), T6 Object.keys/values/entries (16-18),
+  T7 some/every/includes (19-21), T8 rantai olahan (22-24), T9 ujian (25).
+
+Keduanya didaftarkan di `content/index.ts` (semuaModul = P1..P8, M1, M2).
+Database: 10 materi, 250 level.
+
+## Cacat yang ditemukan dan diperbaiki
+
+### 1. `jumlah` menunjuk ke ARRAY tidak pernah terbaca (`src/lib/adegan.ts`)
+
+`hitungAdegan` mengubah isi variabel dengan `Number(mentah)`. Untuk array,
+hasilnya `NaN`, lalu jatuh ke `bawaan` - sehingga adegan menampilkan jumlah
+BAWAAN, bukan panjang hasil olahan. Pemain menulis kode BENAR dan layar tidak
+bergerak. Sekarang array memakai `.length`.
+
+### 2. 35 level punya adegan yang tidak bisa berubah sama sekali
+
+Ditemukan lewat uji peramban (8 GAGAL), BUKAN lewat tes Node - karena
+pemeriksanya memang benar; yang mati hanya adegannya. Ini justru permintaan
+inti pemilik ("setiap materi ada objectnya, lebih hidup").
+
+- M2: 15 level (1,2,3,4,6,7,13,14,15,18,19,20,21,22,24)
+- M1: 5 level (13,16,17,18,20)
+- P1: 3 level (7,8,20) + P2: 4 level (7,9,10,20)
+- lama: P6-22, P7-19, P7-20, P8-11
+
+Perbaikan mengikuti JENIS HASIL, bukan ditebak:
+  hasil ARRAY   -> `jumlah: '<namaArray>'` (banyaknya makhluk = panjang hasil)
+  hasil BOOLEAN -> lampu + `wujud` (pola yang sudah terbukti di 15 level lain)
+  hasil OBJECT  -> variabel teks pendamping + `tag`
+  hasil TEKS    -> `variabelTeks` + makhluk ber-`jumlah: '<nama>'`
+  hasil selalu `diam` -> `variabelAngka`
+
+`variabelUtama` SENDIRI tidak cukup: ia hanya menulis nilai sebagai teks kecil
+di kepala adegan (AdeganMakhluk.tsx ~443).
+
+Sebagian level P1 (`console`-only) tidak punya variabel apa pun untuk dibaca,
+jadi `kodeAwal`-nya menyiapkan penampung (`jenisnya`, `namaSiswa`) yang juga
+diperiksa lewat `banyak` - tantangannya tetap sama.
+
+### 3. Gerbang baru: `tests/adegan-semua-materi.test.ts`
+
+"variabel adegan HARUS mengubah yang TERLIHAT di layar" - menutup celah yang
+membiarkan cacat di atas lolos ke pemain. Jalur yang dihitung sah:
+`jumlah`/`tag`/`wujud`/`variabelAngka`/`variabelTeks`, dan `gerak` bukan
+`diam` (animasi memang baru aktif setelah JALANKAN, lihat
+`belumJalan={pesan === null}` di HalamanLevel.tsx).
+
+## Bukti
+
+- `npx vitest run` -> 29 berkas, 487 tes lulus (sebelumnya 477).
+- `npx tsc --noEmit` bersih.
+- Audit solusi/distraktor: M1 0/0, M2 0/0, P1 0/0 (skrip baru generik
+  `scripts/_audit-salah-materi.ts`).
+- Uji peramban `scripts/_uji-browser-m1m2.mjs` terhadap `next start` produksi
+  (CSP aktif): 44 LULUS, 0 GAGAL, termasuk kontrol negatif yang memastikan
+  jawaban salah TIDAK lolos.
+- `scripts/_uji-keamanan.mjs` 23/0, `scripts/_uji-csp-sandbox.mjs` 19/0
+  (keduanya di build produksi, bukan dev).
+- Skrip uji peramban juga diperbaiki: prasyaratnya salah menghitung level uji
+  (12 diharapkan, 20 ditemukan) sehingga melaporkan GAGAL palsu.
+
+## Catatan
+
+`.env.local` tidak di-commit. Kata sandi Neon masih perlu dirotasi.

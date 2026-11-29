@@ -18,7 +18,7 @@
 import { describe, expect, it } from 'vitest'
 import { DAFTAR_MATERI } from '@konten/daftar-materi'
 import { semuaModul } from '@konten/index'
-import { totalSkor } from '@/lib/tipe'
+import { totalSkor, type LevelKonten } from '@/lib/tipe'
 import { jalankanPemeriksa } from '@/lib/periksa'
 
 describe('pagar kualitas §8', () => {
@@ -95,13 +95,40 @@ describe('pagar kualitas §8', () => {
   const BATAS_LEVEL_MS = 1500
   const LEVEL_LAMBAT: string[] = []
 
+  /**
+   * PANGGUNG HARUS IKUT DIKIRIM — kalau tidak, SEMUA level DOM gagal.
+   *
+   * ==================================================================
+   * CACAT YANG DICEGAH (ditemukan sebelum M3 ditulis)
+   * ==================================================================
+   *
+   * Versi sebelumnya memanggil hanya
+   *
+   *     jalankanPemeriksa(level.pemeriksa, level.solusiAcuan)
+   *
+   * Tanpa argumen keempat, `jalankanKodeUntukUji` menerima `panggung` kosong,
+   * dan pemeriksa `dom` menolak dengan
+   *
+   *     "Soal ini memeriksa DOM tetapi tidak punya halaman latihan (panggung)."
+   *
+   * Akibatnya 35 level M3 akan dinyatakan "solusi acuan GAGAL" padahal
+   * soalnya benar — dan godaan berikutnya adalah melonggarkan pemeriksanya,
+   * bukan mengirim halaman yang memang sudah ditulis di konten.
+   *
+   * `panggung` adalah DATA level (html + elemen + picu), bukan kode, jadi
+   * meneruskannya ke penjalan tidak melanggar janji keamanan mana pun.
+   */
+  function jalankanLevel(level: LevelKonten, kode: string) {
+    return jalankanPemeriksa(level.pemeriksa, kode, undefined, level.panggung ?? null)
+  }
+
   it(
     '§8-1: solusi acuan LULUS pemeriksanya sendiri',
     async () => {
       for (const modul of semuaModul) {
         for (const level of modul.level) {
           const mulai = performance.now()
-          const hasil = await jalankanPemeriksa(level.pemeriksa, level.solusiAcuan)
+          const hasil = await jalankanLevel(level, level.solusiAcuan)
           const lama = performance.now() - mulai
           /*
             UKUR ULANG bila melewati ambang.
@@ -117,7 +144,7 @@ describe('pagar kualitas §8', () => {
           */
           if (lama > BATAS_LEVEL_MS) {
             const ulangMulai = performance.now()
-            await jalankanPemeriksa(level.pemeriksa, level.solusiAcuan)
+            await jalankanLevel(level, level.solusiAcuan)
             const ulang = performance.now() - ulangMulai
             if (ulang > BATAS_LEVEL_MS) {
               LEVEL_LAMBAT.push(
@@ -148,7 +175,7 @@ describe('pagar kualitas §8', () => {
           ).toBeGreaterThanOrEqual(3)
 
           for (const salah of level.salahUmum) {
-            const hasil = await jalankanPemeriksa(level.pemeriksa, salah)
+            const hasil = await jalankanLevel(level, salah)
             expect(
               hasil.lulus,
               `${modul.kode} level ${level.nomor}: jawaban keliru DITERIMA sebagai benar:\n${salah}`,
