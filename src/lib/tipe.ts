@@ -216,6 +216,31 @@ export type PanggungDom = {
    * kalau tidak, itu kesalahan soal, bukan kesalahan pemain.
    */
   tunggu?: number
+  /**
+   * Daftar alamat yang bisa dihubungi `fetch` di soal ini (materi M7).
+   *
+   * ==================================================================
+   * KENAPA ALAMATNYA DITULIS DI SOAL, BUKAN DIKIRIM KE INTERNET
+   * ==================================================================
+   *
+   * Keputusan lengkap: `docs/_keputusan-m7-fetch.md`.
+   *
+   * Sandbox tidak memberi akses jaringan — dan itu harus dipertahankan: PERIKSA
+   * wajib di bawah 50 ms dengan hasil yang sama setiap kali, dan kode pemain
+   * datang dari kolom editor. `fetch` sungguhan sudah terukur sebagai cacat
+   * keamanan (`docs/_temuan-sandbox-global.md`).
+   *
+   * Mengisi kunci ini memasang `fetch` TIRUAN (`src/lib/fetch-tiruan.ts`) yang
+   * bentuknya sama dengan aslinya, termasuk dua perilaku yang paling sering
+   * disalahpahami:
+   *
+   *   1. status >= 400 TIDAK menolak (hanya `ok` menjadi false);
+   *   2. `.json()` MELEMPAR bila badannya bukan JSON.
+   *
+   * Alamat yang TIDAK ada di sini akan MENOLAK, dan itu memang dipakai soal
+   * untuk mengajarkan penanganan kegagalan jaringan.
+   */
+  server?: Record<string, { status: number; isi: unknown; bukanJson?: string }>
 }
 
 /** Satu elemen yang ditampilkan di panel "Elemen di halaman". */

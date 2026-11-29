@@ -1,0 +1,108 @@
+M7 Async-2: fetch, JSON, error (25 level, 8 tahap)
+
+Materi MID ketujuh, dan yang terakhir dari rangkaian MID. 25 level, 8 tahap:
+  1. Mengambil dan mengurai      (1-4)
+  2. Status dan kegagalan        (5-7)
+  3. JSON diurai dan disusun     (8-9)
+  4. Objek bersarang dan daftar  (10-13)
+  5. Jaringan gagal              (14-16)
+  6. Badan yang rusak dan harga  (17-19)
+  7. Fetch bertemu DOM dan event (20-22)
+  8. Ujian                       (23-25)
+
+## Bagaimana `fetch` diajarkan tanpa internet
+
+Keputusan lengkap: docs/_keputusan-m7-fetch.md.
+
+Sandbox ini TIDAK memberi akses jaringan, dan itu harus dipertahankan: PERIKSA
+wajib di bawah 50 ms dengan hasil yang sama setiap kali, dan `fetch` sungguhan
+sudah TERUKUR sebagai cacat keamanan (SSRF, process.exit, process.env — lihat
+docs/_temuan-sandbox-global.md).
+
+Tetapi seluruh isi materi ini tidak butuh internet: `respons.ok`, `await
+respons.json()`, `JSON.parse`, objek bersarang, `try/catch`, dan menampilkan
+hasil ke DOM. Yang butuh internet hanyalah PENGIRIMAN paketnya, dan itu bukan
+yang diuji soal mana pun.
+
+Jadi `fetch` di sini TIRUAN (src/lib/fetch-tiruan.ts) yang bentuknya sama
+dengan aslinya, termasuk dua perilaku yang paling sering disalahpahami:
+
+  1. `fetch` HANYA menolak bila gagal MENGHUBUNGI. Jawaban 404/500 tetap berupa
+     respons dengan `ok === false`, bukan penolakan.
+  2. `response.json()` MELEMPAR bila badannya bukan JSON.
+
+Keduanya diuji di tests/fetch-tiruan.test.ts, karena kalau tiruannya salah di
+titik itu, pemain belajar perilaku yang tidak ada di peramban.
+
+Alamat yang tidak ada di daftar soal MENOLAK — dan itu memang dipakai tahap 5
+untuk mengajarkan penanganan kegagalan jaringan.
+
+## Adegan
+
+Tema diambil dari MATERINYA, bukan dari kebiasaan: M6 tentang MENUNGGU, M7
+tentang DATA YANG DIAMBIL DARI LUAR. Jadi adegannya petugas yang mencatat apa
+yang dilaporkan tempat lain:
+
+  tahap 1-2  Pos Burung      laporan dari penjuru hutan
+  tahap 3-4  Perpustakaan    katalog dari pusat
+  tahap 5-6  Pasar Ikan      harga pedagang, dan gagal menghubungi
+  tahap 7-8  Stasiun Cuaca   laporan berkala dan ujian
+
+Setiap adegan punya makhluk yang BERUBAH karena kodenya benar, bukan hiasan:
+burung hinggap saat laporannya terbaca, rak terisi saat katalognya diurai, ikan
+muncul saat harganya datang.
+
+## Cacat mesin yang ditemukan dan diperbaiki saat menulis materi ini
+
+### 1. `fetch is not defined` di jalur `vm` (memblokir seluruh M7)
+
+`jalankanKodeUntukUji` menjalankan kode pemain di jalur `vm` LEBIH DULU untuk
+semua pemeriksa, bahkan yang akhirnya diperiksa lewat jsdom. Jalur `vm` tidak
+punya `fetch`, jadi kode M7 berhenti sebelum sempat ke jalur jsdom. Terukur
+(scripts/_uji-fetch-pisah.ts): pemeriksa `dom` gagal, pemeriksa `jalan` lulus —
+karena `jalan` tidak melewati titik itu.
+
+Perbaikan: parameter `suntikan` diteruskan sampai ke `jalankan()`, dipasang
+sebagai properti konteks `vm`. `dengan` TIDAK bisa dipakai karena ia diubah
+menjadi `let nama = <JSON>`, dan `JSON.stringify(fungsi)` menghasilkan
+`undefined` — suntikan berupa fungsi hilang tanpa galat.
+
+### 2. `panggung.server` dipasang otomatis
+
+Menulis `fetch` sendiri di setiap kondisi `jalan` membuat nama itu bisa bentrok
+dengan variabel pemain, mudah lupa di satu level, dan harus diulang. Karena itu
+`PanggungDom.server` ditambahkan: mengisinya memasang `fetch` tiruan di semua
+jalur pemeriksa. Suntikan eksplisit tetap MENANG.
+
+### 3. "Tulis mati" lolos di 5 level
+
+Sama seperti M6: pemeriksa `dom` hanya melihat hasil akhir, jadi
+`textContent = "3"` lulus tanpa pernah memanggil `fetch`. Terukur di
+scripts/_cek-modul.ts M7 sebelum diperbaiki.
+
+Perbaikan: kelima level memakai `jalan` DUA kondisi yang memberi `alamat`
+berbeda dan menuntut hasil berbeda. Kode pemain harus memakai `alamat`, sehingga
+jawaban yang menulis hasilnya mati gagal pada kondisi kedua.
+
+### 4. `tag` adegan berisi id elemen, bukan nama variabel
+
+18 level memakai `tag: 'pesan'`/`'kota'`/`'harga'`, padahal `tag` dibaca mesin
+sebagai NAMA VARIABEL. Adegan akan membawa `undefined` tanpa satu pun galat.
+Tertangkap tests/adegan-semua-materi.test.ts (21 pelanggaran). Perbaikan: `tag`
+diganti variabel NYATA dari `solusiAcuan`, atau dihapus bila tidak ada yang
+cocok.
+
+## Hasil gate
+
+  _cek-modul.ts M7            MODUL_LULUS, TOTAL_GAGAL 0 (25/25)
+  _uji-jalan-panggung-level   total_gagal 0 (suntikan menggigit per level)
+  skor                        naik monoton 23 -> 42, L25 tertinggi, petunjuk []
+  npx tsc --noEmit            bersih
+  npx vitest run              36 file, 589 tes, semua lulus
+
+Skrip bantu yang ikut di-commit (memuat angka yang disebut di atas):
+  scripts/_uji-fetch-pisah.ts     memisahkan `suntikan` vs `panggung.server`
+  scripts/_lacak-suntikan.ts      membuktikan jalankanDomDiNode sendiri benar
+  scripts/_uji-fetch-panggung.ts  6 perilaku fetch tiruan lewat panggung
+  scripts/_data-adegan-m7.ts      menyebut variabel adegan yang tidak ada
+  scripts/_data-skor-m7.ts        mencetak tangga skor

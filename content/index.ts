@@ -28,6 +28,7 @@ import { M3 } from './m3-dom'
 import { M4 } from './m4-dom-buat-hapus'
 import { M5 } from './m5-event'
 import { M6 } from './m6-async'
+import { M7 } from './m7-fetch'
 import { M8 } from './m8-ujian-mid'
 
 export const semuaModul: MateriKonten[] = [
@@ -45,6 +46,7 @@ export const semuaModul: MateriKonten[] = [
   M4,
   M5,
   M6,
+  M7,
   M8,
 ]
 

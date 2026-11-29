@@ -23,9 +23,23 @@
  *   memeriksanya.
  */
 import vm from 'node:vm'
-
 import type { Pemeriksa } from './periksa'
 import { namaVariabelDiperiksa } from './periksa'
+
+/**
+ * Halaman latihan seperti yang diterima jalur pemeriksaan.
+ *
+ * `server` DISERTAKAN karena materi M7 memasang `fetch` tiruan dari daftar
+ * alamat soal — lihat `docs/_keputusan-m7-fetch.md`. Tanpa kunci ini, soal M7
+ * harus menulis `fetch` sendiri di setiap kondisi `jalan`, dan mudah lupa di
+ * satu level sehingga level itu mustahil lulus.
+ */
+export type PanggungUji = {
+  html: string
+  picu?: { selektor: string; jenis: string }[]
+  tunggu?: number
+  server?: Record<string, { status: number; isi: unknown; bukanJson?: string }>
+}
 
 /** Batas waktu satu kali menjalankan kode, dalam milidetik. */
 const BATAS_MS = 2000
@@ -309,6 +323,33 @@ async function jalankan(
    * tidak bisa memakai `document` di materi yang tidak mengajarkannya.
    */
   pakaiDokumenTiruan = false,
+  /**
+   * ==================================================================
+   * NILAI SUNTIKAN BERUPA FUNGSI — dipasang sebagai PROPERTI KONTEKS `vm`
+   * ==================================================================
+   *
+   * KENAPA ADA (cacat terukur saat menulis M7)
+   *
+   * `jalankanKodeUntukUji` menjalankan kode pemain di jalur `vm` LEBIH DULU
+   * untuk semua pemeriksa, bahkan yang akhirnya diperiksa lewat jsdom. Jalur
+   * `vm` tidak punya `fetch`, jadi kode M7 berhenti dengan
+   *
+   *     Kode berhenti karena galat: fetch is not defined
+   *
+   * SEBELUM sempat sampai ke jalur jsdom yang punya `fetch` tiruan. Terukur
+   * (scripts/_uji-fetch-pisah.ts): pemeriksa `dom` gagal, pemeriksa `jalan`
+   * lulus — karena `jalan` tidak melewati titik ini.
+   *
+   * KENAPA BUKAN `dengan`: `dengan` diubah menjadi `let nama = <JSON>`, dan
+   * `JSON.stringify` mengubah fungsi menjadi `undefined`. Terukur: nilai
+   * suntikan berupa fungsi hilang tanpa galat. `dengan` juga sengaja menolak
+   * deklarasi pemain untuk nama yang sama, aturan yang tidak berlaku di sini.
+   *
+   * KENAPA PROPERTI KONTEKS CUKUP: yang disuntikkan adalah fungsi `fetch`
+   * tiruan yang sudah jadi — tidak ada pemeriksaan yang membaca "apakah ini
+   * `let` atau `var`", jadi perbedaan `let`/properti konteks tidak berarti.
+   */
+  suntikan?: Record<string, unknown>,
 ): Promise<HasilJalan> {
   const log: string[] = []
   const nilai: Record<string, unknown> = {}
@@ -367,6 +408,19 @@ async function jalankan(
   }
 
   const namaDengan = Object.keys(dengan)
+
+  /*
+    SUNTIKAN FUNGSI DIPASANG SEBAGAI PROPERTI KONTEKS.
+
+    Lihat catatan pada parameter `suntikan` di tanda tangan fungsi ini:
+    `dengan` tidak bisa dipakai karena `JSON.stringify(fungsi)` menghasilkan
+    `undefined`, dan `fetch` tiruan M7 memang sebuah fungsi.
+  */
+  if (suntikan) {
+    for (const [nama, nilaiSuntikan] of Object.entries(suntikan)) {
+      kotak[nama] = nilaiSuntikan
+    }
+  }
 
   /*
     NILAI SUNTIKAN untuk pemeriksa `jalan`.
@@ -662,7 +716,7 @@ export async function jalankanKodeUntukUji(
    * tidak ada DOM yang bisa dijalankan dan pemeriksaan ditolak dengan pesan
    * yang menyebut soal, bukan diluluskan diam-diam.
    */
-  panggung?: { html: string; picu?: { selektor: string; jenis: string }[] } | null,
+  panggung?: PanggungUji | null,
   /**
    * Nilai yang disuntikkan ke kode pemain (parameter `new Function`).
    *
@@ -673,7 +727,22 @@ export async function jalankanKodeUntukUji(
   suntikan?: Record<string, unknown>,
 ): Promise<{ lulus: boolean; pesan?: string }> {
   /*
-    PEMERIKSA `jalan` � kode dijalankan SEKALI PER KONDISI.
+    `fetch` TIRUAN DIPASANG OTOMATIS BILA SOAL MENYEDIAKAN DAFTAR ALAMAT.
+
+    KENAPA OTOMATIS, BUKAN DISEBUT PER LEVEL: kalau soal harus menulis `fetch`
+    sendiri di dalam `dengan`, nama itu bisa bentrok dengan variabel pemain dan
+    membuat soal gagal pada kondisi kedua dengan pesan membingungkan; mudah lupa
+    di satu level sehingga level itu mustahil lulus; dan harus diulang di SETIAP
+    kondisi `jalan`.
+
+    Dengan dipasang di sini, seluruh level M7 cukup mengisi `panggung.server`.
+    Suntikan eksplisit MENANG, supaya tes masih bisa memasang tiruannya sendiri.
+  */
+  const suntikanEfektif = panggung?.server
+    ? { fetch: (await import('./fetch-tiruan')).buatFetchTiruan(panggung.server), ...suntikan }
+    : suntikan
+  /*
+    PEMERIKSA `jalan` — kode dijalankan SEKALI PER KONDISI.
 
     Inilah yang membuat materi percabangan bisa diuji jujur: pemain yang
     menulis `if (true) console.log("dewasa")` akan gagal pada kondisi kedua,
@@ -727,7 +796,7 @@ export async function jalankanKodeUntukUji(
           /* Suntikan dari soal DITAMBAH nilai `dengan`, supaya `fetch` tiruan
              (M7) tetap tersedia di dalam kondisi mana pun. `dengan` menang bila
              namanya bentrok, karena itu yang menentukan kondisi. */
-          { ...suntikan, ...satu.dengan },
+          { ...suntikanEfektif, ...satu.dengan },
         )
         if (!dalam.lulus) {
           return {
@@ -935,7 +1004,7 @@ globalThis.__hasil = (function () {
     membuka DOM di materi variabel/array � materi yang justru tidak
     mengajarkannya, dan pemain bisa mengakalinya dengan `document`.
   */
-  const hasil = await jalankan(kode, namaDiambil, {}, undefined, Boolean(panggung))
+  const hasil = await jalankan(kode, namaDiambil, {}, undefined, Boolean(panggung), suntikanEfektif)
 
   if (hasil.galat) {
     return { lulus: false, pesan: `Kode berhenti karena galat: ${hasil.galat}` }
@@ -950,7 +1019,7 @@ globalThis.__hasil = (function () {
     `document` shim lalu mengirim `html` balik.
   */
   if (pemeriksa.tipe === 'dom') {
-    return periksaDomDiNode(pemeriksa, kode, panggung, suntikan)
+    return periksaDomDiNode(pemeriksa, kode, panggung, suntikanEfektif)
   }
 
   /*
@@ -980,7 +1049,7 @@ globalThis.__hasil = (function () {
       const hasilDalam = periksaLangsung(satu, hasil)
       if (!hasilDalam.lulus) return hasilDalam
     }
-    return periksaDomDiNode(pemeriksa, kode, panggung, suntikan)
+    return periksaDomDiNode(pemeriksa, kode, panggung, suntikanEfektif)
   }
 
   /*
@@ -1001,7 +1070,7 @@ globalThis.__hasil = (function () {
 async function periksaDomDiNode(
   pemeriksa: Extract<Pemeriksa, { tipe: 'dom' }> | Extract<Pemeriksa, { tipe: 'banyak' }>,
   kode: string,
-  panggung?: { html: string; picu?: { selektor: string; jenis: string }[] } | null,
+  panggung?: PanggungUji | null,
   /**
    * Nilai yang disuntikkan sebagai parameter `new Function` � dipakai oleh
    * `jalan` yang memeriksa DOM. Lihat catatan di `jalankanDomDiNode`.
