@@ -1,9 +1,11 @@
 import type { Metadata } from 'next'
 import Script from 'next/script'
 import { Pixelify_Sans, Plus_Jakarta_Sans, Silkscreen } from 'next/font/google'
+import { SkripDataTerstruktur, orgPendidikan } from '@/components/DataTerstruktur'
 import { PemandanganPixel } from '@/components/PemandanganPixel'
 import { PenyediaSesi } from '@/components/PenyediaSesi'
 import { TombolTema } from '@/components/TombolTema'
+import { ALAMAT_DASAR, NAMA_SITUS, RINGKASAN_SITUS } from '@/lib/situs'
 import './globals.css'
 
 /**
@@ -34,9 +36,71 @@ const jakarta = Plus_Jakarta_Sans({
 })
 
 export const metadata: Metadata = {
-  title: 'JSDojo — belajar JavaScript sambil bermain',
-  description:
-    'Belajar JavaScript dengan mengerjakan tantangan kode. Dari variabel sampai membuat halaman web yang berinteraksi.',
+  /*
+    `metadataBase` WAJIB untuk URL absolut.
+
+    Tanpa ini, Next menghasilkan `canonical`, `og:url`, dan `og:image` dalam
+    bentuk RELATIF (`/level/P1-1`). Google mengabaikan canonical relatif,
+    sehingga 425 halaman level berisiko dianggap duplikat; dan WhatsApp,
+    Discord, serta X tidak bisa menampilkan kartu tautan karena tidak dapat
+    mengetahui alamat lengkapnya.
+
+    Nilainya dari `NEXT_PUBLIC_SITE_URL` (lihat `src/lib/situs.ts`), bukan
+    ditulis mati — supaya deployment ke domain lain tidak menunjuk ke situs
+    orang lain.
+  */
+  metadataBase: new URL(ALAMAT_DASAR),
+  title: {
+    default: 'JSDojo — belajar JavaScript sambil bermain',
+    /*
+      `template` membuat setiap halaman cukup menulis judulnya sendiri, lalu
+      akhiran " — JSDojo" ditambahkan otomatis. Tanpa ini, 425 halaman level
+      akan mengulang nama situs secara manual dan mudah lupa di satu-dua tempat.
+    */
+    template: '%s — JSDojo',
+  },
+  description: RINGKASAN_SITUS,
+  applicationName: NAMA_SITUS,
+  /*
+    `alternates.canonical: '/'` di root hanya berlaku untuk beranda; halaman
+    lain menimpanya dengan canonical masing-masing. Ia penting karena beranda
+    bisa diakses sebagai `/` maupun `/index`, dan tanpa canonical keduanya
+    dihitung sebagai dua halaman berbeda.
+  */
+  alternates: { canonical: '/' },
+  openGraph: {
+    type: 'website',
+    locale: 'id_ID',
+    siteName: NAMA_SITUS,
+    title: 'JSDojo — belajar JavaScript sambil bermain',
+    description: RINGKASAN_SITUS,
+    url: '/',
+    /* `images` eksplisit: berkas `opengraph-image.tsx` menghasilkan gambar
+       1200x630. Tanpa baris ini, alamatnya masih benar tetapi ditambahkan
+       hash build, sedangkan halaman lain memakai `/opengraph-image` polos —
+       dua bentuk URL untuk gambar yang sama. */
+    images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: NAMA_SITUS }],
+  },
+  /*
+    `summary_large_image` meminta kartu BESAR. Gambarnya disediakan
+    `src/app/opengraph-image.tsx` (1200x630) — terukur lewat HTTP: menjawab
+    200 dengan `content-type: image/png`, 60.693 bytes.
+
+    `summary` (kartu kecil) akan memotong gambar itu jadi thumbnail persegi,
+    sehingga judul besar di dalam kartu tidak terbaca. Untuk kartu tautan yang
+    memang dibuat selebar 1200x630, `summary_large_image` adalah pilihan yang
+    benar.
+  */
+  twitter: {
+    card: 'summary_large_image',
+    title: 'JSDojo — belajar JavaScript sambil bermain',
+    description: RINGKASAN_SITUS,
+    images: ['/opengraph-image'],
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
 }
 
 /**
@@ -114,6 +178,19 @@ export default function RootLayout({
         </Script>
       </head>
       <body className="font-sans text-ink-primary antialiased">
+        {/*
+          DATA TERSTRUKTUR PENERBIT — satu kali untuk SELURUH situs.
+
+          Sebelum perbaikan ini, pemindaian `src/` menemukan NOL kemunculan
+          `application/ld+json` dan `schema.org`. Google hanya melihat halaman
+          berisi teks, tanpa tahu bahwa ini platform belajar dan tanpa tahu
+          siapa penerbitnya.
+
+          Diletakkan di `layout.tsx` karena `EducationalOrganization` menerangkan
+          SITUS, bukan satu halaman. Halaman materi dan level merujuknya lewat
+          `@id` `.../#organisasi`, jadi cukup satu definisi.
+        */}
+        <SkripDataTerstruktur data={orgPendidikan()} />
         {/*
           ================================================================
           PEMANDANGAN SEBAGAI LATAR SEMUA HALAMAN

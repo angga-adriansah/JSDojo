@@ -32,8 +32,31 @@ import { gelarLevel, hitungLevel } from '@/lib/level'
 import { prisma, isDatabaseConfigured } from '@/lib/prisma'
 
 export const metadata = {
-  title: 'Profil — JSDojo',
+  title: 'Profil',
   description: 'Progres, level, dan statistik belajarmu.',
+  /*
+    `noindex` — PENGAMAN BERLAPIS, BUKAN PENGGANTI `robots.txt`.
+
+    `/profil` berisi nama, email, dan progres pribadi pemain. Alamatnya sama
+    untuk semua orang tetapi isinya berbeda per pemain, sehingga tidak ada
+    gunanya di indeks pencarian — dan berisiko: cuplikan hasil pencarian bisa
+    memuat nama atau statistik seseorang.
+
+    `robots.txt` hanya mencegah CRAWL, bukan mencegah INDEKS: halaman yang
+    dilarang tetapi masih tertaut dari halaman lain bisa tetap masuk indeks
+    tanpa cuplikan. Karena itu `noindex` di sini wajib, dan keduanya dipakai
+    bersama.
+  */
+  robots: { index: false, follow: false },
+  /*
+    CANONICAL untuk halaman `noindex`.
+
+    Tanpa ini, `/profil` mewarisi `canonical: '/'` dari root layout — menunjuk
+    ke BERANDA. Itu keliru dua kali: alamatnya bukan beranda, dan bila suatu
+    saat `noindex` dilepas, Google akan menganggap seluruh isi profil sebagai
+    salinan beranda. Canonical harus selalu menunjuk DIRINYA SENDIRI.
+  */
+  alternates: { canonical: '/profil' },
 }
 
 /** Harus selalu segar: XP berubah setiap level selesai. */

@@ -26,8 +26,35 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: Props) {
   const { n } = await params
   const t = TINGKATAN.find((x) => String(x.nomor) === n)
-  if (!t) return { title: 'Tingkatan tidak ditemukan — JSDojo' }
-  return { title: `${t.nama} — JSDojo`, description: t.ringkas }
+  if (!t) return { title: 'Tingkatan tidak ditemukan' }
+  const alamat = `/tingkat/${t.nomor}`
+  return {
+    title: t.nama,
+    description: t.ringkas,
+    alternates: { canonical: alamat },
+    openGraph: {
+      type: 'article',
+      locale: 'id_ID',
+      siteName: 'JSDojo',
+      title: t.nama,
+      description: t.ringkas,
+      url: alamat,
+      /* `images` eksplisit: `opengraph-image.tsx` tidak diwarisi begini halaman
+         mendefinisikan `openGraph` sendiri. Lihat catatan di level/[id]. */
+      images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: t.nama }],
+    },
+    /*
+      TWITTER CARD eksplisit — sama alasannya dengan halaman materi: Next tidak
+      menurunkan `twitter:*` dari `og:*`, jadi tanpa ini kartu tautan memakai
+      judul situs generik.
+    */
+    twitter: {
+      card: 'summary_large_image',
+      title: t.nama,
+      description: t.ringkas,
+      images: ['/opengraph-image'],
+    },
+  }
 }
 
 export default async function Halaman({ params }: Props) {

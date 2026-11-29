@@ -23,7 +23,7 @@ import Link from 'next/link'
 import { Tombol } from '@/components/Tombol'
 
 export const metadata = {
-  title: 'Halaman tidak ditemukan — JSDojo',
+  title: 'Halaman tidak ditemukan',
 }
 
 export default function TidakDitemukan() {

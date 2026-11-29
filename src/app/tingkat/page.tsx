@@ -16,8 +16,17 @@ import { cariModul } from '@konten/index'
 export const revalidate = 3600
 
 export const metadata = {
-  title: 'Pilih tingkatan — JSDojo',
+  title: 'Pilih tingkatan',
   description: 'Dua tingkatan: PEMULA dan MID. Pilih sesuai pengalamanmu.',
+  alternates: { canonical: '/tingkat' },
+  openGraph: {
+    type: 'article',
+    locale: 'id_ID',
+    siteName: 'JSDojo',
+    title: 'Pilih tingkatan',
+    description: 'Dua tingkatan: PEMULA dan MID. Pilih sesuai pengalamanmu.',
+    url: '/tingkat',
+  },
 }
 
 export default function Halaman() {

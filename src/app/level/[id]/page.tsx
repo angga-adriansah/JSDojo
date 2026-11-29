@@ -9,6 +9,11 @@
  */
 import { notFound } from 'next/navigation'
 
+import {
+  SkripDataTerstruktur,
+  latihanLevel,
+  remahRoti,
+} from '@/components/DataTerstruktur'
 import { HalamanLevel } from '@/components/HalamanLevel'
 import { cariModul, semuaModul } from '@konten/index'
 
@@ -40,10 +45,62 @@ export async function generateMetadata({ params }: Props) {
   const pecahan = pecahIdLevel(id)
   const materi = pecahan ? cariModul(pecahan.kode) : undefined
   const level = materi?.level.find((l) => l.nomor === pecahan?.nomor)
-  if (!level) return { title: 'Level tidak ditemukan — JSDojo' }
+  if (!level) return { title: 'Level tidak ditemukan' }
+  const alamat = `/level/${materi!.kode}-${level.nomor}`
+  const judulOg = `${level.judul} — ${materi!.kode}`
   return {
-    title: `${level.judul} — ${materi!.kode} — JSDojo`,
+    title: `${level.judul} — ${materi!.kode}`,
     description: level.instruksi.slice(0, 150),
+    /*
+      CANONICAL: alamat resmi halaman ini.
+
+      Tanpa ini, `/level/P1-1` dan `/level/P1-1/` (dengan garis miring di ujung)
+      bisa dihitung Google sebagai dua halaman berbeda dengan isi sama — lalu
+      keduanya bersaing di hasil pencarian dan saling menurunkan peringkat.
+      Diverifikasi lewat HTTP: versi bertrailing-slash menjawab 308, jadi
+      halaman aslinya memang satu.
+    */
+    alternates: { canonical: alamat },
+    /*
+      `images` WAJIB ditulis eksplisit di sini.
+
+      `opengraph-image.tsx` memasang gambar otomatis — TAPI hanya untuk halaman
+      yang tidak mendefinisikan `openGraph` sendiri. Begitu `generateMetadata`
+      mengembalikan `openGraph`, Next MENGGANTI seluruh blok induk, termasuk
+      gambarnya. Terukur lewat `parse_html.py` sebelum perbaikan ini:
+
+          beranda     -> 8 tag gambar
+          /profil     -> 8 tag gambar
+          /level/P1-1 -> 0 tag gambar   <-- 425 halaman tanpa kartu
+
+      Jadi tanpa baris di bawah, justru halaman level — yang paling layak
+      dibagikan — yang kartunya kosong.
+    */
+    openGraph: {
+      type: 'article',
+      locale: 'id_ID',
+      siteName: 'JSDojo',
+      title: judulOg,
+      description: level.instruksi.slice(0, 150),
+      url: alamat,
+      images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: judulOg }],
+    },
+    /*
+      TWITTER CARD — diisi EKSPLISIT, bukan diwarisi.
+
+      Terukur lewat `parse_html.py`: sebelum perbaikan ini, `twitter:title` di
+      halaman level masih "JSDojo — belajar JavaScript sambil bermain" (judul
+      SITUS), sementara `og:title` sudah benar "Menyapa dunia — P1". Next TIDAK
+      menurunkan `twitter:*` dari `og:*` — ia hanya mewarisi dari metadata
+      induk. Akibatnya kartu tautan di X menampilkan judul generik untuk 425
+      halaman berbeda, dan tidak ada satu pun yang menyebut levelnya.
+    */
+    twitter: {
+      card: 'summary_large_image',
+      title: judulOg,
+      description: level.instruksi.slice(0, 150),
+      images: ['/opengraph-image'],
+    },
   }
 }
 
@@ -56,5 +113,38 @@ export default async function Halaman({ params }: Props) {
   if (!materi) notFound()
   if (pecahan.nomor > materi.level.length) notFound()
 
-  return <HalamanLevel materi={materi} nomor={pecahan.nomor} />
+  const level = materi.level[pecahan.nomor - 1]
+
+  /*
+    DATA TERSTRUKTUR LATIHAN.
+
+    `LearningResource` menerangkan satu latihan, dan `isPartOf` merangkainya ke
+    `Course` materi induknya. Inilah yang membuat 425 halaman level terbaca
+    sebagai SATU program belajar, bukan ratusan halaman lepas tanpa hubungan.
+
+    Diletakkan di sini, bukan di `generateMetadata`: metadata hanya menerima
+    objek terbatas, sedangkan JSON-LD perlu elemen `<script>` sungguhan di
+    dalam dokumen.
+  */
+  return (
+    <>
+      <SkripDataTerstruktur
+        data={latihanLevel({
+          kode: materi.kode,
+          nomor: level.nomor,
+          judul: level.judul,
+          instruksi: level.instruksi,
+        })}
+      />
+      <SkripDataTerstruktur
+        data={remahRoti([
+          { nama: 'Beranda', path: '/' },
+          { nama: `Tingkatan ${materi.tingkatan === 1 ? 'Pemula' : 'Menengah'}`, path: `/tingkat/${materi.tingkatan}` },
+          { nama: materi.nama, path: `/materi/${materi.kode}` },
+          { nama: level.judul, path: `/level/${materi.kode}-${level.nomor}` },
+        ])}
+      />
+      <HalamanLevel materi={materi} nomor={pecahan.nomor} />
+    </>
+  )
 }

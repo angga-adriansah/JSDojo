@@ -11,6 +11,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
 import { Badge } from '@/components/Badge'
+import { SkripDataTerstruktur, kursusMateri, remahRoti } from '@/components/DataTerstruktur'
 import { PetaLevel } from '@/components/PetaLevel'
 import { TautanTombol } from '@/components/TautanTombol'
 import { cariMateri } from '@konten/daftar-materi'
@@ -29,8 +30,44 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: Props) {
   const { kode } = await params
   const daftar = cariMateri(kode)
-  if (!daftar) return { title: 'Materi tidak ditemukan — JSDojo' }
-  return { title: `${daftar.kode} ${daftar.nama} — JSDojo`, description: daftar.tujuan }
+  if (!daftar) return { title: 'Materi tidak ditemukan' }
+  const alamat = `/materi/${daftar.kode}`
+  const judul = `${daftar.kode} ${daftar.nama}`
+  return {
+    title: judul,
+    description: daftar.tujuan,
+    /*
+      CANONICAL: alamat resmi materi ini. Tiga belas materi lain punya pola URL
+      yang sama, jadi tanpa canonical masing-masing, Google harus menebak mana
+      alamat yang benar bila materi tertaut dari beberapa tempat.
+    */
+    alternates: { canonical: alamat },
+    openGraph: {
+      type: 'article',
+      locale: 'id_ID',
+      siteName: 'JSDojo',
+      title: judul,
+      description: daftar.tujuan,
+      url: alamat,
+      /*
+        `images` eksplisit — `opengraph-image.tsx` TIDAK diwarisi begitu halaman
+        mendefinisikan `openGraph` sendiri. Terukur: tanpa baris ini,
+        `/materi/P1` mengirim 0 tag gambar sementara beranda mengirim 8.
+      */
+      images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: judul }],
+    },
+    /*
+      TWITTER CARD eksplisit — terukur lewat `parse_html.py`: sebelum perbaikan
+      ini `twitter:title` masih judul situs, bukan judul materi. Next tidak
+      menurunkan `twitter:*` dari `og:*`.
+    */
+    twitter: {
+      card: 'summary_large_image',
+      title: judul,
+      description: daftar.tujuan,
+      images: ['/opengraph-image'],
+    },
+  }
 }
 
 export default async function Halaman({ params }: Props) {
@@ -95,6 +132,35 @@ export default async function Halaman({ params }: Props) {
         perlu dibaca sekali.
     */
     <main className="mx-auto w-full max-w-[1500px] px-4 pb-24 pt-8">
+      {/*
+        DATA TERSTRUKTUR MATERI.
+
+        `Course` menerangkan apa yang diajarkan; `BreadcrumbList` memberi tahu
+        posisi materi ini dalam hierarki beranda -> tingkatan -> materi.
+        Keduanya dirangkai lewat `@id` yang sama dengan `EducationalOrganization`
+        di root layout, sehingga Google membaca SATU program belajar yang utuh.
+
+        `CourseInfo` sengaja tidak dipakai: tipe itu dihentikan Google pada Juni
+        2025. Yang masih hidup adalah `Course`.
+      */}
+      <SkripDataTerstruktur
+        data={kursusMateri({
+          kode: daftar.kode,
+          nama: daftar.nama,
+          tujuan: daftar.tujuan,
+          jumlahLevel: modul.level.length,
+        })}
+      />
+      <SkripDataTerstruktur
+        data={remahRoti([
+          { nama: 'Beranda', path: '/' },
+          {
+            nama: `Tingkatan ${daftar.tingkatan === 1 ? 'Pemula' : 'Menengah'}`,
+            path: `/tingkat/${daftar.tingkatan}`,
+          },
+          { nama: daftar.nama, path: `/materi/${daftar.kode}` },
+        ])}
+      />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {/* ===== KIRI (2/3): PETA LEVEL ===== */}
         <section className="border-[3px] border-tinta bg-canvas p-5 lg:col-span-2 sm:p-6">

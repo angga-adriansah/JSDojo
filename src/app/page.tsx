@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
+import { DataKursusBeranda } from '@/components/DataKursusBeranda'
 import { Maskot } from '@/components/Maskot'
 import { Navbar } from '@/components/Navbar'
 import { PembatasZona } from '@/components/PembatasZona'
@@ -55,6 +56,20 @@ export default function Pembuka() {
 
   return (
     <main className="min-h-screen flex flex-col bg-canvas">
+      {/*
+        DATA TERSTRUKTUR PROGRAM BELAJAR.
+
+        Dirender oleh Server Component (`DataKursusBeranda`), bukan langsung di
+        sini: berkas ini `'use client'`, dan JSON-LD yang dirender komponen
+        klien tidak sampai ke HTML awal yang dibaca crawler.
+
+        Kenapa di beranda saja: `ItemList` menerangkan program belajar yang
+        DITAWARKAN, dan tawaran itu ada di beranda. Percobaan pertama saya
+        menaruhnya di `layout.tsx`, dan pengukuran HTTP membuktikan akibatnya:
+        `/profil` dan `/masuk` ikut mengirim 16 kursus — padahal `/profil`
+        `noindex` dan tidak ada hubungannya dengan daftar materi.
+      */}
+      <DataKursusBeranda />
       {/*
         HERO: satu wadah relative.
 

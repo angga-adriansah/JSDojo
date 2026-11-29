@@ -17,8 +17,15 @@ import { TautanTombol } from '@/components/TautanTombol'
 import { TombolMasuk } from '@/components/TombolMasuk'
 
 export const metadata = {
-  title: 'Masuk — JSDojo',
+  title: 'Masuk',
   description: 'Masuk dengan Google untuk menyimpan progresmu ke akun.',
+  /*
+    `noindex`: halaman login tidak punya isi yang berguna di hasil pencarian.
+    Mengindeksnya membuat tautan "masuk" muncul untuk orang yang belum punya
+    akun, dan bisa membingungkan crawler yang mengira itu halaman konten.
+  */
+  robots: { index: false, follow: true },
+  alternates: { canonical: '/masuk' },
 }
 
 export default function Halaman() {
