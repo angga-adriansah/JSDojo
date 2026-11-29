@@ -154,3 +154,93 @@ Pola P1 sudah terbukti dan menjadi acuan. Satu materi = 25 level =
 3. `pemeriksa` berbasis DATA (`console`/`nilai`/`dom`/`banyak`), bukan fungsi.
 4. `petunjuk` bertahap — kecuali level ujian, yang tidak punya petunjuk.
 
+---
+
+## Pelajaran dari M1 + M2 (commit `1d7c116`) — WAJIB dibaca sebelum menulis materi berikutnya
+
+### Adegan yang "mati" adalah cacat yang paling sering lolos
+
+Di M1/M2 ditemukan **35 level** yang adegannya tidak berubah sama sekali saat
+pemain menulis kode benar. Semua tes Node saat itu HIJAU, karena yang diperiksa
+adalah "variabelnya dibuat" dan "pemeriksanya benar" — bukan "adegannya
+bergerak". Yang menemukannya adalah uji peramban (8 GAGAL).
+
+Sumbernya selalu satu hal: **`variabelUtama` bukan penggerak.** Ia hanya
+menuliskan nilai sebagai teks kecil di kepala adegan
+(`AdeganMakhluk.tsx` ~443). Ia tidak menambah makhluk, tidak mengubah tag, dan
+tidak mengubah papan angka.
+
+### Lima jalur yang BENAR-BENAR menggerakkan adegan
+
+| Jalur | Untuk hasil berupa | Contoh |
+|---|---|---|
+| `jumlah: '<nama>'` | angka ATAU **array** (dipakai `.length`) | `{ jenis: 'kelinci', jumlah: 'hasil' }` |
+| `tag: '<nama>'` | teks / angka skalar | `{ jenis: 'manusia', tag: 'namaSiswa' }` |
+| `wujud` + `wujudDari`/`tag` | boolean | `wujud: { true: 'lampuNyala', false: 'lampuMati' }` |
+| `variabelAngka` | angka atau teks | papan angka besar di langit |
+| `variabelTeks` | teks (jumlah = panjangnya) | butuh makhluk ber-`jumlah: '<nama>'` |
+| `gerak: 'muncul'\|'bergerak'` | apa saja | animasi aktif setelah JALANKAN |
+
+`gerak` sah karena `HalamanLevel.tsx` mengirim `belumJalan={pesan === null}`:
+animasi benar-benar baru menyala setelah kode berjalan. Tapi `gerak: 'diam'`
+TIDAK menghitung — pada level itu layar benar-benar beku.
+
+Gerbangnya sekarang ada di `tests/adegan-semua-materi.test.ts`
+("variabel adegan HARUS mengubah yang TERLIHAT di layar").
+
+### Jebakan `jumlah` yang menunjuk array
+
+`hitungAdegan` dulu memakai `Number(mentah)`. Untuk array hasilnya `NaN`, lalu
+jatuh ke `bawaan` — jadi adegan menampilkan jumlah BAWAAN, bukan panjang hasil
+olahan. Sudah diperbaiki: array memakai `.length`.
+
+**Akibat untuk penulis konten:** `jumlah: '<namaArray>'` sekarang aman dipakai,
+dan itulah cara membuat adegan M2 hidup (banyaknya makhluk mengikuti panjang
+hasil `filter`/`map`, bukan panjang data asli).
+
+### `bawaan` adalah ANGKA, bukan peta
+
+`ResepAdegan.bawaan?: number`. `HalamanLevel.tsx` memetakannya ke setiap nama
+variabel: `bawaan[m.jumlah] = level.adegan.bawaan ?? 1`. Jadi menulis
+`bawaan: 1` berarti "keadaan awal 1 makhluk" — bukan `Record<string, number>`
+seperti parameter kedua `hitungAdegan`.
+
+### Level `console` tidak punya variabel untuk digerakkan
+
+Level yang pemeriksanya hanya `console` tidak menghasilkan variabel apa pun,
+jadi tidak ada yang bisa dibaca adegan. Dua pilihan yang dipakai:
+
+1. `kodeAwal` menyiapkan variabel penampung (`let jenisnya = typeof 42`), lalu
+   `pemeriksa` menjadi `banyak` berisi `nilai` + `console`. Tantangannya tetap.
+2. Biarkan `gerak` bukan `'diam'` bila materi itu memang tentang keluaran.
+
+Jangan memakai `tag` pada variabel yang berisi OBJECT — `tag` hanya menerima
+skalar, object dilewati dan tag tidak muncul.
+
+### Urutan kerja yang terbukti (pakai ini untuk M3–M8)
+
+1. Tulis konten + adegan.
+2. `npx tsc --noEmit` (tangkap `contoh` yang lupa ditulis → TS2741).
+3. `npx tsx scripts/_audit-salah-materi.ts <KODE>` → `TOTAL_SOLUSI_GAGAL 0`,
+   `TOTAL_DITERIMA 0`.
+4. `npx vitest run` (semua gerbang, termasuk yang baru).
+5. `npm run seed`.
+6. **Build ulang `.next`, jalankan `next start` dengan `NODE_ENV=production`,
+   lalu uji peramban.** Langkah ini yang menemukan cacat adegan mati; jangan
+   dilewati.
+7. `node scripts/_uji-keamanan.mjs` dan `node scripts/_uji-csp-sandbox.mjs`
+   terhadap build produksi — keduanya mencetak "mode: PENGEMBANGAN" bila yang
+   berjalan dev server, dan hasilnya tidak sah.
+
+### Uji peramban harus dijalankan pada build produksi yang benar
+
+Dua kali tertipu di sesi M1/M2:
+
+- `next start` yang mewarisi `NODE_ENV=development` menjalankan `start-server.js`
+  (dev server) — CSP tidak terpasang dan `X-Frame-Options: DENY` muncul. Cek
+  `Content-Security-Policy` ada di respons sebelum percaya hasil uji keamanan.
+- Prasyarat di `_uji-browser-m1m2.mjs` sempat salah menghitung (12 diharapkan,
+  20 ditemukan) dan melaporkan GAGAL palsu. Periksa prasyarat uji lebih dulu
+  bila ada GAGAL yang tidak masuk akal.
+
+
