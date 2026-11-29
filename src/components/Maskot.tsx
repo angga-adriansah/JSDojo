@@ -361,6 +361,63 @@ export function Maskot({
   const kanvasRef = useRef<HTMLCanvasElement | null>(null)
 
   /*
+    SKALA RESPONSIF — PONSEL MENGECILKAN SELURUH TOKOH, BUKAN MENGUBAH BAGIANNYA.
+
+    CACAT YANG DIPERBAIKI (terukur dari tangkapan 390px): pemanggil memberi
+    `ukuran={192}`, jadi di layar 390px naga memakan 192px dari 390px lebar.
+    Sekitar separuh layar, dan bidang magenta kosong di kiri-kanannya lebar.
+
+    KENAPA SATU FAKTOR, BUKAN UBAH TIAP BAGIAN: lebar kanvas, lebar balon, dan
+    lebar pijakan tanah WAJIB tetap SAMA satu sama lain — permintaan pemilik:
+    "buat ukuran lebar maskotnya sama dengan tanahnya". Kalau tiap bagian
+    diskalakan sendiri-sendiri, ketiganya bisa berbeda dan kaki naga tidak lagi
+    menempel tepat di tepi tanahnya.
+
+    Jadi `faktorUkuran` dihitung sekali, lalu dikalikan ke SETIAP dimensi. Di
+    layar >= 480px faktornya 1, sehingga tampilan desktop sama persis seperti
+    sebelumnya. Naga 192px di ponsel 390px menjadi 192 x (390/480) = 156px:
+    lebih kecil, tetapi proporsinya utuh.
+  */
+  const [faktorUkuran, setFaktorUkuran] = useState(1)
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    // `matchMedia` tidak ada di jsdom; tanpa cek ini seluruh halaman gagal
+    // dirender di tes (`window.matchMedia is not a function`).
+    if (typeof window.matchMedia !== 'function') return
+
+    const tanya = window.matchMedia('(max-width: 479px)')
+    const hitung = () => {
+      /*
+        Lebar layar dibagi 480 — BUKAN dikurangi angka tetap. Dengan pembagian,
+        factor selalu <= 1 dan menyusut mulus dari 1,0 (layar 480px) ke 0,81
+        (layar 390px). Mengurangi angka tetap akan membuat naga tetap 192px di
+        layar 320px dan mendorong keluar batas.
+      */
+      setFaktorUkuran(tanya.matches ? Math.min(1, window.innerWidth / 480) : 1)
+    }
+    hitung()
+
+    // `addEventListener` dicek karena peramban lama hanya punya
+    // `addListener`; tanpa cek, halaman ponsel lama melempar galat.
+    if (typeof tanya.addEventListener === 'function') {
+      tanya.addEventListener('change', hitung)
+      window.addEventListener('resize', hitung)
+      return () => {
+        tanya.removeEventListener('change', hitung)
+        window.removeEventListener('resize', hitung)
+      }
+    }
+  }, [])
+
+  /*
+    UKURAN EFEKTIF — satu angka yang dipakai SEMUA bagian di bawah.
+
+    Dibulatkan supaya tidak ada setengah piksel: pixel art dengan lebar pecahan
+    membuat `image-rendering: pixelated` menghasilkan baris yang tidak rata.
+  */
+  const ukuranEfektif = Math.round(ukuran * faktorUkuran)
+
+  /*
     SUDUT AWAL 0° = HADAP DEPAN.
 
     KENAPA BUKAN 90°: pemilik meminta "posisi awal harus hadap depan". Naga
@@ -516,11 +573,11 @@ export function Maskot({
           aria-live="polite"
           /* Balon: sudut kecil di bawah menunjuk ke naga. `pixel-tegas` memberi
              tepi keras khas neo-pixel, sesuai panduan §3. */
-          style={{ width: ukuran, maxWidth: ukuran }}
+          style={{ width: ukuranEfektif, maxWidth: ukuranEfektif }}
           className={`pixel-tegas relative mb-2 box-border border-[3px] border-tinta bg-surface-white px-3 py-2 text-center ${kelasBalon}`}
         >
           <p className="font-sans text-[11px] leading-snug font-semibold text-tinta">
-            {pecahKataPanjang(label, ukuran)}
+            {pecahKataPanjang(label, ukuranEfektif)}
           </p>
           {/* Ekor balon: bentuk kecil di bawah, menunjuk ke maskot. */}
           <span
@@ -559,7 +616,7 @@ export function Maskot({
       */}
       <div
         className="overflow-hidden"
-        style={{ width: ukuran, height: Math.round((ukuran * BARIS_KAKI) / UKURAN_NAGA) }}
+        style={{ width: ukuranEfektif, height: Math.round((ukuranEfektif * BARIS_KAKI) / UKURAN_NAGA) }}
       >
         <button
           type="button"
@@ -567,7 +624,7 @@ export function Maskot({
           title={`${label} — ${arah}`}
           aria-label={`Maskot naga pixel 360 derajat. Sudut ${Math.round(sudut)} derajat, menghadap ${arah}. ${label}`}
           className="block cursor-pointer touch-manipulation select-none bg-transparent p-0 leading-none"
-          style={{ width: ukuran, height: ukuran }}
+          style={{ width: ukuranEfektif, height: ukuranEfektif }}
         >
           <canvas
             ref={kanvasRef}
@@ -609,7 +666,7 @@ export function Maskot({
         hanya akan membuatnya keluar batas kiri. Nilai 0 berarti tepat.
       */}
       <div data-pijakan style={{ marginLeft: 0 }}>
-        <PijakanTanah lebar={ukuran} />
+        <PijakanTanah lebar={ukuranEfektif} />
       </div>
 
       {/*

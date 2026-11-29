@@ -38,8 +38,20 @@ export function Navbar({
   const label = sudahMasuk ? 'Profil' : aksiLabel
   const tujuan = sudahMasuk ? '/profil' : aksiHref
 
+  /*
+    PADDING KIRI-KANAN = 24px (`px-6`) DI SEMUA LEBAR LAYAR.
+
+    Sebelumnya `px-5` (20px) di ponsel. Terukur dari tangkapan 390px: logo
+    mulai 20px dari tepi kiri, tetapi kartu di bawahnya mulai 24px — tepi kiri
+    dan kanan halaman jadi TIDAK SEJAJAR, dan tombol "Masuk" nyaris menyentuh
+    tepi kanan layar.
+
+    `px-6` menghasilkan 24px yang sama dengan `w-[calc(100%-3rem)]` milik kartu
+    (100% - 48px, dibagi rata 24px kiri dan 24px kanan). Jadi logo, menu,
+    tombol, dan kartu berbagi satu garis tepi.
+  */
   return (
-    <header className="relative z-20 flex items-center justify-between gap-4 px-5 sm:px-8 py-4">
+    <header className="relative z-20 flex items-center justify-between gap-4 px-6 py-4">
       <Link href="/" className="flex items-center gap-2.5 shrink-0">
         <LogoPixel />
         <span className="font-pixel text-xl sm:text-2xl font-bold text-ink-primary tracking-tight">

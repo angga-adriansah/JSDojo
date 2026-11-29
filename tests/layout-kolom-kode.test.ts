@@ -166,7 +166,7 @@ describe('Maskot — tanah selebar naganya', () => {
       geseran. Terukur sesudahnya: kanvas 138px, pijakan 138px, keduanya mulai
       di x yang sama.
     */
-    expect(maskot).toContain('<PijakanTanah lebar={ukuran} />')
+    expect(maskot).toContain('<PijakanTanah lebar={ukuranEfektif} />')
     expect(maskot).not.toMatch(/PijakanTanah lebar=\{Math\.round\(ukuran \* 1\.15\)\}/)
   })
 
@@ -191,7 +191,7 @@ describe('Maskot — tanah selebar naganya', () => {
       lebar kanvas dan lebar `<PijakanTanah lebar={ukuran} />`. Terukur: balon,
       naga, dan tanah sama-sama 138px dan mulai di x yang sama.
     */
-    expect(maskot).toContain('style={{ width: ukuran, maxWidth: ukuran }}')
+    expect(maskot).toContain('style={{ width: ukuranEfektif, maxWidth: ukuranEfektif }}')
     expect(maskot).not.toContain('max-w-[16rem]')
   })
 
@@ -202,6 +202,41 @@ describe('Maskot — tanah selebar naganya', () => {
       titik potong tak terlihat di antara suku kata yang masih terbaca.
     */
     expect(maskot).toContain('pecahKataPanjang')
-    expect(maskot).toContain('pecahKataPanjang(label, ukuran)')
+    expect(maskot).toContain('pecahKataPanjang(label, ukuranEfektif)')
+  })
+
+  it('kanvas, balon, dan tanah memakai SATU angka yang sama', () => {
+    /*
+      PENJAGA BARU — lahir dari perbaikan skala responsif.
+
+      `ukuran` kini dikalikan `faktorUkuran` sebelum dipakai, sehingga ada
+      risiko nyata: satu bagian diperbarui ke `ukuranEfektif`, bagian lain
+      tertinggal memakai `ukuran` mentah. Kalau itu terjadi, naga dan tanahnya
+      kembali berbeda lebar — persis cacat yang tes di atas cegah.
+
+      Jadi dihitung: SETIAP tempat yang memakai ukuran render wajib memakai
+      `ukuranEfektif`, dan TIDAK BOLEH ada satu pun yang masih memakai
+      `ukuran` mentah di dalam render.
+    */
+    // ketiga bagian render wajib memakai angka yang sama
+    expect(maskot).toContain('<PijakanTanah lebar={ukuranEfektif} />')
+    expect(maskot).toContain('style={{ width: ukuranEfektif, maxWidth: ukuranEfektif }}')
+    expect(maskot).toMatch(/style=\{\{ width: ukuranEfektif, height: ukuranEfektif \}\}/)
+
+    // dan `ukuran` mentah tidak boleh lagi dipakai sebagai dimensi render
+    expect(maskot).not.toMatch(/style=\{\{ width: ukuran[,\s]/)
+    expect(maskot).not.toMatch(/lebar=\{ukuran\}/)
+    expect(maskot).not.toMatch(/pecahKataPanjang\(label, ukuran\)/)
+  })
+
+  it('skala responsif tidak mengubah tampilan desktop', () => {
+    /*
+      Syarat pemilik: tampilan desktop yang sudah disetujui TIDAK BOLEH
+      berubah. Karena itu faktor skala wajib 1 di layar >= 480px, dan wajib
+      tidak pernah lebih besar dari 1 (supaya naga tidak membesar di layar
+      lebar, dan tidak melewati batas layar di ponsel).
+    */
+    expect(maskot).toContain('Math.min(1, window.innerWidth / 480)')
+    expect(maskot).toMatch(/max-width:\s*479px/)
   })
 })
