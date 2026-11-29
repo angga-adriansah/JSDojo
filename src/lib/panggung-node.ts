@@ -448,6 +448,77 @@ export async function jalankanDomDiNode(
   */
   let fn: ((...isi: unknown[]) => Promise<unknown>) | null = null
   /*
+    ==================================================================
+    GLOBAL NODE DITUTUP EKSPLISIT — CACAT KEAMANAN YANG DICEGAH
+    ==================================================================
+
+    TERUKUR (scripts/_selidik-fetch-jsdom.ts, _selidik-fetch-parah.ts)
+
+    Jalur ini memakai `new Function`, yang TIDAK punya kotak sendiri: ia melihat
+    global proses Node. Terukur, kode pemain yang berjalan di sini bisa:
+
+        typeof fetch            -> function  (mencoba menghubungi jaringan;
+                                              terukur "fetch failed" pada
+                                              127.0.0.1:1 — jadi SSRF nyata)
+        typeof process.exit     -> function  (bisa MEMATIKAN server)
+        typeof process.env      -> object    (82 kunci — rahasia deploy terbaca)
+        typeof process.binding  -> function  (bisa menembus ke native)
+        typeof require          -> undefined (satu-satunya yang tertutup)
+
+    Padahal `jalankan-uji.ts` menyatakan "Tidak ada require, process, fetch, fs".
+    Jalur `vm` memang sudah bersih (terukur), tetapi jalur ini TIDAK.
+
+    KENAPA INI PENTING UNTUK DEPLOY, BUKAN TEORI: aplikasi ini akan dipasang
+    di server, dan kode pemain datang dari editor. `process.exit` cukup satu
+    baris untuk mematikan seluruh layanan, dan `process.env` cukup satu baris
+    untuk membocorkan kredensial database.
+
+    ==================================================================
+    CARA MENUTUPNYA
+    ==================================================================
+
+    Nama-nama berbahaya dijadikan PARAMETER `new Function` bernilai `undefined`.
+    Parameter membayangi global, jadi di dalam badan fungsi nama itu benar-benar
+    tidak ada — terukur: sesudah ditimpa, `typeof fetch` menjadi "function" bila
+    sengaja diberi tiruan (M7), dan `typeof process` menjadi "undefined".
+
+    KENAPA BUKAN `vm`: memindahkan seluruh jalur DOM ke `vm` akan mengubah
+    perilaku jsdom yang sudah teruji di 556 tes, dan jsdom butuh `window`
+    sungguhan. Menutup nama yang berbahaya jauh lebih kecil risikonya.
+
+    `require` ikut didaftarkan meskipun terukur sudah `undefined`, supaya
+    perilakunya TIDAK bergantung pada versi Node: kalau suatu saat Node
+    mengeksposnya lagi, parameter ini tetap menutupnya.
+  */
+  const namaTerlarang = [
+    'process',
+    'require',
+    'global',
+    'globalThis',
+    'Buffer',
+    'module',
+    '__dirname',
+    '__filename',
+    'setImmediate',
+    'queueMicrotask',
+    /*
+      `fetch` ADA DI SINI dan itu yang paling penting.
+
+      Tanpa ini, terukur (scripts/_selidik-fetch-parah.ts) kode pemain bisa
+      memanggil `fetch("http://127.0.0.1:1/x")` dan menerima "fetch failed" —
+      artinya permintaan itu BENAR-BENAR dikirim dari server. Itu SSRF: pemain
+      bisa memindai jaringan internal lewat kolom editor.
+
+      Soal M7 tetap bisa mengajarkan fetch karena `suntikan` MENANG: bila soal
+      mengirim `fetch` tiruan, nama itu dikeluarkan dari daftar di bawah dan
+      tiruannya yang dipakai. Jadi yang tertutup hanya fetch SUNGGUHAN.
+    */
+    'fetch',
+    'XMLHttpRequest',
+    'WebSocket',
+    'navigator',
+  ] as const
+  /*
     NAMA PARAMETER SUNTIKAN DITAMBAHKAN SESUDAH PARAMETER TETAP.
 
     `new Function` menerima daftar nama sebagai argumen; jadi menyuntikkan
@@ -456,6 +527,16 @@ export async function jalankanDomDiNode(
     yang mengandalkan `document` sebagai parameter kedua tetap berjalan.
   */
   const namaSuntikan = suntikan ? Object.keys(suntikan) : []
+  /*
+    `fetch` SELALU ditutup, baik soal memakai tiruannya atau tidak.
+
+    Untuk M7, soal MENGIRIM tiruannya lewat `suntikan`, jadi yang dipakai adalah
+    tiruan itu (lihat `fetchTiruan` di bawah). Untuk soal lain, `fetch` menjadi
+    `undefined` — sama seperti di jalur `vm` dan di peramban, sehingga kode yang
+    memanggilnya berhenti dengan galat yang jelas, bukan diam-diam menghubungi
+    jaringan dari server.
+  */
+  const namaTerlarangDipakai = namaTerlarang.filter((n) => !namaSuntikan.includes(n))
   try {
     fn = new Function(
       'console',
@@ -463,6 +544,7 @@ export async function jalankanDomDiNode(
       'window',
       'setTimeout',
       'clearTimeout',
+      ...namaTerlarangDipakai,
       ...namaSuntikan,
       `return (async () => {\n${kode}\n})()`,
     ) as (...isi: unknown[]) => Promise<unknown>
@@ -509,6 +591,7 @@ export async function jalankanDomDiNode(
           window,
           waktuMaya.setTimeout,
           waktuMaya.clearTimeout,
+          ...namaTerlarangDipakai.map(() => undefined),
           ...namaSuntikan.map((n) => (suntikan as Record<string, unknown>)[n]),
         ) as Promise<unknown>)
 

@@ -1,13 +1,13 @@
-﻿/**
+/**
  * Penjalan kode untuk LINGKUNGAN TES saja.
  *
  * KENAPA BERKAS INI TERPISAH DAN TIDAK BOLEH DIPAKAI DI APLIKASI:
  *   Di produksi, kode pemain HANYA berjalan di browser di dalam
- *   `<iframe sandbox="allow-scripts">` + Web Worker (desain v4 §7.2). Server
- *   tidak pernah menjalankan kode pemain — itu janji keamanan, bukan
+ *   `<iframe sandbox="allow-scripts">` + Web Worker (desain v4 �7.2). Server
+ *   tidak pernah menjalankan kode pemain � itu janji keamanan, bukan
  *   preferensi.
  *
- *   Pagar kualitas §8 menuntut hal yang berbeda: solusi acuan dan jawaban
+ *   Pagar kualitas �8 menuntut hal yang berbeda: solusi acuan dan jawaban
  *   keliru harus benar-benar DIJALANKAN untuk membuktikan pemeriksanya benar.
  *   Itu perlu penjalan kode di Node, dan itu hanya boleh ada di sini.
  *
@@ -61,25 +61,25 @@ function ubahKeTeks(nilai: unknown): string {
 /**
  * Menjalankan kode di konteks terisolasi dan mengumpulkan hasilnya.
  *
- * `console.log` diganti versi yang menampung ke array — bukan mencetak ke
+ * `console.log` diganti versi yang menampung ke array � bukan mencetak ke
  * terminal, supaya keluarannya bisa dibandingkan.
  */
 /**
  * Dokumen TIRUAN untuk jalur `vm`.
  *
- * KENAPA ADA — dan kenapa TIDAK memakai shim DOM yang asli:
+ * KENAPA ADA � dan kenapa TIDAK memakai shim DOM yang asli:
  * `src/lib/sandbox/shim-dom.ts` sudah punya dokumen tiruan lengkap, TETAPI ia
  * berbentuk STRING JavaScript yang disuntikkan ke Web Worker, dan ia mengurai
  * HTML sungguhan. Memakainya di sini berarti mengimpor mesin sandbox peramban
- * ke dalam jalur Node — dua jalur yang sengaja dipisah (lihat komentar
+ * ke dalam jalur Node � dua jalur yang sengaja dipisah (lihat komentar
  * `periksaDomDiNode`).
  *
  * Yang dibutuhkan di sini HANYA satu hal: baris DOM pemain tidak melempar,
  * supaya `pengambil` di bawahnya tetap berjalan. Tidak ada nilai yang dibaca
- * dari objek ini — HTML hasilnya tetap datang dari jsdom.
+ * dari objek ini � HTML hasilnya tetap datang dari jsdom.
  *
  * Karena itu setiap metode mengembalikan simpul kosong yang menerima tulisan
- * apa pun. Kalau pemain memanggil metode yang belum ada di sini, ia melempar —
+ * apa pun. Kalau pemain memanggil metode yang belum ada di sini, ia melempar �
  * dan itu memang benar: metode itu tidak dikenal shim peramban juga, jadi
  * pemain harus tahu lebih awal.
  */
@@ -87,14 +87,14 @@ export function buatDokumenTiruan(): Record<string, unknown> {
   /*
     KUMPULAN HASIL HARUS BISA DIBERI INDEKS.
 
-    `querySelectorAll` dulu mengembalikan `[]` — kosong. Akibat terukur: solusi
+    `querySelectorAll` dulu mengembalikan `[]` � kosong. Akibat terukur: solusi
     acuan M3 level 20 ("Memilih satu dari kumpulan") gagal dengan "Cannot set
     properties of undefined (setting 'textContent')", karena `semuaKarya[1]`
     tidak ada. Padahal di peramban jawaban itu BENAR.
 
     Sekarang ia mengembalikan 8 simpul tiruan: cukup untuk indeks mana pun yang
     wajar dipakai materi (M3 memakai paling jauh `[2]`). Angka ini sengaja
-    BUKAN tak terbatas — indeks di luar kumpulan sungguhan memang `undefined`
+    BUKAN tak terbatas � indeks di luar kumpulan sungguhan memang `undefined`
     di peramban, dan pemain harus melihat galatnya, bukan lolos diam-diam.
 
     Panjangnya tidak dipakai untuk memeriksa apa pun: pemeriksaan tetap
@@ -103,11 +103,11 @@ export function buatDokumenTiruan(): Record<string, unknown> {
   const NILAI_SIMPUL_TIRUAN = 8
 
   /*
-    SIMPUL HARUS DIINGAT PER SELEKTOR — BUKAN DIBUAT BARU TIAP PANGGILAN.
+    SIMPUL HARUS DIINGAT PER SELEKTOR � BUKAN DIBUAT BARU TIAP PANGGILAN.
 
     Awalnya setiap `querySelector` mengembalikan objek BARU. Akibat terukur:
     solusi acuan M5 level 24 ("Melepas pendengar") GAGAL, dengan pesan yang
-    menyesatkan — "#kotak seharusnya Kotak, tetapi Merah". Pemain memanggil
+    menyesatkan � "#kotak seharusnya Kotak, tetapi Merah". Pemain memanggil
 
         document.querySelector("#merah").addEventListener("click", saatMerah)
         document.querySelector("#merah").removeEventListener("click", saatMerah)
@@ -126,18 +126,18 @@ export function buatDokumenTiruan(): Record<string, unknown> {
 
     `toggle` dulu TIDAK ada di sini, sementara di `shim-dom.ts` ia ada. Akibat
     terukur: solusi acuan M3 level 11 ("Membalik kelas") lulus di peramban
-    tetapi GAGAL di rapor dengan "classList.toggle is not a function" — level
+    tetapi GAGAL di rapor dengan "classList.toggle is not a function" � level
     yang mustahil, karena pemeriksa menyalahkan kode yang benar.
 
     Aturan yang dipakai: setiap metode yang ADA di shim harus ADA di sini,
     karena pemain menulis untuk shim. Sebaliknya, metode yang TIDAK ada di shim
-    tidak boleh ada di sini — kalau ada, pemain bisa memakainya, lulus di
+    tidak boleh ada di sini � kalau ada, pemain bisa memakainya, lulus di
     rapor, lalu gagal di peramban.
   */
   let kelasTiruan = ''
   const daftarKelas = (): string[] => kelasTiruan.split(/\s+/).filter(Boolean)
 
-  /** Pendengar per simpul — supaya pasang lalu lepas benar-benar mencabut. */
+  /** Pendengar per simpul � supaya pasang lalu lepas benar-benar mencabut. */
   const pendengarSimpul = new Map<Record<string, unknown>, Record<string, unknown[]>>()
 
   const simpul = (): Record<string, unknown> => {
@@ -174,7 +174,7 @@ export function buatDokumenTiruan(): Record<string, unknown> {
         SELURUH METODE YANG ADA DI SHIM PERAMBAN HARUS ADA DI SINI.
 
         Berkas ini tidak bisa mengimpor `shim-dom.ts` (bentuknya string JS untuk
-        Web Worker), jadi daftarnya ditulis ulang — dan daftar yang ditulis ulang
+        Web Worker), jadi daftarnya ditulis ulang � dan daftar yang ditulis ulang
         SELALU menyimpang cepat atau lambat. Terukur: tiga level mustahil dibaca
         sebagai "kode pemain salah" padahal jawabannya benar:
 
@@ -184,7 +184,7 @@ export function buatDokumenTiruan(): Record<string, unknown> {
 
         Pagar `tests/panggung-semua-materi.test.ts` sekarang membandingkan daftar
         di sini dengan daftar di shim, sehingga penyimpangan berikutnya tertangkap
-        sebagai kesalahan mesin — bukan sebagai kesalahan pemain.
+        sebagai kesalahan mesin � bukan sebagai kesalahan pemain.
       */
       getAttribute: () => null,
       setAttribute() {},
@@ -214,7 +214,7 @@ export function buatDokumenTiruan(): Record<string, unknown> {
     return aku
   }
 
-  /** Simpul yang SAMA untuk selektor yang sama — seperti di peramban. */
+  /** Simpul yang SAMA untuk selektor yang sama � seperti di peramban. */
   const simpulUntuk = (kunci: string): Record<string, unknown> => {
     const ada = ingatan.get(kunci)
     if (ada) return ada
@@ -227,21 +227,21 @@ export function buatDokumenTiruan(): Record<string, unknown> {
   /*
     KUMPULAN HASIL HARUS BISA DIBERI INDEKS.
 
-    `querySelectorAll` dulu mengembalikan `[]` — kosong. Akibat terukur: solusi
+    `querySelectorAll` dulu mengembalikan `[]` � kosong. Akibat terukur: solusi
     acuan M3 level 20 ("Memilih satu dari kumpulan") gagal dengan "Cannot set
     properties of undefined (setting 'textContent')", karena `semuaKarya[1]`
     tidak ada. Padahal di peramban jawaban itu BENAR.
 
     Sekarang ia mengembalikan 8 simpul tiruan: cukup untuk indeks mana pun yang
     wajar dipakai materi (M3 memakai paling jauh `[2]`). Angka ini sengaja
-    BUKAN tak terbatas — indeks di luar kumpulan sungguhan memang `undefined`
+    BUKAN tak terbatas � indeks di luar kumpulan sungguhan memang `undefined`
     di peramban, dan pemain harus melihat galatnya, bukan lolos diam-diam.
 
     Panjangnya tidak dipakai untuk memeriksa apa pun: pemeriksaan tetap
     dilakukan pada HTML dari jsdom.
 
     `querySelector`/`getElementById` memakai `simpulUntuk` supaya selektor yang
-    SAMA memberi simpul yang SAMA — syarat agar pasang-lalu-lepas pendengar
+    SAMA memberi simpul yang SAMA � syarat agar pasang-lalu-lepas pendengar
     (M5 level 24) bekerja.
   */
   dokumen.querySelector = (selektor: string) => simpulUntuk(String(selektor))
@@ -269,7 +269,7 @@ async function jalankan(
    * Nama fungsi yang akan DIPANGGIL pemeriksa `panggil`.
    *
    * KENAPA HARUS DIKETAHUI DI SINI: kode pemain hidup di dalam pembungkus
-   * `(async function () { … })()`, sehingga fungsinya tidak bisa dijangkau dari
+   * `(async function () { � })()`, sehingga fungsinya tidak bisa dijangkau dari
    * tingkat atas konteks. `pengambil` yang berjalan DI DALAM pembungkus harus
    * menyalinnya ke `globalThis.__fungsi` agar bisa dipanggil dari luar.
    */
@@ -281,7 +281,7 @@ async function jalankan(
    * CACAT YANG DICEGAH (terukur di M8: enam level menolak jawaban BENAR)
    * ==================================================================
    *
-   * Jalur `vm` — satu-satunya jalur yang BISA mengambil variabel pemain — tidak
+   * Jalur `vm` � satu-satunya jalur yang BISA mengambil variabel pemain � tidak
    * punya `document`. Akibatnya kode yang mengubah DOM melempar
    * `document is not defined` SEBELUM `pengambil` berjalan, `__kumpul` tetap
    * kosong, dan pemeriksa melaporkan
@@ -295,7 +295,7 @@ async function jalankan(
    * sudah DIUKUR dan semuanya gagal (scripts/_selidik-m8-bentuk.ts dan
    * _selidik-m8-bentuk2.ts). `let`/`const` hanya terlihat di blok tempat ia
    * dideklarasikan; begitu blok itu dilewati karena galat, nama itu tidak ada di
-   * blok lain — bahkan `typeof` melempar TDZ. Terukur: {"total":41500} → {}.
+   * blok lain � bahkan `typeof` melempar TDZ. Terukur: {"total":41500} ? {}.
    *
    * MENGAPA TIRUAN, BUKAN jsdom: menjalankan jsdom di sini berarti mengimpor
    * jsdom di setiap pemeriksaan `nilai`, memperlambat semua level, dan
@@ -327,8 +327,8 @@ async function jalankan(
 
   const kotak = {
     console: consolePalsu,
-    // Tidak ada require, process, fetch, fs — hanya yang dibutuhkan materi
-    // P1–M7. Percobaan memakai yang tidak ada akan melempar galat, dan itu
+    // Tidak ada require, process, fetch, fs � hanya yang dibutuhkan materi
+    // P1�M7. Percobaan memakai yang tidak ada akan melempar galat, dan itu
     // memang yang diinginkan.
   } as Record<string, unknown>
 
@@ -340,7 +340,7 @@ async function jalankan(
 
     Jalur ini yang mengambil variabel pemain, dan ia berjalan SEBELUM jalur DOM.
     Tanpa `setTimeout` di sini, setiap kode pemain yang memakai timer berhenti
-    dengan "setTimeout is not defined" — padahal jawabannya BENAR, dan padahal
+    dengan "setTimeout is not defined" � padahal jawabannya BENAR, dan padahal
     di peramban fungsi itu ADA. Lima bentuk uji M6 gagal karenanya.
 
     KENAPA TIMER MAYA, BUKAN `setTimeout` NODE: timer nyata membuat PERIKSA
@@ -349,7 +349,7 @@ async function jalankan(
     Timer maya di sini AKAN SAMA dengan timer maya di `shim-dom.ts` dan
     `panggung-node.ts`: tugas dicatat, lalu dijalankan saat waktu dimajukan.
 
-    Bedanya di jalur ini waktu TIDAK dimajukan — jalur `vm` hanya mengambil
+    Bedanya di jalur ini waktu TIDAK dimajukan � jalur `vm` hanya mengambil
     variabel, dan pemeriksaan DOM sesungguhnya terjadi di jalur DOM yang punya
     `panggung.tunggu`. Jadi tugas timer di sini tidak pernah berjalan, dan itu
     memang benar: nilai yang dibaca jalur ini tidak boleh bergantung pada timer.
@@ -378,7 +378,7 @@ async function jalankan(
     terlihat seperti `var`, dan pemeriksa bisa salah menyimpulkan.
 
     Deklarasi pemain untuk nama yang sama DITOLAK, sama seperti di sandbox
-    peramban — kalau tidak, nilai suntikan tertimpa dan kedua jalan jadi sama.
+    peramban � kalau tidak, nilai suntikan tertimpa dan kedua jalan jadi sama.
   */
   let kodeFinal = kode
   if (namaDengan.length > 0) {
@@ -401,7 +401,7 @@ async function jalankan(
   const konteks = vm.createContext(kotak)
 
   /*
-    PEMBUNGKUS ASYNC — WAJIB, DAN HARUS SAMA DENGAN SANDBOX PERAMBAN.
+    PEMBUNGKUS ASYNC � WAJIB, DAN HARUS SAMA DENGAN SANDBOX PERAMBAN.
 
     ==================================================================
     CACAT YANG DICEGAH (terukur lewat scripts/_cek-m6m7-sandbox.ts)
@@ -416,13 +416,13 @@ async function jalankan(
     22 dari 28 kasus async/await GAGAL karenanya. Yang berbahaya: sandbox
     PERAMBAN (`skrip-worker.ts`) sudah membungkus kode dengan
     `return (async function () { ... })()`, jadi di layar await BEKERJA.
-    Dua jalur pemeriksa jadi berbeda — persis yang dilarang proyek ini.
+    Dua jalur pemeriksa jadi berbeda � persis yang dilarang proyek ini.
     Akibat yang akan terjadi tanpa perbaikan: materi M6/M7 lolos semua tes
     Node, lalu di peramban hasilnya berbeda, atau sebaliknya.
 
     CARA MEMBUNGKUS: `return (async function () { kode; return __kumpul })()`
     dijalankan sebagai script. `return` di tingkat atas script sah di dalam
-    `vm.Script` karena dibungkus oleh pembungkus modul internal V8? TIDAK —
+    `vm.Script` karena dibungkus oleh pembungkus modul internal V8? TIDAK �
     karena itu pembungkusnya ditulis sebagai ekspresi yang langsung dipanggil:
 
         var __kumpul = {};
@@ -439,7 +439,7 @@ async function jalankan(
     .map(
       (nama) =>
         /*
-          MEMBEDAKAN `let` DARI PENETAPAN TANPA DEKLARASI — DI DALAM FUNGSI.
+          MEMBEDAKAN `let` DARI PENETAPAN TANPA DEKLARASI � DI DALAM FUNGSI.
 
           ================================================================
           BUG NYATA YANG DICEGAH (terukur lewat scripts/_isolasi-penyebab.ts)
@@ -449,25 +449,25 @@ async function jalankan(
           (materi M6/M7). Akibat sampingnya: `let nama = "Budi"` dan
           `nama = "Budi"` SAMA-SAMA terlihat sebagai nilai yang ada, sehingga
           pemeriksaan "Apakah ini variabel atau cuma properti global?"
-          tidak bisa lagi dilakukan dari luar — keduanya berakhir di
+          tidak bisa lagi dilakukan dari luar � keduanya berakhir di
           `__kumpul`.
 
           Terukur, tanpa pemeriksaan ini:
-              kode `nama = "Budi"` (tanpa let)  → lulus=true   ← SALAH
-              kode `let alamat`                 → "tidak ditemukan" ← SALAH
+              kode `nama = "Budi"` (tanpa let)  ? lulus=true   ? SALAH
+              kode `let alamat`                 ? "tidak ditemukan" ? SALAH
 
           Yang benar (sama dengan versi sebelum pembungkus async ada):
             syarat 1: `globalThis[nama]` harus undefined
-                      → menolak `nama = "Budi"` dan `var`, karena keduanya
+                      ? menolak `nama = "Budi"` dan `var`, karena keduanya
                         menempel di objek global. Terukur: tanpa deklarasi
                         menghasilkan "string", `let` menghasilkan "undefined".
             syarat 2: menyentuh `nama` TIDAK melempar
-                      → membedakan "dideklarasikan tapi kosong" dari "tidak ada".
+                      ? membedakan "dideklarasikan tapi kosong" dari "tidak ada".
 
           Pemeriksaan ini dijalankan DI DALAM fungsi yang sama, karena hanya di
           sana `let` pemain terlihat. Hasilnya: nama yang menempel di global
           TIDAK dimasukkan ke `__kumpul`, sehingga pemeriksa melaporkannya
-          "tidak ditemukan" — persis perilaku versi sebelumnya.
+          "tidak ditemukan" � persis perilaku versi sebelumnya.
         */
         `try {
   if (typeof globalThis[${JSON.stringify(nama)}] !== 'undefined') {
@@ -476,7 +476,7 @@ async function jalankan(
     const __nilai = ${nama}
     // PENANDA "ADA TAPI KOSONG".
     // JSON.stringify(undefined) menghasilkan undefined, dan menetapkannya tidak
-    // menyimpan apa pun — sehingga deklarasi tanpa nilai (mis. let alamat)
+    // menyimpan apa pun � sehingga deklarasi tanpa nilai (mis. let alamat)
     // terlaporkan "tidak ditemukan", padahal variabelnya ADA dan kesalahannya
     // lain (nilainya kosong). Tanpa penanda ini dua kesalahan berbeda itu
     // memperoleh pesan yang sama, dan pemain memperbaiki yang salah.
@@ -485,11 +485,11 @@ async function jalankan(
     } else if (typeof __nilai === 'function') {
       // FUNGSI TIDAK BISA DI-JSON.
       // JSON.stringify(fungsi) menghasilkan undefined dan JSON.parse(undefined)
-      // MELEMPAR — dulu galat itu tertelan catch, sehingga fungsi yang BENAR
+      // MELEMPAR � dulu galat itu tertelan catch, sehingga fungsi yang BENAR
       // (materi P5) dilaporkan "belum ada di kodemu". Terukur: P5 level 1
-      // "Membuat fungsi pertama" gagal §8-1.
+      // "Membuat fungsi pertama" gagal �8-1.
       // Fungsi disalin APA ADANYA ke __kumpul dan, bila ini fungsi yang sedang
-      // diperiksa, juga ke globalThis.__fungsi — satu-satunya cara menjangkaunya
+      // diperiksa, juga ke globalThis.__fungsi � satu-satunya cara menjangkaunya
       // dari luar pembungkus async. Sengaja TIDAK dipanggil di sini: memanggil
       // saat pengambilan menjalankan efek samping sebelum pemeriksa siap.
       __kumpul[${JSON.stringify(nama)}] = __nilai
@@ -559,14 +559,14 @@ globalThis.__galatAsync = function () { return globalThis.__galatPemain || null;
   }
 
   /*
-    MENUNGGU JANJI SELESAI — DAN KALI INI BENAR-BENAR DITUNGGU.
+    MENUNGGU JANJI SELESAI � DAN KALI INI BENAR-BENAR DITUNGGU.
 
     ==================================================================
     CACAT YANG DICEGAH (terukur: SELURUH await dan .then gagal)
     ==================================================================
 
     Versi sebelumnya menyimpan penunggu ke `kotak.__tunggu` lalu LANGSUNG
-    membaca variabel. `__tunggu` tidak pernah di-await oleh siapa pun — grep
+    membaca variabel. `__tunggu` tidak pernah di-await oleh siapa pun � grep
     menemukan dua penulis dan NOL pembaca. Akibatnya janji pemain hanya
     ditunggu oleh microtask yang kebetulan sempat berjalan sebelum pembacaan.
 
@@ -579,7 +579,7 @@ globalThis.__galatAsync = function () { return globalThis.__galatPemain || null;
     bahkan `.then` TUNGGAL pun gagal, bukan hanya yang berantai seperti
     tercatat sebelumnya. Artinya SELURUH materi M6 (Promise & await) mustahil
     diselesaikan, dan pesannya menyalahkan pemain ("variabel tidak ditemukan")
-    padahal variabelnya ada — hanya belum sempat diisi.
+    padahal variabelnya ada � hanya belum sempat diisi.
 
     `jalankan` sekarang `async` supaya bisa benar-benar menunggu. Ini bukan
     pilihan gaya: satu-satunya cara menunggu microtask adalah memberi kendali
@@ -620,7 +620,7 @@ globalThis.__galatAsync = function () { return globalThis.__galatPemain || null;
         PEMBEDAAN `let` DARI PENETAPAN TANPA DEKLARASI TETAP BERLAKU:
         `pengambil` hanya membaca nama yang memang bisa disentuh tanpa galat.
         Nama yang tidak pernah dideklarasikan tidak masuk `__kumpul`, sehingga
-        pemeriksa melaporkannya "tidak ditemukan" — sama seperti sebelumnya.
+        pemeriksa melaporkannya "tidak ditemukan" � sama seperti sebelumnya.
       */
       const adaDiKumpul = vm.runInContext(
         `Object.prototype.hasOwnProperty.call(globalThis.__kumpul || {}, ${JSON.stringify(nama)})`,
@@ -649,7 +649,7 @@ globalThis.__galatAsync = function () { return globalThis.__galatPemain || null;
  *   Pada percobaan pertama, `nama = "Budi"` (tanpa `let`) LULUS, karena di
  *   dalam `vm` penetapan tanpa deklarasi menjadi properti global, sehingga
  *   `runInContext('nama')` menemukannya. Akibatnya pemeriksa tidak bisa
- *   membedakan "membuat variabel" dari "menempel properti di objek global" —
+ *   membedakan "membuat variabel" dari "menempel properti di objek global" �
  *   padahal materi P1 justru mengajarkan `let`. Karena itu keberadaan
  *   variabel diperiksa dengan `typeof`, yang MELOMPAR galat untuk nama yang
  *   benar-benar belum pernah dideklarasikan.
@@ -658,14 +658,22 @@ export async function jalankanKodeUntukUji(
   pemeriksa: Pemeriksa,
   kode: string,
   /**
-   * Halaman latihan (materi DOM). WAJIB untuk pemeriksa `dom` — tanpa ini
+   * Halaman latihan (materi DOM). WAJIB untuk pemeriksa `dom` � tanpa ini
    * tidak ada DOM yang bisa dijalankan dan pemeriksaan ditolak dengan pesan
    * yang menyebut soal, bukan diluluskan diam-diam.
    */
   panggung?: { html: string; picu?: { selektor: string; jenis: string }[] } | null,
+  /**
+   * Nilai yang disuntikkan ke kode pemain (parameter `new Function`).
+   *
+   * Dipakai `jalan` untuk `dom`, dan dipakai soal M7 untuk memasang `fetch`
+   * tiruan. `undefined` berarti tidak ada suntikan sama sekali � perilaku lama
+   * tidak berubah.
+   */
+  suntikan?: Record<string, unknown>,
 ): Promise<{ lulus: boolean; pesan?: string }> {
   /*
-    PEMERIKSA `jalan` — kode dijalankan SEKALI PER KONDISI.
+    PEMERIKSA `jalan` � kode dijalankan SEKALI PER KONDISI.
 
     Inilah yang membuat materi percabangan bisa diuji jujur: pemain yang
     menulis `if (true) console.log("dewasa")` akan gagal pada kondisi kedua,
@@ -679,7 +687,7 @@ export async function jalankanKodeUntukUji(
 
       /*
         ==================================================================
-        `jalan` DENGAN `harap` BERISI `dom` — CACAT YANG DICEGAH
+        `jalan` DENGAN `harap` BERISI `dom` � CACAT YANG DICEGAH
         ==================================================================
 
         (terukur di docs/_temuan-m6-tulis-mati.md, scripts/_selidik-jalan-panggung.ts)
@@ -689,7 +697,7 @@ export async function jalankanKodeUntukUji(
 
             document.querySelector("#pesan").textContent = "siap"
 
-        Kode itu tidak memakai janji sama sekali — materinya tidak dipelajari —
+        Kode itu tidak memakai janji sama sekali � materinya tidak dipelajari �
         tetapi hasil akhirnya cocok. Terukur: 20 `salahUmum` M6 diterima sebagai
         benar karena pola ini.
 
@@ -705,7 +713,7 @@ export async function jalankanKodeUntukUji(
         Karena itu di sini `dom` di dalam `jalan` dijalankan lewat jalur DOM
         (`periksaDomDiNode`) dengan nilai suntikan yang sama. Yang perlu
         disuntikkan adalah `namaVariabelDiperiksa(satu.harap)` DITAMBAH kunci
-        `satu.dengan` — tanpa yang kedua, nilainya tidak sampai ke pemain.
+        `satu.dengan` � tanpa yang kedua, nilainya tidak sampai ke pemain.
 
         KENAPA TIDAK MERUSAK LEVEL LAIN: terukur 0 dari 50 level `jalan` yang
         sudah ada memakai `panggung` atau `dom` di dalam `harap`
@@ -716,12 +724,15 @@ export async function jalankanKodeUntukUji(
           satu.harap as Extract<Pemeriksa, { tipe: 'dom' | 'banyak' }>,
           kode,
           panggung,
-          satu.dengan,
+          /* Suntikan dari soal DITAMBAH nilai `dengan`, supaya `fetch` tiruan
+             (M7) tetap tersedia di dalam kondisi mana pun. `dengan` menang bila
+             namanya bentrok, karena itu yang menentukan kondisi. */
+          { ...suntikan, ...satu.dengan },
         )
         if (!dalam.lulus) {
           return {
             lulus: false,
-            pesan: `Dengan ${syarat} — ${dalam.pesan ?? 'hasilnya belum sesuai.'}`,
+            pesan: `Dengan ${syarat} � ${dalam.pesan ?? 'hasilnya belum sesuai.'}`,
           }
         }
         continue
@@ -731,14 +742,14 @@ export async function jalankanKodeUntukUji(
       const hasil = await jalankan(kode, namaDiambil, satu.dengan)
 
       if (hasil.galat) {
-        return { lulus: false, pesan: `Dengan ${syarat} — kode berhenti karena galat: ${hasil.galat}` }
+        return { lulus: false, pesan: `Dengan ${syarat} � kode berhenti karena galat: ${hasil.galat}` }
       }
 
       const hasilDalam = periksaLangsung(satu.harap, hasil)
       if (!hasilDalam.lulus) {
         return {
           lulus: false,
-          pesan: `Dengan ${syarat} — ${hasilDalam.pesan ?? 'hasilnya belum sesuai.'}`,
+          pesan: `Dengan ${syarat} � ${hasilDalam.pesan ?? 'hasilnya belum sesuai.'}`,
         }
       }
     }
@@ -746,7 +757,7 @@ export async function jalankanKodeUntukUji(
   }
 
   /*
-    PEMERIKSA `panggil` — kode dijalankan sekali, lalu fungsinya DIPANGGIL
+    PEMERIKSA `panggil` � kode dijalankan sekali, lalu fungsinya DIPANGGIL
     untuk tiap kasus.
 
     KENAPA HARUS MENJALANKAN ULANG PER KASUS, BUKAN SEKALI: fungsi yang memakai
@@ -764,7 +775,7 @@ export async function jalankanKodeUntukUji(
         ==================================================================
 
         `namaVariabelDiperiksa` sengaja TIDAK mengembalikan nama fungsi (lihat
-        komentarnya: "nama FUNGSINYA tetap tidak boleh masuk ke sini" — karena
+        komentarnya: "nama FUNGSINYA tetap tidak boleh masuk ke sini" � karena
         dulu JSON.stringify(fungsi) menghasilkan undefined dan dilaporkan
         "variabel tidak ditemukan").
 
@@ -772,7 +783,7 @@ export async function jalankanKodeUntukUji(
         TIDAK terlihat dari tingkat atas konteks. Satu-satunya cara
         menjangkaunya adalah menyalinnya lewat `pengambil`, dan `pengambil`
         hanya menyalin nama yang ADA di daftar ini. Jadi nama fungsinya wajib
-        ikut — penanganan fungsinya sekarang aman (disalin apa adanya, bukan
+        ikut � penanganan fungsinya sekarang aman (disalin apa adanya, bukan
         di-JSON).
 
         Tanpa ini: P5-1 "Membuat fungsi pertama" GAGAL walau solusinya benar.
@@ -784,7 +795,7 @@ export async function jalankanKodeUntukUji(
       if (hasil.galat) {
         return {
           lulus: false,
-          pesan: `Kalau bahannya ${bahan} — kode berhenti karena galat: ${hasil.galat}`,
+          pesan: `Kalau bahannya ${bahan} � kode berhenti karena galat: ${hasil.galat}`,
         }
       }
 
@@ -792,12 +803,12 @@ export async function jalankanKodeUntukUji(
         Memanggil fungsinya di dalam konteks yang SAMA dengan kode pemain.
 
         ==================================================================
-        FUNGSI PEMAIN HIDUP DI DALAM PEMBUNGKUS async — CACAT YANG DICEGAH
+        FUNGSI PEMAIN HIDUP DI DALAM PEMBUNGKUS async � CACAT YANG DICEGAH
         ==================================================================
 
-        GEJALA TERUKUR (tests/konten.test.ts §8-1, P5-1 "Membuat fungsi pertama"):
+        GEJALA TERUKUR (tests/konten.test.ts �8-1, P5-1 "Membuat fungsi pertama"):
 
-            solusi acuan GAGAL — Fungsi "sapa" belum ada di kodemu.
+            solusi acuan GAGAL � Fungsi "sapa" belum ada di kodemu.
 
         padahal `__kumpul` DIUKUR berisi `sapa` sebagai fungsi dan `sapa()`
         mengembalikan "Halo, petualang!" dengan benar.
@@ -807,12 +818,12 @@ export async function jalankanKodeUntukUji(
             (async function () { <kode pemain> })()
 
         supaya `await` di tingkat atas bisa dipakai (materi M6/M7). Akibatnya
-        `function sapa() {}` dan `const sapa = …` hidup di lingkup FUNGSI itu,
-        sedangkan `vm.runInContext('typeof sapa === "function" …')` berjalan di
+        `function sapa() {}` dan `const sapa = �` hidup di lingkup FUNGSI itu,
+        sedangkan `vm.runInContext('typeof sapa === "function" �')` berjalan di
         TINGKAT ATAS konteks dan tidak melihatnya.
 
         CARA YANG BENAR (dua langkah, bukan satu):
-          1. `pengambil` — yang SUDAH berjalan di dalam pembungkus — menyalin
+          1. `pengambil` � yang SUDAH berjalan di dalam pembungkus � menyalin
              fungsinya ke `globalThis.__fungsi`. Ini tidak boleh memanggilnya:
              memanggil saat pengambilan akan menjalankan efek samping fungsi
              sebelum pemeriksa siap.
@@ -848,14 +859,14 @@ globalThis.__hasil = (function () {
       }
 
       /*
-        FUNGSI YANG TIDAK ADA DISEBUT NAMANYA — dan diperiksa SEBELUM hasilnya.
+        FUNGSI YANG TIDAK ADA DISEBUT NAMANYA � dan diperiksa SEBELUM hasilnya.
 
         Kenapa di sini DAN di `periksaPanggil`: dua jalur ini berbeda.
         - Jalur peramban memakai `periksaPanggil` (menerima hasil per kasus).
-        - Jalur Node (tes & pagar §8) memeriksa langsung di sini, karena ia
+        - Jalur Node (tes & pagar �8) memeriksa langsung di sini, karena ia
           yang memegang hasil panggilannya.
         Tanpa cabang ini, pesannya menjadi "Variabel __hasil seharusnya
-        bertipe number, tetapi string" — menyuruh pemain memeriksa variabel
+        bertipe number, tetapi string" � menyuruh pemain memeriksa variabel
         yang tidak pernah ia tulis. Tes `periksa-panggil.test.ts` menangkapnya.
       */
       if (kembalian === '__bukan_fungsi__') {
@@ -869,7 +880,7 @@ globalThis.__hasil = (function () {
         MEMBACA BENTUK BARU `panggilan`: `{ ok, nilai }` atau `{ ok, alasan }`.
         Sebelum ini `kembalian` adalah nilai mentah, dan pemeriksaan
         "bukan fungsi" dilakukan dengan membandingkan ke string ajaib
-        `'__bukan_fungsi__'` — cara itu tidak bisa membedakan "fungsinya tidak
+        `'__bukan_fungsi__'` � cara itu tidak bisa membedakan "fungsinya tidak
         ada" dari "fungsinya mengembalikan string '__bukan_fungsi__'".
       */
       const bungkus = kembalian as { ok?: boolean; nilai?: unknown; alasan?: string } | undefined
@@ -908,7 +919,7 @@ globalThis.__hasil = (function () {
         const pesan = hasilDalam.pesan ?? 'hasilnya belum sesuai.'
         return {
           lulus: false,
-          pesan: bahan ? `Kalau bahannya ${bahan} — ${pesan}` : pesan,
+          pesan: bahan ? `Kalau bahannya ${bahan} � ${pesan}` : pesan,
         }
       }
     }
@@ -921,7 +932,7 @@ globalThis.__hasil = (function () {
 
     KENAPA DI SINI: ini satu-satunya titik yang tahu apakah level punya
     `panggung`. Pemasangan `document` tiruan pada level tanpa halaman akan
-    membuka DOM di materi variabel/array — materi yang justru tidak
+    membuka DOM di materi variabel/array � materi yang justru tidak
     mengajarkannya, dan pemain bisa mengakalinya dengan `document`.
   */
   const hasil = await jalankan(kode, namaDiambil, {}, undefined, Boolean(panggung))
@@ -931,7 +942,7 @@ globalThis.__hasil = (function () {
   }
 
   /*
-    PEMERIKSA DOM DIJALANKAN ULANG DI ATAS jsdom — BUKAN MEMAKAI `hasil`.
+    PEMERIKSA DOM DIJALANKAN ULANG DI ATAS jsdom � BUKAN MEMAKAI `hasil`.
 
     Kode pemain di atas berjalan di konteks `vm` yang TIDAK punya `document`,
     jadi `hasil` tidak memuat HTML. DOM-nya dijalankan terpisah dengan
@@ -939,7 +950,7 @@ globalThis.__hasil = (function () {
     `document` shim lalu mengirim `html` balik.
   */
   if (pemeriksa.tipe === 'dom') {
-    return periksaDomDiNode(pemeriksa, kode, panggung)
+    return periksaDomDiNode(pemeriksa, kode, panggung, suntikan)
   }
 
   /*
@@ -951,7 +962,7 @@ globalThis.__hasil = (function () {
 
     Sebelum ini cabang di atas hanya menangkap `tipe === 'dom'`. `banyak`
     langsung diteruskan ke `periksaLangsung`, dan di sana anggota `dom` berakhir
-    di `return { lulus: true }` — sehingga level M3 yang memeriksa "teks DAN
+    di `return { lulus: true }` � sehingga level M3 yang memeriksa "teks DAN
     kelas" meluluskan semua jawaban, termasuk kode yang tidak mengubah apa pun.
 
     Karena itu: bila SALAH SATU anggota `banyak` bertipe `dom`, seluruh `banyak`
@@ -959,7 +970,7 @@ globalThis.__hasil = (function () {
 
     Anggota `nilai`/`console` di dalam `banyak` campuran TETAP diperiksa:
     `periksaLangsung` sudah menjalankannya di bawah, tetapi `periksaDomDiNode`
-    lebih dulu kembali — jadi campuran seperti `[nilai, dom]` akan melewatkan
+    lebih dulu kembali � jadi campuran seperti `[nilai, dom]` akan melewatkan
     bagian `nilai`. Untuk mencegahnya, campuran diperiksa DUA kali dengan urutan
     yang tetap: dulu anggota non-dom lewat `periksaLangsung`, baru anggota dom.
   */
@@ -969,7 +980,7 @@ globalThis.__hasil = (function () {
       const hasilDalam = periksaLangsung(satu, hasil)
       if (!hasilDalam.lulus) return hasilDalam
     }
-    return periksaDomDiNode(pemeriksa, kode, panggung)
+    return periksaDomDiNode(pemeriksa, kode, panggung, suntikan)
   }
 
   /*
@@ -984,7 +995,7 @@ globalThis.__hasil = (function () {
  *
  * Dipisah sebagai fungsi `async` karena `jsdom` diimpor dinamis: menjadikan
  * `periksaLangsung` async akan mengubah banyak pemanggil dan membuatnya
- * mengembalikan janji yang mudah lupa di-`await` — kesalahan yang gejalanya
+ * mengembalikan janji yang mudah lupa di-`await` � kesalahan yang gejalanya
  * "selalu lulus".
  */
 async function periksaDomDiNode(
@@ -992,7 +1003,7 @@ async function periksaDomDiNode(
   kode: string,
   panggung?: { html: string; picu?: { selektor: string; jenis: string }[] } | null,
   /**
-   * Nilai yang disuntikkan sebagai parameter `new Function` — dipakai oleh
+   * Nilai yang disuntikkan sebagai parameter `new Function` � dipakai oleh
    * `jalan` yang memeriksa DOM. Lihat catatan di `jalankanDomDiNode`.
    */
   suntikan?: Record<string, unknown>,
@@ -1002,14 +1013,14 @@ async function periksaDomDiNode(
       KENAPA MENOLAK, BUKAN MELULUSKAN:
 
       Level DOM tanpa `panggung` memang tidak bisa diperiksa. Itu kesalahan
-      PENULISAN SOAL, bukan kesalahan pemain, jadi pesannya menyebut soal —
+      PENULISAN SOAL, bukan kesalahan pemain, jadi pesannya menyebut soal �
       bukan menyalahkan kode pemain yang sudah benar.
     */
     return {
       lulus: false,
       pesan:
         'Soal ini memeriksa DOM tetapi tidak punya halaman latihan (panggung). ' +
-        'Itu kesalahan penulisan soal — laporkan, bukan diperbaiki dari kodemu.',
+        'Itu kesalahan penulisan soal � laporkan, bukan diperbaiki dari kodemu.',
     }
   }
 
@@ -1027,7 +1038,7 @@ async function periksaDomDiNode(
   const { periksaDom } = await import('./periksa-dom')
 
   /*
-    `banyak` DIURAI DI SINI — setiap anggota `dom` dijalankan, berurutan.
+    `banyak` DIURAI DI SINI � setiap anggota `dom` dijalankan, berurutan.
 
     ==================================================================
     CACAT YANG DICEGAH (terukur di scripts/_bongkar-banyak-dom.ts)
@@ -1036,12 +1047,12 @@ async function periksaDomDiNode(
     Sebelum ini `periksaDomDiNode` hanya menerima `dom` TINGKAT ATAS. Ketika
     pemeriksanya `banyak` yang berisi `dom`, argumennya sampai ke fungsi ini
     tetapi tidak punya `.selektor`, sehingga pemeriksaan berakhir di
-    `periksaLangsung` → `return { lulus: true }`. Terukur: level "ubah teks DAN
+    `periksaLangsung` ? `return { lulus: true }`. Terukur: level "ubah teks DAN
     kelas" meluluskan kode yang tidak mengubah apa pun, dan bahkan anggota yang
     mustahil lulus pun dilewati.
 
     Yang benar: SEMUA anggota diperiksa, dan yang PERTAMA gagal menentukan
-    pesannya — sama seperti `banyak` untuk `nilai`/`console`, supaya pemain
+    pesannya � sama seperti `banyak` untuk `nilai`/`console`, supaya pemain
     memperbaiki satu hal pada satu waktu, bukan menerima daftar sekaligus.
   */
   if (pemeriksa.tipe === 'banyak') {
@@ -1070,13 +1081,13 @@ async function periksaDomDiNode(
 
         padahal `total` ADA dan `#total` sudah benar. Penyebabnya bukan kode
         pemain: pemeriksa `banyak` menjalankan kode di jsdom, yang tidak
-        menyimpan variabel pemain — jadi anggota `nilai` di sini tidak bisa
+        menyimpan variabel pemain � jadi anggota `nilai` di sini tidak bisa
         dijawab dari `hasilDom` sama sekali.
 
         YANG BENAR: anggota non-dom di dalam `banyak` campuran diperiksa di
         jalur NILAI (bukan DOM), memakai `jalankan()` yang memang menangkap
-        variabel. Karena itu kode dijalankan dua kali — sekali untuk nilai,
-        sekali untuk DOM — dan itu memang perlu: variabel hanya terlihat di
+        variabel. Karena itu kode dijalankan dua kali � sekali untuk nilai,
+        sekali untuk DOM � dan itu memang perlu: variabel hanya terlihat di
         konteks `vm`, DOM hanya terlihat di jsdom.
       */
       if (satu.tipe !== 'dom') {
@@ -1098,12 +1109,12 @@ async function periksaDomDiNode(
   /*
     DUA SUMBER HTML, DAN KENAPA HARUS DUA:
 
-      `html`           — apa yang benar-benar ditulis pemain (atribut apa adanya)
-      `htmlProperti`   — html + `style`/`value` yang diubah lewat PROPER TI
+      `html`           � apa yang benar-benar ditulis pemain (atribut apa adanya)
+      `htmlProperti`   � html + `style`/`value` yang diubah lewat PROPER TI
 
     Pemeriksaan yang menyebut `gaya` atau `nilai` TIDAK akan pernah cocok pada
-    `html`, karena `el.style.color = …` tidak menulis atribut `style` dan
-    `el.value = …` tidak menulis atribut `value`. Tanpa `htmlProperti`, level
+    `html`, karena `el.style.color = �` tidak menulis atribut `style` dan
+    `el.value = �` tidak menulis atribut `value`. Tanpa `htmlProperti`, level
     "ubah warna judul" dan "isi kolom nama" SELALU menolak jawaban benar.
   */
   const html = memakaiProperti(pemeriksa.harapan) ? hasilDom.htmlProperti : hasilDom.html
@@ -1114,7 +1125,7 @@ async function periksaDomDiNode(
  * Apakah harapan ini hanya bisa dibuktikan lewat properti (bukan atribut)?
  *
  * Hanya `gaya` dan `nilai`. `kelas` dan `teks` sudah terlihat di `html` biasa,
- * dan memakai `htmlProperti` untuk keduanya tidak mengubah hasil — tetapi
+ * dan memakai `htmlProperti` untuk keduanya tidak mengubah hasil � tetapi
  * membatasinya membuat sumber datanya jelas terbaca.
  */
 function memakaiProperti(harapan: Record<string, string | number>): boolean {
@@ -1130,9 +1141,9 @@ function memakaiProperti(harapan: Record<string, string | number>): boolean {
  *
  * KENAPA HARUS MENJELAJAH BERSARANG: bentuk yang dipakai M6 adalah
  *
- *     { tipe: 'jalan', jalan: [{ dengan: {…}, harap: { tipe: 'dom', … } }] }
+ *     { tipe: 'jalan', jalan: [{ dengan: {�}, harap: { tipe: 'dom', � } }] }
  *
- * jadi `dom` berada satu tingkat di dalam `harap` — dan `banyak` bisa
+ * jadi `dom` berada satu tingkat di dalam `harap` � dan `banyak` bisa
  * membungkusnya lebih dalam lagi. Pemeriksaan `pemeriksa.tipe === 'dom'` saja
  * akan melewatkannya, dan level seperti itu akan gagal dengan pesan
  * "document is not defined" (terukur di scripts/_selidik-jalan-panggung.ts).
@@ -1157,35 +1168,35 @@ function periksaLangsung(
 ): { lulus: boolean; pesan?: string } {
   /*
     ==================================================================
-    `dom` DI DALAM `banyak` — CACAT YANG DICEGAH DI SINI
+    `dom` DI DALAM `banyak` � CACAT YANG DICEGAH DI SINI
     ==================================================================
 
     GEJALA TERUKUR (scripts/_bongkar-banyak-dom.ts):
 
         periksaDom('#judul', {teks:'Segar'}, htmlSalah)
-          → false  "Teks … seharusnya Segar, tetapi Toko Buah"     ✅ benar
+          ? false  "Teks � seharusnya Segar, tetapi Toko Buah"     ? benar
 
         { tipe:'banyak', semua:[ dom(#judul teks Segar) ] }  dengan kode SALAH
-          → true                                                    ❌ salah
+          ? true                                                    ? salah
 
     Bahkan anggota yang MUSTAHIL lulus pun dilewati:
-        semua:[ dom(#judul teks 'TIDAK-MUNGKIN'), … ]  → lulus = true
+        semua:[ dom(#judul teks 'TIDAK-MUNGKIN'), � ]  ? lulus = true
 
     Sebabnya: `periksaLangsung` adalah fungsi SINKRON, dan `periksaDom`
     `async` (di Node ia memuat jsdom). Fungsi ini dulu berakhir dengan
 
-        // Pemeriksa DOM ditangani `periksaDomDiNode` (async). — lihat di atas.
+        // Pemeriksa DOM ditangani `periksaDomDiNode` (async). � lihat di atas.
         return { lulus: true }
 
     Itu benar untuk `dom` TINGKAT ATAS (ditangani lebih dulu di
     `jalankanKodeUntukUji`). Tetapi `banyak` memanggil `periksaLangsung` untuk
-    SETIAP anggotanya — termasuk anggota `dom` — dan anggota itu jatuh ke
+    SETIAP anggotanya � termasuk anggota `dom` � dan anggota itu jatuh ke
     `return { lulus: true }`. Tanpa perbaikan ini, setiap level M3 yang
     memeriksa DUA hal ("ubah teks DAN tambah kelas") meluluskan SEMUA jawaban,
     termasuk kode kosong.
 
     ==================================================================
-    MENGAPA `false`, BUKAN `throw` — DIUKUR, BUKAN DIDUGA
+    MENGAPA `false`, BUKAN `throw` � DIUKUR, BUKAN DIDUGA
     ==================================================================
 
     Percobaan pertama MELEMPAR galat dari sini. Akibatnya bukan menjadi
@@ -1193,13 +1204,13 @@ function periksaLangsung(
     `nilai`/`panggil` yang tadinya lulus jadi merah.
 
     Penyebabnya: `periksaLangsung` dipanggil DARI DALAM `vm.runInContext`
-    (`periksaLangsung` → ... lihat `periksaDomDiNode`/`jalankanKodeUntukUji`
+    (`periksaLangsung` ? ... lihat `periksaDomDiNode`/`jalankanKodeUntukUji`
     yang dijalankan lewat konteks `vm`), sehingga `VMError` yang dilempar di
     sini merambat sebagai galat SKRIP PEMAIN. Skrip pemain dibungkus
 
-        globalThis.__selesai = (async function () { … })().then(…)
+        globalThis.__selesai = (async function () { � })().then(�)
 
-    dan galat dari pembungkus itu berakhir sebagai "galat kode pemain" —
+    dan galat dari pembungkus itu berakhir sebagai "galat kode pemain" �
     menutupi hasil pemeriksaan yang sebenarnya. Terukur: `nama = "Budi"`
     (yang harus DITOLAK) malah LULUS.
 
@@ -1214,7 +1225,7 @@ function periksaLangsung(
       lulus: false,
       pesan:
         'Pemeriksa DOM harus dijalankan lewat jalur DOM, bukan jalur biasa. ' +
-        'Ini kesalahan mesin pada soal, bukan kesalahan kodemu — laporkan, jangan diperbaiki dari kodemu.',
+        'Ini kesalahan mesin pada soal, bukan kesalahan kodemu � laporkan, jangan diperbaiki dari kodemu.',
     }
   }
 
@@ -1243,7 +1254,7 @@ function periksaLangsung(
     /*
       `banyak` boleh berisi pemeriksa `console` MAUPUN `nilai`. Sebelum ini,
       isinya selalu diperlakukan sebagai `nilai` (`satu.nama`, `satu.harapan`),
-      sehingga anggota `console` dibaca sebagai variabel bernama "undefined" —
+      sehingga anggota `console` dibaca sebagai variabel bernama "undefined" �
       solusi yang BENAR pun ditolak dengan pesan yang membingungkan.
       Rekursi ke `periksaLangsung` membuat tiap anggota ditangani sesuai tipenya.
     */
@@ -1256,7 +1267,7 @@ function periksaLangsung(
 
   if (pemeriksa.tipe === 'nilai') {
     /*
-      `__hasil` BUKAN VARIABEL PEMAIN — kalimatnya harus berbentuk lain.
+      `__hasil` BUKAN VARIABEL PEMAIN � kalimatnya harus berbentuk lain.
 
       Sandbox menyimpan nilai kembalian fungsi ke `__hasil` supaya pemeriksa
       `nilai` bisa membacanya. Pemain tidak pernah menulis nama itu. Aturan ini
@@ -1280,19 +1291,19 @@ function periksaLangsung(
 
     /*
       ==================================================================
-      ARRAY DAN OBJECT DIBANDINGKAN ISI-NYA — SAMA PERSIS DENGAN periksa.ts
+      ARRAY DAN OBJECT DIBANDINGKAN ISI-NYA � SAMA PERSIS DENGAN periksa.ts
       ==================================================================
       Jalur ini (Node, untuk tes) dan `bandingkanNilai` di periksa.ts (peramban)
       WAJIB berperilaku identik: pemain bisa melihat pesan dari salah satunya
       tergantung ia bermain atau menjalankan tes.
 
-      CACAT YANG DICEGAH — terukur:
+      CACAT YANG DICEGAH � terukur:
           Variabel "buah" seharusnya ["apel","mangga","jeruk"],
           tetapi ["apel","mangga","jeruk"].
       Dua nilai yang tercetak sama dinyatakan berbeda, karena `!==` pada
       array/object membandingkan ALAMAT, bukan isi. Tanpa perbaikan di sini,
-      `tests/konten.test.ts` §8-1 akan menolak setiap solusi acuan P6/P7 yang
-      menghasilkan daftar — padahal jawabannya benar.
+      `tests/konten.test.ts` �8-1 akan menolak setiap solusi acuan P6/P7 yang
+      menghasilkan daftar � padahal jawabannya benar.
     */
     const harapan = pemeriksa.harapan as unknown
     const keduanyaWadah =
@@ -1341,7 +1352,7 @@ function periksaLangsung(
 
     Cadangan itulah yang dulu meluluskan SEMUA jawaban untuk tipe yang tidak
     tertangani (`dom` di dalam `banyak`). Tipe yang tidak dikenal sekarang
-    dilaporkan sebagai gagal dengan pesan jelas — aman, dan tetap terlihat.
+    dilaporkan sebagai gagal dengan pesan jelas � aman, dan tetap terlihat.
   */
   return {
     lulus: false,

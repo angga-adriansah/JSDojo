@@ -570,6 +570,14 @@ export async function jalankanPemeriksa(
    * datang lewat `keluaran.html`.
    */
   panggung?: { html: string; picu?: { selektor: string; jenis: string }[] } | null,
+  /**
+   * Nilai yang disuntikkan ke kode pemain sebagai parameter `new Function`.
+   *
+   * HANYA dipakai jalur tes dan pemeriksa `jalan` — tidak dipakai di peramban.
+   * Dipakai M7 untuk memasang `fetch` tiruan tanpa memberi sandbox akses
+   * jaringan sungguhan (lihat docs/_keputusan-m7-fetch.md).
+   */
+  suntikan?: Record<string, unknown>,
 ): Promise<HasilPeriksa> {
   if (keluaran?.galat) {
     return { lulus: false, pesan: `Kode berhenti karena galat: ${keluaran.galat}` }
@@ -580,7 +588,7 @@ export async function jalankanPemeriksa(
   // yang hanya hidup di lingkungan tes (lihat `jalankanKodeUntukUji`).
   if (!keluaran) {
     const { jalankanKodeUntukUji } = await import('./jalankan-uji')
-    const hasil = await jalankanKodeUntukUji(pemeriksa, kode, panggung)
+    const hasil = await jalankanKodeUntukUji(pemeriksa, kode, panggung, suntikan)
     return hasil
   }
 
