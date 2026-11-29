@@ -192,7 +192,7 @@ for (const modul of semuaModul) {
         level itu kehilangan latihannya.
       */
       const sama = modul.level
-        .filter((l) => l.penjelasan?.contoh.kode.trim() === l.solusiAcuan.trim())
+        .filter((l) => (l.penjelasan?.contoh?.kode ?? '').trim() === l.solusiAcuan.trim())
         .map((l) => l.nomor)
       expect(sama).toEqual([])
     })

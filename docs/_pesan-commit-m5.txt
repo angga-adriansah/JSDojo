@@ -1,0 +1,55 @@
+M5: Event - 35 level, 10 tahap (MID, materi ke-5)
+
+MATERI (content/daftar-materi.ts): "Merespons klik, ketikan, dan formulir -
+termasuk memvalidasi isian pemain."
+
+35 level, 10 tahap: klik dasar, klik berulang & menghitung, beberapa tombol,
+ketikan & nilai kolom, validasi formulir, submit yang menghitung, klik yang
+mengubah daftar, beberapa pendengar & melepasnya, menilai jawaban & menambah
+baris, beberapa kejadian & ujian.
+
+DUA CACAT DITEMUKAN SEBELUM MATERI DITULIS
+
+1. `picu` mengirim kejadian TANPA NILAI. `__picu` memanggil
+   `dispatchEvent({ jenis })` dan jalur Node memakai `new Event(jenis)`, jadi
+   `e.target.value` SELALU "". Empat bentuk "isian" pertama di
+   scripts/_cek-api-m5.ts GAGAL padahal kodenya benar. Kalau 35 level ditulis
+   begitu, pemain menulis jawaban benar lalu disalahkan. Dua pola yang terbukti
+   dan hanya itu yang dipakai:
+     (A) nilai sudah ada di atribut HTML fixture, soal memicu kejadiannya;
+     (B) kode pemain mengisi `.value` lebih dulu, soal memicu.
+   Pemain TIDAK diajari memanggil `dispatchEvent` sendiri: di jalur Node ia
+   melempar "parameter 1 is not of type 'Event'".
+
+2. `<form>` tidak ada di TAG_DIDUKUNG, padahal seluruh materi Event butuh
+   formulir. Ditambahkan setelah DIBUKTIKAN lewat SKRIP_SHIM_DOM (jalur peramban
+   pemain), bukan jsdom: tes berjalan di jsdom yang punya `form`, sehingga
+   "lulus di tes" tidak membuktikan apa pun tentang layar pemain.
+
+GERBANG BARU
+
+- `periksaPicuPanggung` (src/lib/panggung-dom.ts): selektor `picu` yang salah
+  ketik tidak menimbulkan galat apa pun - ia hanya membuat level MUSTAHIL dan
+  menyalahkan jawaban yang benar. Sekarang setiap picu wajib menunjuk elemen
+  yang ada, dengan jenis kejadian yang dikenal.
+- Gerbang `picu` di tests/panggung-semua-materi.test.ts (6 tes, dari 5).
+- `contoh.kode` opsional-safe di tests/adegan-semua-materi.test.ts: level tanpa
+  `contoh` membuat tes itu melempar TypeError, bukan melaporkan level mana yang
+  bermasalah.
+
+TIDAK TEMPLATETAN: 20 halaman unik untuk 35 level, maksimal 4 level per halaman.
+Setiap tahap punya halaman sendiri yang nyambung dengan soalnya: lampu kamar,
+loket antrean, papan skor, kolom nama, pendaftaran, kasir, daftar tugas, pemilih
+warna, kuis, keranjang pesanan, pemantau suhu, toko, perpustakaan.
+
+VERIFIKASI
+
+- npx vitest run: 31 berkas / 535 tes lulus
+- scripts/_cek-api-m5.ts: 20 bentuk positif + 8 kontrol negatif, 0 gagal
+- scripts/_rapor-m5.ts: BERSIH - 35 level lolos di jalur SHIM (peramban),
+  bukan hanya jsdom
+- scripts/_kontrol-picu-m5.ts: 3/3 cacat tertangkap, kontrol positif bersih
+- scripts/_sebaran-halaman-m5.ts: 20 halaman unik, tidak ada yang >4x
+- scripts/_rapor-m3.ts dan _rapor-m4.ts tetap BERSIH (tidak ada regresi)
+- scripts/_kontrol-panggung.mjs: 3/3 cacat tertangkap
+- npx tsc --noEmit bersih untuk semua berkas M5

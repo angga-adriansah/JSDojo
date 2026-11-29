@@ -35,7 +35,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { semuaModul } from '@konten/index'
-import { periksaHtmlPanggung, periksaSelektorPanggung } from '@/lib/panggung-dom'
+import { periksaHtmlPanggung, periksaPicuPanggung, periksaSelektorPanggung } from '@/lib/panggung-dom'
 
 describe('panggung semua materi DOM', () => {
   /*
@@ -69,6 +69,27 @@ describe('panggung semua materi DOM', () => {
     for (const { modul, level } of denganPanggung) {
       const p = level.panggung!
       const masalah = periksaSelektorPanggung(p.html, p.elemen)
+      for (const m of masalah) salah.push(`${modul.kode} L${level.nomor}: ${m}`)
+    }
+    expect(salah).toEqual([])
+  })
+
+  /*
+    GERBANG `picu` — materi Event (M5).
+
+    `picu` adalah SATU-SATUNYA sebab pendengar pemain berjalan. Selektor yang
+    salah ketik di sana tidak menimbulkan galat apa pun: `querySelector`
+    mengembalikan `null`, tidak ada yang dipanggil, halaman tidak berubah, dan
+    pemain yang menulis jawaban BENAR pun disalahkan. Tanpa gerbang ini, seluruh
+    35 level M5 bisa ditulis dengan selektor picu yang salah dan tetap "lulus"
+    di semua tes lain.
+  */
+  it('setiap picu menunjuk elemen yang ada dan jenis kejadian yang dikenal', () => {
+    const salah: string[] = []
+    for (const { modul, level } of denganPanggung) {
+      const p = level.panggung!
+      if (!p.picu || p.picu.length === 0) continue
+      const masalah = periksaPicuPanggung(p.html, p.picu)
       for (const m of masalah) salah.push(`${modul.kode} L${level.nomor}: ${m}`)
     }
     expect(salah).toEqual([])
