@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Satu level: adegan makhluk hidup, instruksi, editor, JALANKAN, dan asisten.
  *
  * URUTAN TATA LETAK — dan alasannya:
@@ -645,17 +645,25 @@ export function HalamanLevel({ materi, nomor }: Props) {
             baru — dan di sana `ml-auto` tidak lagi berarti apa-apa, jadi tetap
             wajar.
 
-            `lg:pr-14` SIAPA YANG PUNYA MASALAH INI (terukur di peramban):
+            `pr-14` DI SEMUA LEBAR, BUKAN HANYA `lg` (perbaikan terukur).
               tombol SIANG/MALAM dipasang `fixed right-3 top-[68px]` oleh
-              `layout.tsx`, jadi ia MELAYANG di atas isi halaman. Di level P2-5
-              tombol "Level 6: Pangkat" berakhir di x=1405 sementara tombol tema
-              mulai di x=1392 — keduanya bertumpuk 13px, dan yang di atas
-              (tema, z-40) menangkap klik. Pemain tidak bisa pindah level.
+              `layout.tsx`, jadi ia MELAYANG di atas isi halaman.
 
-              Ruang 56px hanya diberikan di layar lebar, karena di layar sempit
-              tombol tema sudah turun ke bawah panah dan tidak bertabrakan.
+              RIWAYAT: dulu ruang 56px hanya diberikan di `lg`, dengan alasan
+              "di layar sempit tombol tema sudah turun ke bawah panah dan tidak
+              bertabrakan". ALASAN ITU TERBUKTI SALAH saat diukur di layar
+              390px lewat Chrome DevTools Protocol:
+
+                tombol tema        x=342 y=68  36x36  -> kanan 378
+                tombol BERIKUTNYA  x=212 y=103 143x46 -> kanan 355
+                tumpang tindih     13px x 1px
+
+              Hanya 1px tingginya, tetapi cukup untuk menangkap klik di sudut
+              kanan-atas panah — dan terlihat jelas di tangkapan layar karena
+              bayangan keras tombol. Karena itu `pr-14` sekarang berlaku di
+              SEMUA lebar: panah selalu berhenti 56px sebelum tepi kanan.
           */}
-          <div className="ml-auto flex items-center gap-2 lg:pr-14">
+          <div className="ml-auto flex items-center gap-2 pr-14">
             {nomor > 1 && (
               <TautanTombol
                 href={`/level/${materi.kode}-${nomor - 1}`}

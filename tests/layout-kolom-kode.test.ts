@@ -149,6 +149,31 @@ describe('Maskot asisten — kiri bawah, tidak menutupi kolom kode', () => {
   })
 })
 
+describe('Kepala level — tombol panah tidak bertabrakan dengan tombol tema', () => {
+  const halaman = baca('src/components/HalamanLevel.tsx')
+
+  it('memberi ruang 56px di SEMUA lebar layar, bukan hanya lg', () => {
+    /*
+      CACAT YANG DIKUNCI (terukur lewat Chrome DevTools Protocol di 390px):
+
+        tombol tema        x=342 y=68  36x36  -> kanan 378
+        tombol BERIKUTNYA  x=212 y=103 143x46 -> kanan 355
+        tumpang tindih     13px x 1px
+
+      Tombol tema dipasang `fixed right-3 top-[68px]` oleh `layout.tsx`; ia
+      MELAYANG di atas isi halaman. Dulu ruang 56px (`pr-14`) hanya diberikan
+      di `lg`, dan komentarnya menyatakan "di layar sempit tombol tema sudah
+      turun ke bawah panah dan tidak bertabrakan". Pengukuran membuktikan
+      pernyataan itu SALAH.
+
+      Sesudah `pr-14` berlaku di semua lebar: tumpang tindih 0px2 di 390px
+      DAN di 1440px (diukur ulang).
+    */
+    expect(halaman).toContain('ml-auto flex items-center gap-2 pr-14')
+    expect(halaman).not.toContain('ml-auto flex items-center gap-2 lg:pr-14')
+  })
+})
+
 describe('Maskot — tanah selebar naganya', () => {
   const maskot = baca('src/components/Maskot.tsx')
 
