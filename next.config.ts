@@ -145,6 +145,48 @@ const nextConfig: NextConfig = {
   */
   poweredByHeader: false,
 
+  /*
+    ==================================================================
+    PAGAR TERUKUR: `jsdom` TIDAK BOLEH MASUK BUNDEL PERAMBAN
+    ==================================================================
+
+    `jsdom` adalah paket Node. Ia menarik `fs`, `net`, `tls`, dan
+    `child_process`, dan ketiganya tidak ada di peramban. Kalau jejaknya sampai
+    ke sana, `npm run build` GAGAL TOTAL — bukan satu halaman rusak, tetapi
+    SELURUH aplikasi tidak bisa di-deploy. Terukur:
+
+        Error: Turbopack build failed with 9 errors:
+        Module not found: Can't resolve 'child_process' / 'fs' / 'net' / 'tls'
+        Import traces:
+          #2 [Client Component Browser]:
+            ./node_modules/jsdom/lib/api.js
+            -> ./src/lib/panggung-node.ts
+            -> ./src/lib/jalankan-uji.ts -> ./src/lib/periksa.ts
+            -> ./src/components/HalamanLevel.tsx
+
+    `tsc` dan `vitest` TIDAK menangkapnya: keduanya berjalan di Node, tempat
+    `fs`/`net`/`tls` memang ada. Karena itu `npm run build` WAJIB jadi bagian
+    dari gerbang sebelum deploy, bukan hanya tes.
+
+    KENAPA DI-*ALIAS* PADA NAMA PAKET, BUKAN PADA BERKAS KITA: impor dinamis
+    (`await import('./jalankan-uji')`) tetap ditelusuri Turbopack. Sudah
+    dicoba men-*alias* berkas kita sendiri ('./periksa-server'), dan build
+    TETAP gagal karena bentuk specifier lain tidak kena. Men-*alias* `jsdom`
+    menangkap sumber masalahnya dari jalur mana pun ia ditarik.
+
+    Kondisi `browser` mengikuti dokumentasi Next.js 16: paket diganti modul
+    kosong HANYA untuk bundel peramban, sehingga jalur server tetap memakai
+    jsdom sungguhan. `serverExternalPackages` di bawah melengkapinya di sisi
+    server (jsdom tidak di-bundle, tetap di-`require` saat berjalan).
+  */
+  turbopack: {
+    resolveAlias: {
+      jsdom: { browser: './src/lib/modul-kosong.ts' },
+    },
+  },
+
+  serverExternalPackages: ['jsdom'],
+
   async headers() {
     return [
       {
