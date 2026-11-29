@@ -83,34 +83,185 @@ function ubahKeTeks(nilai: unknown): string {
  * dan itu memang benar: metode itu tidak dikenal shim peramban juga, jadi
  * pemain harus tahu lebih awal.
  */
-function buatDokumenTiruan(): Record<string, unknown> {
-  const simpul = (): Record<string, unknown> => ({
-    textContent: '',
-    innerHTML: '',
-    style: {},
-    classList: { add() {}, remove() {}, contains: () => false },
-    appendChild() {},
-    removeChild() {},
-    remove() {},
-    setAttribute() {},
-    getAttribute: () => null,
-    addEventListener() {},
-    removeEventListener() {},
-  })
+export function buatDokumenTiruan(): Record<string, unknown> {
+  /*
+    KUMPULAN HASIL HARUS BISA DIBERI INDEKS.
+
+    `querySelectorAll` dulu mengembalikan `[]` — kosong. Akibat terukur: solusi
+    acuan M3 level 20 ("Memilih satu dari kumpulan") gagal dengan "Cannot set
+    properties of undefined (setting 'textContent')", karena `semuaKarya[1]`
+    tidak ada. Padahal di peramban jawaban itu BENAR.
+
+    Sekarang ia mengembalikan 8 simpul tiruan: cukup untuk indeks mana pun yang
+    wajar dipakai materi (M3 memakai paling jauh `[2]`). Angka ini sengaja
+    BUKAN tak terbatas — indeks di luar kumpulan sungguhan memang `undefined`
+    di peramban, dan pemain harus melihat galatnya, bukan lolos diam-diam.
+
+    Panjangnya tidak dipakai untuk memeriksa apa pun: pemeriksaan tetap
+    dilakukan pada HTML dari jsdom.
+  */
+  const NILAI_SIMPUL_TIRUAN = 8
+
+  /*
+    SIMPUL HARUS DIINGAT PER SELEKTOR — BUKAN DIBUAT BARU TIAP PANGGILAN.
+
+    Awalnya setiap `querySelector` mengembalikan objek BARU. Akibat terukur:
+    solusi acuan M5 level 24 ("Melepas pendengar") GAGAL, dengan pesan yang
+    menyesatkan — "#kotak seharusnya Kotak, tetapi Merah". Pemain memanggil
+
+        document.querySelector("#merah").addEventListener("click", saatMerah)
+        document.querySelector("#merah").removeEventListener("click", saatMerah)
+
+    dan karena kedua panggilan mendapat objek BERBEDA, pendengar yang dilepas
+    bukan pendengar yang dipasang. Di peramban keduanya menunjuk elemen yang
+    SAMA, jadi jawaban itu benar.
+
+    Jadi simpul di sini diingat per kunci selektor, dan pendengar disimpan per
+    simpul: memasang lalu melepas benar-benar mencabut, persis seperti shim.
+  */
+  const ingatan = new Map<string, Record<string, unknown>>()
+
+  /*
+    LENGKAPI SAMA DENGAN SHIM PERAMBAN.
+
+    `toggle` dulu TIDAK ada di sini, sementara di `shim-dom.ts` ia ada. Akibat
+    terukur: solusi acuan M3 level 11 ("Membalik kelas") lulus di peramban
+    tetapi GAGAL di rapor dengan "classList.toggle is not a function" — level
+    yang mustahil, karena pemeriksa menyalahkan kode yang benar.
+
+    Aturan yang dipakai: setiap metode yang ADA di shim harus ADA di sini,
+    karena pemain menulis untuk shim. Sebaliknya, metode yang TIDAK ada di shim
+    tidak boleh ada di sini — kalau ada, pemain bisa memakainya, lulus di
+    rapor, lalu gagal di peramban.
+  */
+  let kelasTiruan = ''
+  const daftarKelas = (): string[] => kelasTiruan.split(/\s+/).filter(Boolean)
+
+  /** Pendengar per simpul — supaya pasang lalu lepas benar-benar mencabut. */
+  const pendengarSimpul = new Map<Record<string, unknown>, Record<string, unknown[]>>()
+
+  const simpul = (): Record<string, unknown> => {
+    const aku: Record<string, unknown> = {
+      textContent: '',
+      innerHTML: '',
+      style: {},
+      classList: {
+        add(k: string) {
+          const d = daftarKelas()
+          if (!d.includes(k)) d.push(k)
+          kelasTiruan = d.join(' ')
+        },
+        remove(k: string) {
+          kelasTiruan = daftarKelas()
+            .filter((x) => x !== k)
+            .join(' ')
+        },
+        contains: (k: string) => daftarKelas().includes(k),
+        toggle(k: string) {
+          if (daftarKelas().includes(k)) {
+            kelasTiruan = daftarKelas()
+              .filter((x) => x !== k)
+              .join(' ')
+            return false
+          }
+          const d = daftarKelas()
+          d.push(k)
+          kelasTiruan = d.join(' ')
+          return true
+        },
+      },
+      /*
+        SELURUH METODE YANG ADA DI SHIM PERAMBAN HARUS ADA DI SINI.
+
+        Berkas ini tidak bisa mengimpor `shim-dom.ts` (bentuknya string JS untuk
+        Web Worker), jadi daftarnya ditulis ulang — dan daftar yang ditulis ulang
+        SELALU menyimpang cepat atau lambat. Terukur: tiga level mustahil dibaca
+        sebagai "kode pemain salah" padahal jawabannya benar:
+
+          M3 L11  classList.toggle is not a function
+          M3 L20  Cannot set properties of undefined (setting 'textContent')
+          M4 L7   menu.insertBefore is not a function
+
+        Pagar `tests/panggung-semua-materi.test.ts` sekarang membandingkan daftar
+        di sini dengan daftar di shim, sehingga penyimpangan berikutnya tertangkap
+        sebagai kesalahan mesin — bukan sebagai kesalahan pemain.
+      */
+      getAttribute: () => null,
+      setAttribute() {},
+      removeAttribute() {},
+      querySelector: () => simpul(),
+      querySelectorAll: () => Array.from({ length: NILAI_SIMPUL_TIRUAN }, () => simpul()),
+      getElementsByTagName: () => Array.from({ length: NILAI_SIMPUL_TIRUAN }, () => simpul()),
+      appendChild: (anak: unknown) => anak,
+      insertBefore: (baru: unknown) => baru,
+      removeChild: (anak: unknown) => anak,
+      remove() {},
+      replaceChildren() {},
+      addEventListener(jenis: string, fungsi: unknown) {
+        if (!pendengarSimpul.has(aku)) pendengarSimpul.set(aku, {})
+        const daftar = pendengarSimpul.get(aku)!
+        if (!daftar[jenis]) daftar[jenis] = []
+        daftar[jenis].push(fungsi)
+      },
+      removeEventListener(jenis: string, fungsi: unknown) {
+        const daftar = pendengarSimpul.get(aku)
+        if (!daftar || !daftar[jenis]) return
+        const pos = daftar[jenis].indexOf(fungsi)
+        if (pos !== -1) daftar[jenis].splice(pos, 1)
+      },
+      dispatchEvent: () => true,
+    }
+    return aku
+  }
+
+  /** Simpul yang SAMA untuk selektor yang sama — seperti di peramban. */
+  const simpulUntuk = (kunci: string): Record<string, unknown> => {
+    const ada = ingatan.get(kunci)
+    if (ada) return ada
+    const baru = simpul()
+    ingatan.set(kunci, baru)
+    return baru
+  }
 
   const dokumen = simpul()
-  dokumen.querySelector = () => simpul()
-  dokumen.querySelectorAll = () => []
-  dokumen.getElementById = () => simpul()
-  dokumen.getElementsByTagName = () => []
+  /*
+    KUMPULAN HASIL HARUS BISA DIBERI INDEKS.
+
+    `querySelectorAll` dulu mengembalikan `[]` — kosong. Akibat terukur: solusi
+    acuan M3 level 20 ("Memilih satu dari kumpulan") gagal dengan "Cannot set
+    properties of undefined (setting 'textContent')", karena `semuaKarya[1]`
+    tidak ada. Padahal di peramban jawaban itu BENAR.
+
+    Sekarang ia mengembalikan 8 simpul tiruan: cukup untuk indeks mana pun yang
+    wajar dipakai materi (M3 memakai paling jauh `[2]`). Angka ini sengaja
+    BUKAN tak terbatas — indeks di luar kumpulan sungguhan memang `undefined`
+    di peramban, dan pemain harus melihat galatnya, bukan lolos diam-diam.
+
+    Panjangnya tidak dipakai untuk memeriksa apa pun: pemeriksaan tetap
+    dilakukan pada HTML dari jsdom.
+
+    `querySelector`/`getElementById` memakai `simpulUntuk` supaya selektor yang
+    SAMA memberi simpul yang SAMA — syarat agar pasang-lalu-lepas pendengar
+    (M5 level 24) bekerja.
+  */
+  dokumen.querySelector = (selektor: string) => simpulUntuk(String(selektor))
+  dokumen.querySelectorAll = (selektor: string) =>
+    Array.from({ length: NILAI_SIMPUL_TIRUAN }, (_, i) =>
+      simpulUntuk(`${String(selektor)}[${i}]`),
+    )
+  dokumen.getElementById = (id: string) => simpulUntuk(`#${String(id)}`)
+  dokumen.getElementsByTagName = (tag: string) =>
+    Array.from({ length: NILAI_SIMPUL_TIRUAN }, (_, i) =>
+      simpulUntuk(`${String(tag)}[${i}]`),
+    )
   dokumen.createElement = () => simpul()
   dokumen.createTextNode = () => simpul()
-  dokumen.body = simpul()
-  dokumen.documentElement = simpul()
+  dokumen.body = simpulUntuk('#body')
+  dokumen.documentElement = simpulUntuk('#html')
   return dokumen
 }
 
-function jalankan(
+async function jalankan(
   kode: string,
   namaYangDiambil: string[],
   dengan: Record<string, unknown> = {},
@@ -158,7 +309,7 @@ function jalankan(
    * tidak bisa memakai `document` di materi yang tidak mengajarkannya.
    */
   pakaiDokumenTiruan = false,
-): HasilJalan {
+): Promise<HasilJalan> {
   const log: string[] = []
   const nilai: Record<string, unknown> = {}
 
@@ -180,6 +331,24 @@ function jalankan(
     // P1–M7. Percobaan memakai yang tidak ada akan melempar galat, dan itu
     // memang yang diinginkan.
   } as Record<string, unknown>
+
+  /*
+    `setTimeout`/`clearTimeout` HANYA UNTUK PEMBUNGKUS, BUKAN UNTUK PEMAIN.
+
+    Penunggu di bawah butuh batas waktu nyata, dan konteks `vm` tidak punya
+    `setTimeout` sama sekali (terukur: ReferenceError di `__tunggu`).
+
+    Dipasang di `kotak` — yang menjadi properti konteks `vm` — sehingga ikut
+    terlihat oleh kode pemain. Itu TIDAK diinginkan untuk materi M6 di jalur
+    tes: timer nyata membuat PERIKSA bergantung waktu dinding dan hasilnya
+    tidak deterministik. Karena itu materi M6 memakai timer MAYA, dan
+    `setTimeout` untuk pemain dipasang terpisah di `shim-dom.ts` (jalur
+    peramban) serta oleh panggung (jalur Node).
+
+    Yang dipakai pembungkus cukup versi Node di luar konteks, jadi aman.
+  */
+  ;(kotak as Record<string, unknown>).__setTimeout = setTimeout
+  ;(kotak as Record<string, unknown>).__clearTimeout = clearTimeout
 
   if (pakaiDokumenTiruan) {
     kotak.document = buatDokumenTiruan()
@@ -327,11 +496,46 @@ function jalankan(
     )
     .join('\n')
 
+  /*
+    PENUNGGU YANG BENAR-BENAR DITUNGGU.
+
+    Dua hal harus dipenuhi sekaligus, dan keduanya pernah gagal:
+
+    1. Harus menunggu janji `__selesai` SELESAI, bukan sekadar memberi beberapa
+       putaran microtask. Karena itu yang ditunggu adalah janji itu sendiri.
+    2. Harus berhenti walau janji TIDAK PERNAH selesai (mis.
+       `new Promise(() => {})`), supaya tes tidak menggantung.
+
+    Kalau batas waktu tercapai lebih dulu, itu BUKAN galat pemain: kode yang
+    menunggu sesuatu yang tidak pernah datang memang tidak bisa diperiksa, dan
+    pesannya harus menyebut sebabnya, bukan menyalahkan variabel yang kosong.
+
+    CATATAN PENULISAN: komentar ini harus berada DI LUAR template literal di
+    bawah. Backtick di dalam template literal menutup stringnya, dan itu sudah
+    membuat berkas ini gagal diurai sekali.
+  */
   const program = `globalThis.__kumpul = {};
+globalThis.__galatPemain = null;
 globalThis.__selesai = (async function () {
 ${kodeFinal}
 ${pengambil}
-})().then(function () { return null }, function (e) { return e && e.message ? e.message : String(e) });
+})().then(function () { return null }, function (e) {
+  globalThis.__galatPemain = e && e.message ? e.message : String(e);
+  return null;
+});
+globalThis.__tunggu = function () {
+  var BATAS = ${BATAS_MS};
+  return new Promise(function (selesai) {
+    var sudah = false;
+    var akhiri = function () { if (sudah) return; sudah = true; selesai(); };
+    var pengawas = globalThis.__setTimeout(akhiri, BATAS);
+    globalThis.__selesai.then(
+      function () { globalThis.__clearTimeout(pengawas); akhiri(); },
+      function () { globalThis.__clearTimeout(pengawas); akhiri(); }
+    );
+  });
+};
+globalThis.__galatAsync = function () { return globalThis.__galatPemain || null; };
 `
 
   try {
@@ -343,51 +547,51 @@ ${pengambil}
   }
 
   /*
-    MENUNGGU JANJI SELESAI — dengan batas waktu.
+    MENUNGGU JANJI SELESAI — DAN KALI INI BENAR-BENAR DITUNGGU.
 
-    Kode pemain boleh berisi await. Kita harus menunggu janji `__selesai`
-    selesai SEBELUM variabelnya dibaca, kalau tidak semua nilai masih kosong
-    (gejala: "Variabel … tidak ditemukan" padahal kodenya benar).
+    ==================================================================
+    CACAT YANG DICEGAH (terukur: SELURUH await dan .then gagal)
+    ==================================================================
+
+    Versi sebelumnya menyimpan penunggu ke `kotak.__tunggu` lalu LANGSUNG
+    membaca variabel. `__tunggu` tidak pernah di-await oleh siapa pun — grep
+    menemukan dua penulis dan NOL pembaca. Akibatnya janji pemain hanya
+    ditunggu oleh microtask yang kebetulan sempat berjalan sebelum pembacaan.
+
+    Terukur di scripts/_selidik-tunggu.ts, jawaban BENAR ditolak:
+
+        let hasil = 0
+        await Promise.resolve()
+        hasil = 7                    ->  "Variabel hasil tidak ditemukan"
+
+    bahkan `.then` TUNGGAL pun gagal, bukan hanya yang berantai seperti
+    tercatat sebelumnya. Artinya SELURUH materi M6 (Promise & await) mustahil
+    diselesaikan, dan pesannya menyalahkan pemain ("variabel tidak ditemukan")
+    padahal variabelnya ada — hanya belum sempat diisi.
+
+    `jalankan` sekarang `async` supaya bisa benar-benar menunggu. Ini bukan
+    pilihan gaya: satu-satunya cara menunggu microtask adalah memberi kendali
+    kembali ke event loop, dan itu hanya bisa dari fungsi async.
   */
   const janji = kotak.__selesai as Promise<string | null> | undefined
+  let galatAsync: string | null = null
   if (janji && typeof janji.then === 'function') {
-    let galatAsync: string | null = null
-    let selesai = false
-    janji
-      .then((g) => {
-        galatAsync = g
-        selesai = true
-      })
-      .catch((e) => {
-        galatAsync = e instanceof Error ? e.message : String(e)
-        selesai = true
-      })
+    const penunggu = kotak.__tunggu as (() => Promise<void>) | null
 
-    /*
-      Tunggu dengan MEMUTAR microtask, bukan menunggu selamanya.
+    if (penunggu) {
+      /*
+        BATAS WAKTU NYATA, bukan jumlah putaran.
 
-      KENAPA BUKAN `await janji` LANGSUNG: `jalankan` ini fungsi sinkron yang
-      dipanggil dari jalur async. Menjadikannya async akan mengubah banyak
-      pemanggil. Karena itu janji ditunggu dengan batas: selama belum selesai
-      dan belum lewat batas, beri kesempatan microtask berjalan.
-
-      BATAS_MS di sini dipakai sebagai jumlah putaran tunggu, bukan timeout
-      Node — janji yang hanya memakai Promise/await selesai dalam beberapa
-      putaran. Kode yang menunggu jaringan TIDAK didukung sandbox (tidak ada
-      fetch), jadi tidak akan pernah sampai ke sini.
-    */
-    const kumpulSelesai = async (): Promise<void> => {
-      const batas = Date.now() + BATAS_MS
-      while (!selesai && Date.now() < batas) {
-        await new Promise((r) => setImmediate(r))
-      }
+        `kumpulSelesai` memutar `setImmediate` sampai janji selesai ATAU batas
+        waktu habis. Tanpa batas, `await` pada janji yang tidak pernah selesai
+        (mis. `new Promise(() => {})`) akan menggantung tes selamanya. Materi
+        tidak boleh menulis level seperti itu, tetapi mesin tidak boleh
+        bergantung pada kebaikan penulis soal.
+      */
+      await penunggu()
     }
-    // Ditandai agar pemanggil tahu ada yang harus ditunggu.
-    ;(kotak as Record<string, unknown>).__tunggu = kumpulSelesai
-    ;(kotak as Record<string, unknown>).__galatAsync = () => galatAsync
-  } else {
-    // Kode tanpa janji: perilaku lama, tanpa penundaan.
-    ;(kotak as Record<string, unknown>).__tunggu = null
+
+    galatAsync = (kotak.__galatAsync as (() => string | null) | undefined)?.() ?? null
   }
 
   for (const nama of namaYangDiambil) {
@@ -423,7 +627,7 @@ ${pengambil}
     }
   }
 
-  return { log, nilai, konteks }
+  return { log, nilai, galat: galatAsync ?? undefined, konteks }
 }
 
 /**
@@ -458,7 +662,7 @@ export async function jalankanKodeUntukUji(
   if (pemeriksa.tipe === 'jalan') {
     for (const satu of pemeriksa.jalan) {
       const namaDiambil = namaVariabelDiperiksa(satu.harap)
-      const hasil = jalankan(kode, namaDiambil, satu.dengan)
+      const hasil = await jalankan(kode, namaDiambil, satu.dengan)
       const syarat = Object.entries(satu.dengan)
         .map(([nama, nilai]) => `${nama} = ${ubahKeTeks(nilai)}`)
         .join(', ')
@@ -511,7 +715,7 @@ export async function jalankanKodeUntukUji(
         Tanpa ini: P5-1 "Membuat fungsi pertama" GAGAL walau solusinya benar.
       */
       const namaDiambil = Array.from(new Set([...namaVariabelDiperiksa(satu.harap), pemeriksa.fungsi]))
-      const hasil = jalankan(kode, namaDiambil, {}, pemeriksa.fungsi)
+      const hasil = await jalankan(kode, namaDiambil, {}, pemeriksa.fungsi)
       const bahan = satu.argumen.map(ubahKeTeks).join(', ')
 
       if (hasil.galat) {
@@ -657,7 +861,7 @@ globalThis.__hasil = (function () {
     membuka DOM di materi variabel/array — materi yang justru tidak
     mengajarkannya, dan pemain bisa mengakalinya dengan `document`.
   */
-  const hasil = jalankan(kode, namaDiambil, {}, undefined, Boolean(panggung))
+  const hasil = await jalankan(kode, namaDiambil, {}, undefined, Boolean(panggung))
 
   if (hasil.galat) {
     return { lulus: false, pesan: `Kode berhenti karena galat: ${hasil.galat}` }
@@ -742,7 +946,12 @@ async function periksaDomDiNode(
   }
 
   const { jalankanDomDiNode } = await import('./panggung-node')
-  const hasilDom = await jalankanDomDiNode(kode, panggung.html, panggung.picu ?? [])
+  const hasilDom = await jalankanDomDiNode(
+    kode,
+    panggung.html,
+    panggung.picu ?? [],
+    (panggung as { tunggu?: number }).tunggu ?? 0,
+  )
   if (hasilDom.galat) {
     return { lulus: false, pesan: `Kode berhenti karena galat: ${hasilDom.galat}` }
   }
@@ -803,7 +1012,7 @@ async function periksaDomDiNode(
       */
       if (satu.tipe !== 'dom') {
         const namaDiambil = namaVariabelDiperiksa(satu)
-        const hasilNilai = jalankan(kode, namaDiambil, {}, undefined, true)
+        const hasilNilai = await jalankan(kode, namaDiambil, {}, undefined, true)
         if (hasilNilai.galat) {
           return { lulus: false, pesan: `Kode berhenti karena galat: ${hasilNilai.galat}` }
         }

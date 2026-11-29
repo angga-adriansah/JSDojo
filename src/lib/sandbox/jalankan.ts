@@ -25,6 +25,22 @@ export type HasilJalan = {
   log: string[]
   nilai: Record<string, unknown>
   galat: string | null
+  /**
+   * HTML hasil perubahan DOM — hanya terisi bila soal punya `panggung`.
+   *
+   * Dipakai pemeriksa `dom` (`periksa-dom.ts`). `null` berarti level ini
+   * bukan level DOM, dan pemeriksa `dom` akan melaporkannya dengan pesan
+   * yang jelas — bukan "elemen tidak ada".
+   */
+  html?: string | null
+  /**
+   * HTML yang MENSIMULASIKAN gaya inline dan isi input, untuk panggung.
+   *
+   * Dipisah dari `html` karena pemeriksa memeriksa nilai yang DITULIS pemain,
+   * sedangkan panggung harus MENAMPILKAN hasilnya. Menyatukan keduanya
+   * membuat `judul.style.color = 'merah'` lulus tetapi layar tidak berubah.
+   */
+  tampilan?: string | null
 }
 
 /** Batas waktu di sisi induk, sedikit lebih longgar dari batas di sandbox. */
@@ -40,6 +56,14 @@ export type Penjalan = {
      * sandbox, dan dengan bahan apa. Hanya DATA — tidak pernah berisi kode.
      */
     panggil?: { fungsi: string; argumen: NilaiBahan[] } | null,
+    /**
+     * PANGGUNG DOM (materi M3–M5): HTML awal yang dipasang sebagai `document`
+     * di dalam worker, dan kejadian yang dipicu setelah kode pemain selesai.
+     *
+     * Kalau kosong, `document` TIDAK dipasang sama sekali — level non-DOM tidak
+     * boleh tiba-tiba bisa memakai `document`.
+     */
+    panggung?: { html: string; picu?: { selektor: string; jenis: string }[] } | null,
   ) => Promise<HasilJalan>
   buang: () => void
 }
@@ -132,6 +156,7 @@ export function buatPenjalan(wadah: HTMLElement): Penjalan {
     namaAmbil: string[] = [],
     dengan: Record<string, unknown> = {},
     panggil: { fungsi: string; argumen: NilaiBahan[] } | null = null,
+    panggung: { html: string; picu?: { selektor: string; jenis: string }[] } | null = null,
   ): Promise<HasilJalan> => {
     const el = pastikanIframe()
 
@@ -151,7 +176,33 @@ export function buatPenjalan(wadah: HTMLElement): Penjalan {
 
         tunggu.set(id, { selesai, jam })
         el.contentWindow?.postMessage(
-          { jenis: 'jalankan', id, kode, namaAmbil, dengan, panggil },
+          {
+            jenis: 'jalankan',
+            id,
+            kode,
+            namaAmbil,
+            dengan,
+            panggil,
+            /*
+              PANGGUNG DOM — perbatasan postMessage PERTAMA (induk → iframe).
+
+              Sama seperti `dengan` dan `panggil`: data yang lupa disebut di
+              sini hilang tanpa galat. `panggungHtml` harus sampai ke worker,
+              kalau tidak `document` tidak dipasang dan semua level DOM
+              menolak jawaban benar dengan "document is not defined".
+            */
+            panggungHtml: panggung?.html ?? null,
+            picu: panggung?.picu ?? [],
+            /*
+              `tunggu` HARUS IKUT TERKIRIM.
+
+              Tanpa ini, timer maya di sandbox peramban tidak pernah dimajukan:
+              level yang memakai `setTimeout` akan tampak "tidak mengubah apa
+              pun" padahal kodenya benar. Nilai ini satu-satunya yang memberi
+              tahu sandbox berapa lama waktu yang perlu dilewati.
+            */
+            tunggu: (panggung as { tunggu?: number } | null)?.tunggu ?? 0,
+          },
           '*',
         )
       }

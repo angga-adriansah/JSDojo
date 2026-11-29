@@ -34,6 +34,47 @@ self.onmessage = function (e) {
   var namaAmbil = e.data.namaAmbil || []
   var log = []
   var nilai = {}
+  var html = null
+  var tampilan = null
+
+  /* ================================================================
+     SHIM DOM — DIPASANG HANYA BILA SOAL MEMBAWA HALAMAN.
+
+     KENAPA HARUS DI SINI, DAN KENAPA 'document' TIDAK SELALU ADA:
+       Worker tidak punya 'document'. Materi DOM (M3–M5) membutuhkannya,
+       jadi soal mengirim 'panggungHtml' dan worker memasang dokumen tiruan
+       (lihat src/lib/sandbox/shim-dom.ts). Kalau shim dipasang di SEMUA
+       level, pemain bisa menulis 'document.querySelector' pada level
+       variabel/array dan mendapat perilaku yang tidak diajarkan di sana —
+       membingungkan, dan membuat soal jadi bisa diakali.
+
+     KENAPA 'new Function' DI DALAM 'new Function':
+       Kode shim (~400 baris) lebih besar daripada kode pemain. Menempelkannya
+       ke badan program pemain berarti satu galat sintaks di kode pemain
+       membuat seluruh program tidak bisa dikompilasi — termasuk shim — dan
+       pesan galatnya menunjuk baris shim, bukan baris pemain. Dengan
+       'new Function' terpisah, shim dikompilasi sekali dan hasilnya dipakai.
+     ================================================================ */
+  var panggungHtml = e.data.panggungHtml || null
+  var picu = e.data.picu || []
+  /** Waktu maya yang dimajukan setelah kode selesai (materi async M6). */
+  var tunggu = typeof e.data.tunggu === 'number' ? e.data.tunggu : 0
+  var galatPicuTambahan = null
+  var buatDokumen = null
+  if (panggungHtml) {
+    try {
+      buatDokumen = new Function(SKRIP_SHIM_DOM + String.fromCharCode(10) + 'return shimBuatDokumen;')()
+    } catch (errShim) {
+      self.postMessage({
+        log: [],
+        nilai: {},
+        galat: 'Panggung DOM gagal disiapkan: ' + (errShim && errShim.message ? errShim.message : String(errShim)),
+        html: null,
+        tampilan: null,
+      })
+      return
+    }
+  }
 
   function keTeks(v) {
     if (typeof v === 'string') return v
@@ -66,7 +107,7 @@ self.onmessage = function (e) {
 
   // Satu-satunya jalan keluar dari kode pemain: hasil sebagai data.
   function selesai(galat) {
-    self.postMessage({ log: log, nilai: nilai, galat: galat || null, html: null })
+    self.postMessage({ log: log, nilai: nilai, galat: galat || null, html: html, tampilan: tampilan })
   }
 
   // Kode pemain DAN pengambilan variabel dijalankan dalam SATU fungsi.
@@ -185,6 +226,7 @@ self.onmessage = function (e) {
   var program =
     'var __kumpul = {};' + NL +
     'return (async function (' + namaParam + ') {' + NL +
+    'var document = __dokumen;' + NL +
     kode + NL +
     pengambil + NL +
     pemanggil + NL +
@@ -197,29 +239,88 @@ self.onmessage = function (e) {
       parameter fn selalu dua berapa pun banyaknya variabel suntikan.
       ...__nilai yang menyebarkannya ke async function (namaParam).
     */
-    var fn = new Function('console', '__nilai', program)
-    keluaran = fn(consolePalsu, nilaiParam)
+    var fn = new Function('console', '__nilai', '__dokumen', program)
+    var dokumen = buatDokumen ? buatDokumen(panggungHtml) : null
+    keluaran = fn(consolePalsu, nilaiParam, dokumen)
   } catch (err) {
     selesai(err && err.message ? err.message : String(err))
     return
   }
 
+  /*
+    MEMICU KEJADIAN SETELAH KODE PEMAIN SELESAI — materi Event (M5).
+
+    KENAPA SETELAH, BUKAN SELAMA: 'addEventListener' hanya MENDAFTARKAN fungsi;
+    tanpa ada yang memicunya, fungsi itu tidak pernah berjalan dan pemeriksa
+    selalu melihat halaman yang belum berubah. Sandbox tidak bisa menunggu klik
+    sungguhan, jadi soal menyebutkan kejadian apa yang dipicu (tertulis di
+    instruksi level), dan urutannya: jalankan kode → picu kejadian → ambil HTML.
+
+    __picu SEKARANG MENGEMBALIKAN JANJI bila ada pendengar async. Janji itu
+    WAJIB ditunggu sebelum HTML diambil — kalau tidak, handler async baru
+    berjalan setelah halaman dibekukan, dan level "handler async mengubah
+    halaman" menolak jawaban BENAR. Karena itu fungsi ini async dan semua
+    pemanggilnya menunggu.
+  */
+  async function ambilHtml() {
+    if (!dokumen) return
+    try {
+      if (picu.length > 0) {
+        var galatPicu = await dokumen.__picu(picu)
+        if (galatPicu && !galatPicuTambahan) galatPicuTambahan = galatPicu
+      }
+      /*
+        WAKTU MAYA DIMAJUKAN SEBELUM HTML DIAMBIL.
+
+        setTimeout di sandbox adalah timer MAYA: ia mencatat tugas dan tidak
+        berjalan sendiri. Tanpa pemajuan ini, level yang memakai setTimeout
+        tidak pernah menjalankan tugasnya dan menjadi mustahil — pemain melihat
+        halaman yang tidak berubah padahal kodenya benar.
+
+        Urutannya SESUDAH picu, karena handler event biasanya menjadwalkan
+        timer; memajukan lebih dulu akan melewatkan tugas itu.
+      */
+      if (typeof dokumen.__majuWaktu === 'function' && tunggu > 0) {
+        dokumen.__majuWaktu(tunggu)
+      }
+      html = dokumen.__htmlHasil()
+      tampilan = dokumen.__htmlTampilan()
+    } catch (errAmbil) {
+      galatPicuTambahan = errAmbil && errAmbil.message ? errAmbil.message : String(errAmbil)
+    }
+  }
+  var galatPicuTambahan = null
+
   // keluaran SELALU janji (fungsinya async). Balasan dikirim setelah janji
-  // selesai, sehingga seluruh console.log ikut terkirim.
+  // selesai, sehingga seluruh console.log dan perubahan DOM ikut terkirim.
   if (keluaran && typeof keluaran.then === 'function') {
     keluaran.then(
       function (kumpul) {
         nilai = kumpul || {}
-        selesai(null)
+        return ambilHtml().then(function () {
+          selesai(galatPicuTambahan)
+        })
       },
       function (err) {
-        selesai(err && err.message ? err.message : String(err))
+        /*
+          KODE PEMAIN GAGAL — tetapi HTML TETAP DIAMBIL.
+
+          Perubahan DOM yang sudah terjadi sebelum galat adalah informasi
+          berharga untuk pemain ("judulnya sudah berubah, lalu gagal di baris
+          berikutnya"). Tanpa ini layar tetap menampilkan keadaan awal dan
+          pemain menyimpulkan kodenya tidak berpengaruh sama sekali.
+        */
+        return ambilHtml().then(function () {
+          selesai(err && err.message ? err.message : String(err))
+        })
       },
     )
     return
   }
 
   nilai = keluaran || {}
-  selesai(null)
+  ambilHtml().then(function () {
+    selesai(galatPicuTambahan)
+  })
 }
 `

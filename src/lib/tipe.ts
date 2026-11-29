@@ -140,6 +140,92 @@ export type LevelKonten = {
    * yang memang tidak punya objek (mis. mengubah gaya tulisan judul).
    */
   adegan?: import('./adegan').ResepAdegan
+  /**
+   * PANGGUNG DOM — HTML awal yang DILIHAT dan DIMANIPULASI pemain.
+   *
+   * ==================================================================
+   * PERMINTAAN PEMILIK
+   * ==================================================================
+   *
+   *   "jika dom USER pasti butuh html dan element yang mau di manipulasi kan,
+   *    khusus itu kamu tambahkan hal yang bisa membantu user mengetahui apa
+   *    yang harus dimanipulasinya."
+   *
+   * Materi DOM (M3–M5) tidak bisa diajarkan dengan soal teks: pemain harus
+   * MELIHAT halaman, tahu elemen apa saja yang ada beserta `id`/`class`-nya,
+   * lalu memilihnya. Tanpa ini, `document.querySelector` hanya kata tanpa
+   * rujukan — pemain menebak nama elemen dan tidak pernah tahu hasilnya.
+   *
+   * KENAPA DIISI PER LEVEL, BUKAN SATU DOKUMEN BERSAMA:
+   *   Tiap level mengajarkan hal berbeda, dan halaman yang SAMA di semua level
+   *   membuat 95 level terasa templat. Level M3-1 memakai halaman toko buah,
+   *   M4-1 memakai daftar belanja, M5-1 memakai panel saklar lampu. Yang sama
+   *   hanyalah CARA memeriksanya.
+   *
+   * KENAPA `html` DIBATASI (lihat `src/lib/panggung-dom.ts`):
+   *   HTML ini diurai oleh shim DOM kita sendiri di dalam worker sandbox, bukan
+   *   oleh peramban. Hanya tag/atribut yang didukung shim yang boleh dipakai —
+   *   dijaga `tests/panggung-dom.test.ts`.
+   */
+  panggung?: PanggungDom
+}
+
+/**
+ * Satu halaman latihan DOM: HTML awal + keterangan elemennya.
+ *
+ * `elemen` WAJIB diisi: itulah bagian yang membuat pemain tahu apa yang bisa
+ * dipilih. Ia ditampilkan sebagai panel "Elemen di halaman" di atas editor,
+ * lengkap dengan `id`, `class`, dan selektor siap pakai.
+ */
+export type PanggungDom = {
+  /**
+   * HTML isi `<body>`. Tidak boleh memuat `<script>`, `<style>`, atau
+   * `onclick=`: shim tidak menjalankannya, dan mengizinkannya hanya mengundang
+   * kode yang berjalan di sini tetapi gagal di peramban sungguhan.
+   */
+  html: string
+  /**
+   * Daftar elemen penting beserta kegunaannya. Ditampilkan ke pemain supaya
+   * ia tahu apa yang harus dimanipulasi — bukan menebak dari nama tag.
+   */
+  elemen: ElemenPanggung[]
+  /**
+   * Kejadian yang DIPICU soal setelah kode pemain selesai berjalan.
+   *
+   * Materi Event (M5) tidak bisa diuji tanpa ada yang menekan tombolnya. Sandbox
+   * tidak bisa menunggu klik sungguhan (kode pemain berjalan lalu selesai dalam
+   * satu putaran), jadi soal menyebutkan kejadian apa yang dipicu — dan pemain
+   * melihatnya tertulis di instruksi, bukan disembunyikan.
+   */
+  picu?: { selektor: string; jenis: string }[]
+  /**
+   * Berapa lama WAKTU MAYA dimajukan setelah kode pemain selesai.
+   *
+   * Hanya untuk level yang memakai `setTimeout` (materi async M6).
+   *
+   * KENAPA ADA: `setTimeout` di sandbox adalah TIMER MAYA — ia hanya mencatat
+   * tugas pada waktu maya dan tidak berjalan sendiri. Tanpa sesuatu yang
+   * memajukan waktu, tugas itu tidak pernah dijalankan, dan level yang
+   * memakai `setTimeout` menjadi MUSTAHIL diselesaikan.
+   *
+   * KENAPA MAYA, BUKAN NYATA: PERIKSA harus di bawah 50 ms dan hasilnya harus
+   * sama setiap kali. Timer nyata membuat keduanya mustahil.
+   *
+   * level yang TIDAK memakai `setTimeout` tidak perlu mengisi ini. Gerbang
+   * `tests/` memeriksa bahwa level yang memakai `setTimeout` punya `tunggu` —
+   * kalau tidak, itu kesalahan soal, bukan kesalahan pemain.
+   */
+  tunggu?: number
+}
+
+/** Satu elemen yang ditampilkan di panel "Elemen di halaman". */
+export type ElemenPanggung = {
+  /** Selektor siap pakai, mis. `#judul` atau `.item`. */
+  selektor: string
+  /** Apa elemen ini di halaman, dalam bahasa manusia. */
+  keterangan: string
+  /** Jumlah elemen yang cocok — `> 1` berarti hasilnya kumpulan. */
+  jumlah?: number
 }
 
 /** Satu materi: 8 per tingkatan, berisi 25–35 level. */
