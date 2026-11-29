@@ -333,22 +333,34 @@ async function jalankan(
   } as Record<string, unknown>
 
   /*
-    `setTimeout`/`clearTimeout` HANYA UNTUK PEMBUNGKUS, BUKAN UNTUK PEMAIN.
+    `setTimeout`/`clearTimeout` DI JALUR `vm`.
+    ==================================================================
 
-    Penunggu di bawah butuh batas waktu nyata, dan konteks `vm` tidak punya
-    `setTimeout` sama sekali (terukur: ReferenceError di `__tunggu`).
+    CACAT YANG DICEGAH (terukur di scripts/_cek-api-m6-baru.ts)
 
-    Dipasang di `kotak` — yang menjadi properti konteks `vm` — sehingga ikut
-    terlihat oleh kode pemain. Itu TIDAK diinginkan untuk materi M6 di jalur
-    tes: timer nyata membuat PERIKSA bergantung waktu dinding dan hasilnya
-    tidak deterministik. Karena itu materi M6 memakai timer MAYA, dan
-    `setTimeout` untuk pemain dipasang terpisah di `shim-dom.ts` (jalur
-    peramban) serta oleh panggung (jalur Node).
+    Jalur ini yang mengambil variabel pemain, dan ia berjalan SEBELUM jalur DOM.
+    Tanpa `setTimeout` di sini, setiap kode pemain yang memakai timer berhenti
+    dengan "setTimeout is not defined" — padahal jawabannya BENAR, dan padahal
+    di peramban fungsi itu ADA. Lima bentuk uji M6 gagal karenanya.
 
-    Yang dipakai pembungkus cukup versi Node di luar konteks, jadi aman.
+    KENAPA TIMER MAYA, BUKAN `setTimeout` NODE: timer nyata membuat PERIKSA
+    bergantung waktu dinding dan hasilnya tidak deterministik, sementara proyek
+    ini mensyaratkan PERIKSA di bawah 50 ms dan hasil yang sama setiap kali.
+    Timer maya di sini AKAN SAMA dengan timer maya di `shim-dom.ts` dan
+    `panggung-node.ts`: tugas dicatat, lalu dijalankan saat waktu dimajukan.
+
+    Bedanya di jalur ini waktu TIDAK dimajukan — jalur `vm` hanya mengambil
+    variabel, dan pemeriksaan DOM sesungguhnya terjadi di jalur DOM yang punya
+    `panggung.tunggu`. Jadi tugas timer di sini tidak pernah berjalan, dan itu
+    memang benar: nilai yang dibaca jalur ini tidak boleh bergantung pada timer.
+
+    Batas waktu `__tunggu` memakai `__batasSetTimeout`/`__batasClearTimeout`
+    (versi Node) supaya penunggunya sendiri tidak ikut tertahan timer maya.
   */
-  ;(kotak as Record<string, unknown>).__setTimeout = setTimeout
-  ;(kotak as Record<string, unknown>).__clearTimeout = clearTimeout
+  ;(kotak as Record<string, unknown>).__batasSetTimeout = setTimeout
+  ;(kotak as Record<string, unknown>).__batasClearTimeout = clearTimeout
+  ;(kotak as Record<string, unknown>).setTimeout = () => 0
+  ;(kotak as Record<string, unknown>).clearTimeout = () => undefined
 
   if (pakaiDokumenTiruan) {
     kotak.document = buatDokumenTiruan()
@@ -528,10 +540,10 @@ globalThis.__tunggu = function () {
   return new Promise(function (selesai) {
     var sudah = false;
     var akhiri = function () { if (sudah) return; sudah = true; selesai(); };
-    var pengawas = globalThis.__setTimeout(akhiri, BATAS);
+    var pengawas = globalThis.__batasSetTimeout(akhiri, BATAS);
     globalThis.__selesai.then(
-      function () { globalThis.__clearTimeout(pengawas); akhiri(); },
-      function () { globalThis.__clearTimeout(pengawas); akhiri(); }
+      function () { globalThis.__batasClearTimeout(pengawas); akhiri(); },
+      function () { globalThis.__batasClearTimeout(pengawas); akhiri(); }
     );
   });
 };
@@ -661,11 +673,62 @@ export async function jalankanKodeUntukUji(
   */
   if (pemeriksa.tipe === 'jalan') {
     for (const satu of pemeriksa.jalan) {
-      const namaDiambil = namaVariabelDiperiksa(satu.harap)
-      const hasil = await jalankan(kode, namaDiambil, satu.dengan)
       const syarat = Object.entries(satu.dengan)
         .map(([nama, nilai]) => `${nama} = ${ubahKeTeks(nilai)}`)
         .join(', ')
+
+      /*
+        ==================================================================
+        `jalan` DENGAN `harap` BERISI `dom` — CACAT YANG DICEGAH
+        ==================================================================
+
+        (terukur di docs/_temuan-m6-tulis-mati.md, scripts/_selidik-jalan-panggung.ts)
+
+        MASALAH YANG HARUS DIPECAHKAN: pemeriksa `dom` hanya bertanya "elemen ini
+        berisi apa?", sehingga jawaban yang MENULIS JAWABANNYA MATI lulus:
+
+            document.querySelector("#pesan").textContent = "siap"
+
+        Kode itu tidak memakai janji sama sekali — materinya tidak dipelajari —
+        tetapi hasil akhirnya cocok. Terukur: 20 `salahUmum` M6 diterima sebagai
+        benar karena pola ini.
+
+        SATU-SATUNYA cara membedakannya TANPA membaca sumber kode adalah
+        memberi MASUKAN BERBEDA dan menuntut KELUARAN BERBEDA. Itu tepat yang
+        dilakukan `jalan`: kode dijalankan sekali per kondisi, dengan nilai
+        suntikan berbeda.
+
+        Tetapi `jalan` dan `dom` dulu tidak bisa dipakai bersama: `jalan`
+        memakai `jalankan()` yang tidak punya DOM ("document is not defined"),
+        dan `dom` tidak menyuntikkan nilai ("benih is not defined").
+
+        Karena itu di sini `dom` di dalam `jalan` dijalankan lewat jalur DOM
+        (`periksaDomDiNode`) dengan nilai suntikan yang sama. Yang perlu
+        disuntikkan adalah `namaVariabelDiperiksa(satu.harap)` DITAMBAH kunci
+        `satu.dengan` — tanpa yang kedua, nilainya tidak sampai ke pemain.
+
+        KENAPA TIDAK MERUSAK LEVEL LAIN: terukur 0 dari 50 level `jalan` yang
+        sudah ada memakai `panggung` atau `dom` di dalam `harap`
+        (scripts/_hitung-jalan-panggung.ts). Jadi cabang ini murni tambahan.
+      */
+      if (panggung && memakaiDom(satu.harap)) {
+        const dalam = await periksaDomDiNode(
+          satu.harap as Extract<Pemeriksa, { tipe: 'dom' | 'banyak' }>,
+          kode,
+          panggung,
+          satu.dengan,
+        )
+        if (!dalam.lulus) {
+          return {
+            lulus: false,
+            pesan: `Dengan ${syarat} — ${dalam.pesan ?? 'hasilnya belum sesuai.'}`,
+          }
+        }
+        continue
+      }
+
+      const namaDiambil = namaVariabelDiperiksa(satu.harap)
+      const hasil = await jalankan(kode, namaDiambil, satu.dengan)
 
       if (hasil.galat) {
         return { lulus: false, pesan: `Dengan ${syarat} — kode berhenti karena galat: ${hasil.galat}` }
@@ -928,6 +991,11 @@ async function periksaDomDiNode(
   pemeriksa: Extract<Pemeriksa, { tipe: 'dom' }> | Extract<Pemeriksa, { tipe: 'banyak' }>,
   kode: string,
   panggung?: { html: string; picu?: { selektor: string; jenis: string }[] } | null,
+  /**
+   * Nilai yang disuntikkan sebagai parameter `new Function` — dipakai oleh
+   * `jalan` yang memeriksa DOM. Lihat catatan di `jalankanDomDiNode`.
+   */
+  suntikan?: Record<string, unknown>,
 ): Promise<{ lulus: boolean; pesan?: string }> {
   if (!panggung) {
     /*
@@ -951,6 +1019,7 @@ async function periksaDomDiNode(
     panggung.html,
     panggung.picu ?? [],
     (panggung as { tunggu?: number }).tunggu ?? 0,
+    suntikan,
   )
   if (hasilDom.galat) {
     return { lulus: false, pesan: `Kode berhenti karena galat: ${hasilDom.galat}` }
@@ -1050,6 +1119,29 @@ async function periksaDomDiNode(
  */
 function memakaiProperti(harapan: Record<string, string | number>): boolean {
   return 'gaya' in harapan || 'nilai' in harapan
+}
+
+/**
+ * Apakah pemeriksa ini (termasuk yang BERSARANG) memerlukan DOM?
+ *
+ * Dipakai `jalan` untuk memutuskan jalur mana yang ditempuh: jalur DOM
+ * (`periksaDomDiNode`) bila ada `dom` di mana pun di dalam `harap`, atau jalur
+ * `vm` biasa bila tidak.
+ *
+ * KENAPA HARUS MENJELAJAH BERSARANG: bentuk yang dipakai M6 adalah
+ *
+ *     { tipe: 'jalan', jalan: [{ dengan: {…}, harap: { tipe: 'dom', … } }] }
+ *
+ * jadi `dom` berada satu tingkat di dalam `harap` — dan `banyak` bisa
+ * membungkusnya lebih dalam lagi. Pemeriksaan `pemeriksa.tipe === 'dom'` saja
+ * akan melewatkannya, dan level seperti itu akan gagal dengan pesan
+ * "document is not defined" (terukur di scripts/_selidik-jalan-panggung.ts).
+ */
+function memakaiDom(pemeriksa: Pemeriksa): boolean {
+  if (pemeriksa.tipe === 'dom') return true
+  if (pemeriksa.tipe === 'banyak') return pemeriksa.semua.some((s) => s.tipe === 'dom')
+  if (pemeriksa.tipe === 'jalan') return pemeriksa.jalan.some((s) => memakaiDom(s.harap))
+  return false
 }
 
 /**

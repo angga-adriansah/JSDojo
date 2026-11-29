@@ -250,8 +250,52 @@ export async function periksaDom(selektor: string, harapan: HarapanDom, html: st
     if (kunci === 'jumlah') {
       let jumlah = dokumen.querySelectorAll(selektor).length
       if (jumlah === 1) {
-        const anak = elemen.children.length
-        if (anak > 0) jumlah = anak
+        /*
+          ==================================================================
+          CACAT YANG DICEGAH: `jumlah: 1` TIDAK BISA MEMBEDAKAN KOSONG DARI SATU
+          ==================================================================
+
+          TERUKUR (scripts/_selidik-periksa-jumlah.ts), sebelum perbaikan ini:
+
+              #daftar kosong        + jumlah: 1  -> LULUS   (SALAH, harus gagal)
+              #daftar berisi 1 <li> + jumlah: 1  -> LULUS   (benar)
+              #daftar berisi 3 <li> + jumlah: 1  -> gagal   (benar)
+
+          Sebabnya baris `if (anak > 0)`. Ketika wadahnya KOSONG, `anak` = 0,
+          jadi `jumlah` TIDAK diganti dan tetap 1 — angka 1 yang sebenarnya
+          adalah "ada satu elemen #daftar", bukan "ada satu baris di dalamnya".
+
+          Akibat terukurnya di seluruh materi: 37 level memakai `harapan.jumlah`
+          (M3 2, M4 19, M5 6, M6 5, M8 5), dan setiap level yang memakai
+          `jumlah: 1` meluluskan kode yang TIDAK membuat apa pun. Pemain bisa
+          lulus dengan mengosongkan halaman.
+
+          `jumlah: 0` juga IKUT salah: pada `#daftar` kosong hasilnya "ada 1",
+          sehingga "hapus semua" mustahil dinyatakan benar.
+
+          ==================================================================
+          CARA MEMUTUSKAN YANG BENAR
+          ==================================================================
+
+          Yang menentukan apakah `selektor` itu WADAH atau KUMPULAN BUKAN
+          jumlah anaknya (yang bisa nol), melainkan bentuk selektornya:
+
+            - selektor ber-ID (`#daftar`) menunjuk SATU wadah yang sudah pasti
+              ada di halaman awal, jadi yang dimaksud pemeriksaan selalu
+              ANAK-ANAKNYA — termasuk ketika kosong (0 anak).
+            - selektor lain (`li`, `.item`) menunjuk kumpulan, jadi hitungan
+              `querySelectorAll` itu sendiri yang dipakai.
+
+          Ini juga yang membuat `jumlah: 0` bermakna, dan itu memang dituntut
+          beberapa soal ("hapus semua baris").
+        */
+        const selektorBerId = /^\s*#[\w-]+\s*$/.test(selektor)
+        if (selektorBerId) {
+          jumlah = elemen.children.length
+        } else {
+          const anak = elemen.children.length
+          if (anak > 0) jumlah = anak
+        }
       }
       if (jumlah !== Number(nilaiHarapan)) {
         return {

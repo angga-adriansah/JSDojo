@@ -110,7 +110,14 @@ export type Pemeriksa =
   | {
       tipe: 'jalan'
       /** Satu entri = satu kali jalan. Kuncinya nama variabel, nilainya nilai awal. */
-      jalan: { dengan: Record<string, string | number | boolean>; harap: Pemeriksa }[]
+      jalan: {
+        dengan: Record<string, string | number | boolean>
+        /**
+         * Pemeriksa untuk kondisi ini. `dom` DIDUKUNG di sini — lihat catatan
+         * di `jalankanKodeUntukUji` tentang `jalan` + `panggung`.
+         */
+        harap: Pemeriksa
+      }[]
     }
   /**
    * MEMANGGIL FUNGSI PEMAIN — KHUSUS MATERI FUNGSI (P5).

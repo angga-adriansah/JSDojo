@@ -81,6 +81,24 @@ function namaCamel(css: string): string {
 }
 
 /**
+ * BATAS WAKTU NYATA untuk menunggu kode pemain di jalur Node.
+ *
+ * KENAPA DIPISAH DARI `panggung.tunggu`: keduanya mengukur hal yang berbeda.
+ * `panggung.tunggu` adalah waktu MAYA yang boleh dilewati (deterministik, 0 ms
+ * nyata). Konstanta ini adalah jaring pengaman untuk janji yang TIDAK AKAN
+ * PERNAH selesai apa pun yang kita lakukan — misalnya pemain menulis
+ * `await new Promise(function (selesai) {})` tanpa pernah memanggil `selesai`.
+ *
+ * Tanpa jaring ini pemeriksaan menggantung selamanya, dan pemain tidak pernah
+ * menerima jawaban apa pun. Terukur: 3 `salahUmum` M6 membuat pemeriksaan
+ * menggantung, dan Node keluar diam-diam tanpa menjawab.
+ *
+ * Nilainya kecil karena waktu ia hanya terpakai pada kasus yang MEMANG gagal:
+ * semua jalur yang benar selesai dalam hitungan milidetik (terukur 1-40 ms).
+ */
+const BATAS_TUNGGU_NYATA_MS = 1000
+
+/**
  * TIMER MAYA untuk jalur Node — pasangan dari timer maya di `shim-dom.ts`.
  *
  * KENAPA DIPISAH DARI jsdom: jsdom MEMPUNYAI `setTimeout` asli, dan timer asli
@@ -163,6 +181,31 @@ export async function jalankanDomDiNode(
   htmlAwal: string,
   picu: { selektor: string; jenis: string }[] = [],
   tunggu = 0,
+  /**
+   * ==================================================================
+   * NILAI SUNTIKAN — untuk pemeriksa `jalan` yang memeriksa DOM
+   * ==================================================================
+   *
+   * ALASAN ADA (terukur di docs/_temuan-m6-tulis-mati.md):
+   *
+   * Pemeriksa `dom` hanya bertanya "elemen ini berisi apa?", sehingga jawaban
+   * yang MENULIS HASILNYA MATI lulus meskipun tidak memakai apa pun dari
+   * materinya:
+   *
+   *     document.querySelector("#nilai").textContent = "12"
+   *
+   * Terukur: 20 `salahUmum` M6 diterima sebagai benar karena pola ini. Satu-
+   * satunya cara membedakannya TANPA membaca sumber kode adalah memberi
+   * MASUKAN BERBEDA dan menuntut KELUARAN BERBEDA — itu yang dilakukan
+   * `jalan`. Tetapi `jalan` memakai jalur `vm` yang tidak punya DOM, dan jalur
+   * ini tidak punya suntikan. Parameter inilah yang menyambungkan keduanya.
+   *
+   * KENAPA `undefined` BUKAN `{}`: parameter ini OPSIONAL, dan 100% pemanggil
+   * lama tidak mengisinya. Dengan `undefined`, `new Function` diberi daftar
+   * argumen yang SAMA PERSIS seperti sebelumnya, jadi perilaku lama tidak
+   * berubah sedikit pun.
+   */
+  suntikan?: Record<string, unknown>,
 ): Promise<HasilDomNode> {
   const { JSDOM } = await import('jsdom')
 
@@ -376,7 +419,9 @@ export async function jalankanDomDiNode(
   let galat: string | null = null
 
   /*
+    ==================================================================
     TIMER MAYA DI JALUR NODE — sama persis dengan `shim-dom.ts`.
+    ==================================================================
 
     KENAPA HARUS SAMA: materi async (M6) memakai `setTimeout`. Di jsdom,
     `setTimeout` yang asli MEMAKAI WAKTU NYATA dan berjalan sendiri, sehingga
@@ -390,30 +435,102 @@ export async function jalankanDomDiNode(
   */
   const waktuMaya = buatTimerMaya()
 
-  try {
-    /*
-      KODE PEMAIN DIBUNGKUS FUNGSI ASYNC — sama seperti `skrip-worker.ts`.
+  /*
+    KODE PEMAIN DIBUNGKUS FUNGSI ASYNC — sama seperti `skrip-worker.ts`.
 
-      Tanpa ini, `await` di tingkat atas gagal di jalur Node padahal berjalan di
-      peramban. `document` diberikan sebagai parameter agar tidak bergantung
-      pada `window` di lingkup modul.
-    */
-    const fn = new Function(
+    Tanpa ini, `await` di tingkat atas gagal di jalur Node padahal berjalan di
+    peramban. `document` diberikan sebagai parameter agar tidak bergantung
+    pada `window` di lingkup modul.
+
+    `new Function` sendiri bisa MELEMPAR bila kodenya tidak bisa diurai (salah
+    tulis). Itu galat pemain, jadi dicatat sebagai `galat` — bukan dibiarkan
+    lolos ke pemanggil sebagai galat mesin.
+  */
+  let fn: ((...isi: unknown[]) => Promise<unknown>) | null = null
+  /*
+    NAMA PARAMETER SUNTIKAN DITAMBAHKAN SESUDAH PARAMETER TETAP.
+
+    `new Function` menerima daftar nama sebagai argumen; jadi menyuntikkan
+    `{ benih: 6 }` berarti menambah parameter `benih` dan meneruskan 6 sebagai
+    argumen ke-enam. Urutan parameter lama TIDAK diubah, supaya kode pemain
+    yang mengandalkan `document` sebagai parameter kedua tetap berjalan.
+  */
+  const namaSuntikan = suntikan ? Object.keys(suntikan) : []
+  try {
+    fn = new Function(
       'console',
       'document',
       'window',
       'setTimeout',
       'clearTimeout',
+      ...namaSuntikan,
       `return (async () => {\n${kode}\n})()`,
-    )
-    await fn(consolePalsu, window.document, window, waktuMaya.setTimeout, waktuMaya.clearTimeout)
+    ) as (...isi: unknown[]) => Promise<unknown>
   } catch (e) {
     galat = e instanceof Error ? e.message : String(e)
   }
 
   /*
-    MEMICU KEJADIAN setelah kode selesai — sama seperti sandbox peramban.
-    Urutannya wajib sama: jalankan kode → picu → ambil HTML.
+    ==================================================================
+    CACAT YANG DICEGAH: `await` PADA JANJI BERTIMER SELALU MENGGANTUNG
+    ==================================================================
+
+    (terukur di docs/_temuan-m6-maju.md dan scripts/_selidik-maju-terlambat.ts)
+
+    Urutan versi sebelumnya:
+
+        await fn(...)            <- menunggu janji pemain SELESAI
+        ...picu...
+        if (tunggu > 0) maju()   <- waktu maya BARU dimajukan di sini
+
+    Pemain yang menulis
+
+        let nilai = await new Promise(function (selesai) {
+          setTimeout(function () { selesai(5) }, 10)
+        })
+
+    menunggu `selesai`, yang hanya dipanggil tugas timer, yang hanya berjalan
+    bila `maju()` dipanggil — dan `maju()` dipanggil SESUDAH penantian itu
+    selesai. Kedua arah saling menunggu.
+
+    Terukur: urutan lama MENGGANTUNG 3011 ms; urutan baru SELESAI 20 ms.
+    Pembanding penting: janji TANPA timer berhasil di kedua urutan (1 ms / 7 ms),
+    jadi perbaikan ini tidak mengubah perilaku yang sudah benar.
+
+    Bentuk `await` seperti itu bukan kasus pinggiran — itulah bentuk async paling
+    wajar bagi pemula, dan materi M6 mengajarkannya.
+  */
+  const janjiPemain =
+    fn === null
+      ? Promise.resolve(null)
+      : (fn(
+          consolePalsu,
+          window.document,
+          window,
+          waktuMaya.setTimeout,
+          waktuMaya.clearTimeout,
+          ...namaSuntikan.map((n) => (suntikan as Record<string, unknown>)[n]),
+        ) as Promise<unknown>)
+
+  /* Janji pemain ditangani di sini SEBELUM ditunggu, supaya penolakannya tidak
+     pernah menjadi "unhandled rejection" selama kita masih memajukan waktu. */
+  let galatPemain: string | null = null
+  const pemainSelesai = janjiPemain.then(
+    () => null,
+    (e: unknown) => {
+      galatPemain = e instanceof Error ? e.message : String(e)
+      return null
+    },
+  )
+
+  /*
+    MEMICU KEJADIAN setelah kode pemain SEMPAT BERJALAN — sama seperti sandbox
+    peramban. Urutannya wajib sama: jalankan kode → picu → ambil HTML.
+
+    "SEMPAT BERJALAN" bukan "SUDAH SELESAI": kode pemain tidak ditunggu sampai
+    tuntas di sini, karena ia bisa sedang `await` janji yang ditepati timer
+    maya — dan timer maya belum dimajukan. Menunggunya sampai tuntas berarti
+    menunggu sesuatu yang baru terjadi SESUDAH baris ini.
   */
   for (const p of picu) {
     try {
@@ -426,25 +543,36 @@ export async function jalankanDomDiNode(
     }
   }
 
-  if (janjiPendengar.length > 0) {
-    const hasilPendengar = await Promise.allSettled(janjiPendengar)
-    for (const h of hasilPendengar) {
-      if (h.status === 'rejected' && !galat) {
-        galat = h.reason instanceof Error ? h.reason.message : String(h.reason)
-      }
-    }
-  }
-
   /*
-    WAKTU MAYA DIMAJUKAN SESUDAH PICU, SEBELUM HTML DIAMBIL.
+    ==================================================================
+    MENUNGGU KODE PEMAIN SAMBIL MEMAJUKAN WAKTU MAYA
+    ==================================================================
 
-    Urutannya penting: handler event biasanya MENJADWALKAN timer, jadi waktu
-    baru boleh dimajukan setelah pendengar berjalan — kalau tidak, tugas yang
-    dijadwalkan handler tidak ikut dijalankan.
+    (terukur di docs/_temuan-m6-maju.md)
 
-    Timer yang dijadwalkan handler `async` juga ikut, karena janji pendengar
-    sudah ditunggu di atas: handler yang `await` sesuatu sebelum menjadwalkan
-    timer sudah selesai lebih dulu.
+    Yang ditunggu adalah `pemainSelesai` — janji yang SELALU selesai, baik
+    berhasil maupun gagal. Jadi galat pemain tidak lolos sebagai galat mesin,
+    dan tidak ada penolakan yang tidak tertangani.
+
+    `tunggu` adalah JUMLAH milidetik yang boleh dilewati, berdasarkan jeda
+    timer TERPANJANG di soal itu (dihitung di `pemeriksa`). Selama masih ada
+    `setTimeout` yang lebih panjang dari itu, jawabannya adalah "gagal" — bukan
+    menunggu selamanya. Karena itu ada dua batas:
+
+      1. `tunggu` — waktu MAYA yang boleh dilewati (deterministik, 0 ms nyata).
+      2. `BATAS_TUNGGU_NYATA_MS` — waktu NYATA, hanya untuk janji yang tidak
+         akan pernah selesai apa pun yang kita lakukan (mis. pemain lupa
+         memanggil `selesai()`). Tanpa ini pemeriksaan menggantung dan pemain
+         tidak pernah menerima jawaban.
+
+    Urutan 5 langkah ini bukan pilihan gaya; ia yang membuat `await` pada janji
+    bertimer bisa diputuskan:
+
+      1. jalankan kode tanpa ditunggu
+      2. beri kesempatan mencapai `await` pertama
+      3. picu kejadian (di atas)
+      4. majukan waktu maya
+      5. tunggu hasilnya, berbatas
   */
   if (tunggu > 0) {
     try {
@@ -452,6 +580,105 @@ export async function jalankanDomDiNode(
     } catch (e) {
       if (!galat) galat = e instanceof Error ? e.message : String(e)
     }
+  }
+
+  /*
+    ==================================================================
+    WAKTU MAYA DIMAJUKAN BERULANG, BUKAN SEKALI
+    ==================================================================
+
+    (terukur di scripts/_uji-maju.ts kasus 5)
+
+    Kode yang meng-`await` DUA janji bertimer berurutan:
+
+        let a = await new Promise(function (selesai) {
+          setTimeout(function () { selesai("A") }, 50)
+        })
+        let b = await new Promise(function (selesai) {
+          setTimeout(function () { selesai("B") }, 50)
+        })
+
+    Timer untuk `b` BARU DIJADWALKAN sesudah timer untuk `a` menyala. Jadi satu
+    kali `maju` hanya menyelesaikan `a`; `b` menunggu waktu berikutnya, dan
+    pemeriksaan berakhir "tidak selesai" padahal kodenya BENAR.
+
+    Karena itu pemajuan diulang beberapa kali, dan di antara pemajuan kita
+    memberi kesempatan microtask berjalan (`setImmediate`) supaya kode pemain
+    sempat menjadwalkan timer berikutnya.
+
+    BATAS PUTARAN bukan pilihan gaya: tanpa batas, kode yang menjadwalkan timer
+    tanpa henti membuat pemeriksaan tidak pernah selesai. Jumlahnya kecil
+    (3) karena rangkaian `await` bertimer yang wajar di materi ini paling
+    panjang tiga tahap, dan setiap putaran 0 ms nyata.
+  */
+  const PUTARAN_MAJU = 3
+  const beriKesempatan = () => new Promise((r) => setImmediate(r))
+
+  for (let putaran = 0; putaran < PUTARAN_MAJU && tunggu > 0; putaran += 1) {
+    await beriKesempatan()
+    // Berhenti lebih awal kalau kode pemain sudah selesai.
+    const sudah = await Promise.race([
+      pemainSelesai.then(() => 'SELESAI' as const),
+      Promise.resolve('BELUM' as const),
+    ])
+    if (sudah === 'SELESAI') break
+    try {
+      waktuMaya.maju(tunggu)
+    } catch (e) {
+      if (!galat) galat = e instanceof Error ? e.message : String(e)
+      break
+    }
+  }
+
+  /*
+    PEMICU TAMBAHAN: kejadian yang dijadwalkan timer maya.
+
+    `waktuMaya.maju` hanya memanggil fungsi timer; kalau timer itu sendiri
+    memicu `dispatchEvent`, pendengarnya berjalan sekarang dan janjinya masuk
+    `janjiPendengar`. Jadi `janjiPendengar` harus dibaca ULANG sesudah `maju`,
+    bukan hanya sekali sesudah `picu`.
+  */
+  const semuaJanji = [...janjiPendengar]
+  const batasNyata = new Promise<'HABIS'>((r) =>
+    setTimeout(() => r('HABIS'), BATAS_TUNGGU_NYATA_MS),
+  )
+
+  let habisWaktu = false
+  const hasilPemain = await Promise.race([pemainSelesai, batasNyata])
+  if (hasilPemain === 'HABIS') habisWaktu = true
+
+  if (semuaJanji.length > 0) {
+    const hasilPendengar = await Promise.race([
+      Promise.allSettled(semuaJanji),
+      batasNyata.then(() => 'HABIS' as const),
+    ])
+    if (hasilPendengar === 'HABIS') {
+      habisWaktu = true
+    } else {
+      for (const h of hasilPendengar) {
+        if (h.status === 'rejected' && !galat) {
+          galat = h.reason instanceof Error ? h.reason.message : String(h.reason)
+        }
+      }
+    }
+  }
+
+  if (galatPemain && !galat) galat = galatPemain
+
+  if (habisWaktu && !galat) {
+    /*
+      PESAN UNTUK PEMAIN, bukan untuk penulis soal.
+
+      Kasus yang paling mungkin: `await` sebuah janji yang tidak pernah
+      ditepati (`new Promise(function (selesai) {})` tanpa memanggil
+      `selesai`), atau menunggu timer yang lebih panjang daripada yang
+      disediakan soal. Pemain perlu tahu itu, dan perlu tahu apa yang harus
+      diperiksa.
+    */
+    galat =
+      'Kode tidak selesai: masih ada pekerjaan yang menunggu. Periksa apakah ' +
+      'setiap janji benar-benar ditepati (fungsi `selesai` dipanggil), dan ' +
+      'apakah `await` tidak menunggu sesuatu yang tidak pernah datang.'
   }
 
   /*

@@ -1,0 +1,41 @@
+perbaiki 3 cacat mesin yang ditemukan saat menulis M6
+
+Ketiganya tidak menimbulkan galat — hanya kelulusan palsu atau kode yang
+menggantung — jadi ketiganya lolos tanpa terlihat sampai M6 ditulis.
+
+1. `harapan.jumlah` tidak bisa membedakan "kosong" dari "satu"
+
+   `periksa-dom.ts` memakai `if (anak > 0)` untuk memutuskan apakah selektor
+   menunjuk wadah atau kumpulan. Ketika wadahnya KOSONG, `anak` = 0 sehingga
+   `jumlah` tidak pernah diganti dan tetap 1. Terukur: 37 level di 6 materi
+   memakai `harapan.jumlah`, dan setiap `jumlah: 1` meluluskan kode yang tidak
+   membuat apa pun. `jumlah: 0` juga salah dengan cara yang sama, sehingga soal
+   "hapus semua baris" mustahil dinyatakan benar.
+
+   Yang menentukan sekarang adalah BENTUK selektornya: selektor ber-ID menunjuk
+   satu wadah (periksa anaknya, termasuk nol), selektor lain menunjuk kumpulan.
+   Dijaga `tests/periksa-jumlah.test.ts` — terbukti bergigi (2 tes merah bila
+   perbaikan dicabut).
+
+2. Pemeriksa `jalan` tidak bisa dipakai bersama DOM
+
+   `dom` hanya melihat hasil akhir, sehingga jawaban yang MENULIS HASILNYA MATI
+   lulus: `document.querySelector("#pesan").textContent = "siap"`. Terukur 20
+   `salahUmum` M6 diterima sebagai benar. Satu-satunya cara membedakannya tanpa
+   membaca sumber kode adalah memberi masukan berbeda dan menuntut keluaran
+   berbeda — itu tepat yang dilakukan `jalan`, tetapi `jalan` memakai jalur `vm`
+   yang tidak punya DOM, dan jalur DOM tidak punya suntikan.
+
+   Sekarang `jalan` yang `harap`-nya memuat `dom` dijalankan lewat
+   `periksaDomDiNode` dengan nilai suntikan diteruskan sampai `new Function`.
+   Aman: terukur 0 dari 50 level `jalan` yang sudah ada memakai bentuk ini.
+
+3. `await` pada janji bertimer selalu menggantung (lewat `jalankanDomDiNode`)
+
+   Waktu maya dulu dimajukan SESUDAH menunggu janji pemain selesai, sehingga
+   `await` pada janji yang ditepati timer tidak pernah tercapai. Terukur:
+   MENGGANTUNG 3011 ms menjadi SELESAI 20 ms. Janji tanpa timer tidak terpengaruh
+   (1 ms / 7 ms).
+
+Temuan lengkap: docs/_temuan-m6-jumlah.md, _temuan-m6-tulis-mati.md,
+_temuan-m6-maju.md.
