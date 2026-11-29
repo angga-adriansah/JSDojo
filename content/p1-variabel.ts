@@ -318,19 +318,25 @@ const level: LevelKonten[] = [
         'Mengira hasilnya angka. Hasil typeof SELALU teks, jadi "number" bukan number.',
       ],
     },
-    kodeAwal: '\n',
-    solusiAcuan: 'console.log(typeof 42)\n',
-    pemeriksa: { tipe: 'console', urutan: ['number'] },
-    skor: { langkah: 3, bantuan: 1, konsep: 2, kebebasan: 2 },
+    kodeAwal: '// Tampung dulu hasil typeof-nya, lalu tampilkan juga.\nlet jenisnya = typeof 42\nconsole.log(jenisnya)\n',
+    solusiAcuan: 'let jenisnya = typeof 42\nconsole.log(jenisnya)\n',
+    pemeriksa: {
+      tipe: 'banyak',
+      semua: [
+        { tipe: 'nilai', nama: 'jenisnya', harapan: 'number' },
+        { tipe: 'console', urutan: ['number'] },
+      ],
+    },
+    skor: { langkah: 3, bantuan: 1, konsep: 2, kebebasan: 1 },
     petunjuk: [
-      'Bentuknya: console.log(typeof nilai).',
-      'Nilai yang diperiksa adalah angka 42, tanpa tanda kutip.',
+      'Bentuknya: typeof nilai. Hasilnya bisa disimpan ke variabel.',
+      'Nilai yang diperiksa adalah angka 42, tanpa tanda kutip: let jenisnya = typeof 42.',
       'Hasil typeof berupa teks huruf kecil semua: number.',
     ],
     salahUmum: [
-      'console.log(typeof "42")\n',
-      'console.log(42)\n',
-      'console.log(typeof hasil)\n',
+      'let jenisnya = typeof "42"\nconsole.log(jenisnya)\n',
+      'let jenisnya = 42\nconsole.log(jenisnya)\n',
+      'let jenisnya = typeof hasil\nconsole.log(jenisnya)\n',
     ],
     xp: 16,
   },
@@ -338,7 +344,7 @@ const level: LevelKonten[] = [
     nomor: 8,
     judul: 'Teks atau angka',
     instruksi:
-      'Tampilkan typeof dari teks "42" (pakai tanda kutip). Perhatikan bahwa ' +
+      'Tampilkan jenis dari teks "42" (pakai tanda kutip). Perhatikan bahwa ' +
       'hasilnya berbeda dari angka 42 pada level sebelumnya.',
     penjelasan: {
       konsep:
@@ -349,7 +355,7 @@ const level: LevelKonten[] = [
         'Bungkus nilainya dengan tanda kutip untuk menjadikannya teks, lalu periksa dengan typeof. Bandingkan hasilnya dengan versi tanpa kutip — di situlah bedanya terlihat.',
       contoh: {
         keterangan: 'Membandingkan dua nilai yang tampak sama tetapi berbeda jenis:',
-        kode: 'console.log(typeof 7)\nconsole.log(typeof "7")',
+        kode: 'let jenisAngka = typeof 7\nlet jenisTeks = typeof "7"\nconsole.log(jenisAngka)\nconsole.log(jenisTeks)',
         hasil: 'number\nstring',
       },
       jebakan: [
@@ -358,19 +364,25 @@ const level: LevelKonten[] = [
         'Menambah kutip hanya di satu sisi: "42 tanpa penutup membuat kode galat.',
       ],
     },
-    kodeAwal: '\n',
-    solusiAcuan: 'console.log(typeof "42")\n',
-    pemeriksa: { tipe: 'console', urutan: ['string'] },
-    skor: { langkah: 3, bantuan: 1, konsep: 2, kebebasan: 3 },
+    kodeAwal: '// Tampung dulu hasil typeof-nya, lalu tampilkan juga.\nlet jenisnya = typeof "42"\nconsole.log(jenisnya)\n',
+    solusiAcuan: 'let jenisnya = typeof "42"\nconsole.log(jenisnya)\n',
+    pemeriksa: {
+      tipe: 'banyak',
+      semua: [
+        { tipe: 'nilai', nama: 'jenisnya', harapan: 'string' },
+        { tipe: 'console', urutan: ['string'] },
+      ],
+    },
+    skor: { langkah: 3, bantuan: 1, konsep: 2, kebebasan: 2 },
     petunjuk: [
       'Tanda kutip menentukan bahwa nilainya teks.',
-      'Teks dalam JavaScript disebut string.',
-      'Tulis console.log(typeof "42") — kutipnya jangan dihilangkan.',
+      'Teks dalam JavaScript disebut string: let jenisnya = typeof "42".',
+      'Hasilnya teks huruf kecil semua: string. Tampilkan juga dengan console.log.',
     ],
     salahUmum: [
-      'console.log(typeof 42)\n',
-      'console.log("42")\n',
-      'console.log(typeof 42) \n',
+      'let jenisnya = typeof 42\nconsole.log(jenisnya)\n',
+      'let jenisnya = "42"\nconsole.log(jenisnya)\n',
+      'let jenisnya = typeof 42\nconsole.log(42)\n',
     ],
     xp: 16,
   },
@@ -869,7 +881,8 @@ const level: LevelKonten[] = [
     judul: 'Membaca isi object',
     instruksi:
       'Object siswa sudah berisi data. Tampilkan nilai properti nama dan umur ' +
-      'dari object itu, masing-masing satu baris.',
+      'dari object itu, masing-masing satu baris. Simpan nama siswanya ke ' +
+      'variabel `namaSiswa` supaya namanya muncul di atas kepalanya.',
     penjelasan: {
       konsep:
         'Object mengelompokkan beberapa nilai yang saling berhubungan ke dalam satu wadah. Setiap nilai di dalamnya disebut properti dan punya nama sendiri, ditulis sebagai nama: nilai di antara kurung kurawal.',
@@ -888,20 +901,26 @@ const level: LevelKonten[] = [
         'Menulis nama properti yang tidak ada: siswa.alamat menghasilkan undefined, bukan galat — jadi kesalahannya lewat begitu saja.',
       ],
     },
-    kodeAwal: 'const siswa = { nama: "Rina", umur: 16, kota: "Bandung" }\n',
+    kodeAwal: 'const siswa = { nama: "Rina", umur: 16, kota: "Bandung" }\nlet namaSiswa = \n',
     solusiAcuan:
-      'const siswa = { nama: "Rina", umur: 16, kota: "Bandung" }\nconsole.log(siswa.nama)\nconsole.log(siswa.umur)\n',
-    pemeriksa: { tipe: 'console', urutan: ['Rina', '16'] },
-    skor: { langkah: 8, bantuan: 3, konsep: 3, kebebasan: 3 },
+      'const siswa = { nama: "Rina", umur: 16, kota: "Bandung" }\nlet namaSiswa = siswa.nama\nconsole.log(siswa.nama)\nconsole.log(siswa.umur)\n',
+    pemeriksa: {
+      tipe: 'banyak',
+      semua: [
+        { tipe: 'nilai', nama: 'namaSiswa', harapan: 'Rina' },
+        { tipe: 'console', urutan: ['Rina', '16'] },
+      ],
+    },
+    skor: { langkah: 8, bantuan: 3, konsep: 3, kebebasan: 2 },
     petunjuk: [
       'Isi object dibaca memakai titik: siswa.nama.',
-      'Tampilkan nama dulu, baru umur.',
+      'Simpan namanya dulu: let namaSiswa = siswa.nama. Lalu tampilkan nama dan umur.',
       'console.log(siswa) menampilkan seluruh object — yang diminta hanya dua properti.',
     ],
     salahUmum: [
-      'const siswa = { nama: "Rina", umur: 16, kota: "Bandung" }\nconsole.log(siswa)\n',
-      'const siswa = { nama: "Rina", umur: 16, kota: "Bandung" }\nconsole.log(siswa.umur)\nconsole.log(siswa.nama)\n',
-      'const siswa = { nama: "Rina", umur: 16, kota: "Bandung" }\nconsole.log("siswa.nama")\nconsole.log("siswa.umur")\n',
+      'const siswa = { nama: "Rina", umur: 16, kota: "Bandung" }\nlet namaSiswa = siswa\nconsole.log(siswa.nama)\nconsole.log(siswa.umur)\n',
+      'const siswa = { nama: "Rina", umur: 16, kota: "Bandung" }\nlet namaSiswa = siswa.umur\nconsole.log(siswa.nama)\nconsole.log(siswa.umur)\n',
+      'const siswa = { nama: "Rina", umur: 16, kota: "Bandung" }\nlet namaSiswa = "siswa.nama"\nconsole.log(siswa.nama)\nconsole.log(siswa.umur)\n',
     ],
     xp: 28,
   },

@@ -180,9 +180,12 @@ export const ADEGAN_P1: Record<number, NonNullable<LevelKonten['adegan']>> = {
     makhluk: [
       { jenis: 'pohonApel', jumlah: 1, baris: 0 },
       { jenis: 'tumpukan', jumlah: 3, baris: 2 },
+      /* CACAT LAMA: adegan ini mati — kode benar, layar diam. Papan angka kini
+         menulis hasil typeof yang disimpan pemain di `jenisnya`. */
       { jenis: 'rumput', jumlah: 4, baris: 2 },
     ],
-    gerak: 'diam',
+    variabelAngka: 'jenisnya',
+    gerak: 'muncul',
   },
 
   // ------------------------------------------------------------------ L8
@@ -201,7 +204,9 @@ export const ADEGAN_P1: Record<number, NonNullable<LevelKonten['adegan']>> = {
       { jenis: 'papan', jumlah: 1, baris: 1, label: '"42"' },
       { jenis: 'rumput', jumlah: 4, baris: 2 },
     ],
-    gerak: 'diam',
+    /* CACAT LAMA: adegan mati. Papan angka menulis jenis yang disimpan pemain. */
+    variabelAngka: 'jenisnya',
+    gerak: 'muncul',
   },
 
   // ------------------------------------------------------------------ L9
@@ -438,11 +443,13 @@ export const ADEGAN_P1: Record<number, NonNullable<LevelKonten['adegan']>> = {
       'Satu object menyimpan banyak keterangan tentang satu orang. Papan di atas kepalanya dibaca dari object itu.',
     makhluk: [
       { jenis: 'pohonApel', jumlah: 2, baris: 0 },
-      { jenis: 'manusia', jumlah: 1, baris: 2 },
+      /* CACAT LAMA: adegan mati. Nama siswa kini terbaca di atas kepalanya. */
+      { jenis: 'manusia', jumlah: 1, baris: 2, tag: 'namaSiswa' },
       { jenis: 'bunga', jumlah: 3, baris: 2 },
       { jenis: 'rumput', jumlah: 4, baris: 2 },
     ],
-    gerak: 'diam',
+    variabelUtama: 'namaSiswa',
+    gerak: 'muncul',
   },
 
   // ------------------------------------------------------------------ L21

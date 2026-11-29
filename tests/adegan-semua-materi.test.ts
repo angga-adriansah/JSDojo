@@ -197,6 +197,75 @@ for (const modul of semuaModul) {
       expect(sama).toEqual([])
     })
 
+    it('variabel adegan HARUS mengubah yang TERLIHAT di layar', () => {
+      /*
+        ================================================================
+        CACAT YANG DICEGAH — LOLOS KE LAYAR DAN BARU KETAHUAN SAAT UJI PERAMBAN
+        ================================================================
+
+        Level M1-3, M1-16, M2-1, M2-7, dan M2-13 memakai `variabelUtama` berupa
+        ARRAY HASIL OLAHAN (`hari`, `kali`, `hargaBaru`, `terpilih`, `naik`).
+        Niatnya bagus: "adegan mengikuti hasil olahan". Tetapi `variabelUtama`
+        hanya menuliskan `kali = 20,50,80` sebagai TEKS KECIL di kepala adegan
+        (AdeganMakhluk.tsx baris ~443). Ia TIDAK mengubah jumlah makhluk, tidak
+        mengubah tag, dan tidak mengubah papan angka.
+
+        Akibatnya, di peramban, pemain menulis kode yang benar dan adegan
+        tetap SAMA PERSIS seperti sebelum dijalankan. `tests/konten.test.ts`
+        §8-1/§8-2 tetap hijau karena pemeriksanya memang benar — yang mati hanya
+        ADEGANNYA, yaitu justru permintaan inti pemilik ("setiap materi ada
+        objectnya, lebih hidup").
+
+        Semua tes di berkas ini lolos untuk level-level itu, karena tes-tesnya
+        memeriksa "variabelnya dibuat", bukan "adegannya bergerak". Celah itulah
+        yang ditutup di sini.
+
+        ATURAN YANG DITEGAKKAN: adegan harus memberi DAMPAK YANG BISA DILIHAT
+        setelah JALANKAN, lewat salah satu jalur yang memang dibaca mesin:
+
+          1. `jumlah: '<nama>'`    → menentukan BANYAKNYA makhluk (harus angka)
+          2. `tag: '<nama>'`       → teks di atas kepala satu makhluk
+          3. `variabelAngka`       → papan angka besar di langit
+          4. `variabelTeks`        → jumlah ditentukan panjang teks
+          5. makhluk `wujud`/`wujudDari` → RUPA makhluk berubah
+          6. `gerak: 'bergerak'|'muncul'` → ANIMASI aktif setelah JALANKAN
+
+        Catatan penting soal jalur 6: `HalamanLevel.tsx` mengirim
+        `belumJalan={pesan === null}` ke `AdeganMakhluk`, dan komponen itu
+        mematikan animasi selama `belumJalan`. Jadi `gerak` BUKAN hiasan —
+        makhluk benar-benar mulai berdenyut/muncul hanya setelah kode berjalan,
+        dan itu terlihat di layar. Karena itu `gerak` dihitung sebagai dampak
+        yang sah. Level yang `gerak: 'diam'` (atau tanpa `gerak`) tetap harus
+        punya salah satu jalur 1–5, karena pada level seperti itu layar benar-
+        benar tidak berubah sama sekali.
+
+        `variabelUtama` SENDIRI TIDAK CUKUP, karena ia hanya label teks.
+      */
+      const mati: string[] = []
+      for (const l of modul.level) {
+        const a = l.adegan
+        if (!a) continue
+
+        const punyaJumlah = a.makhluk.some((m) => typeof m.jumlah === 'string')
+        const punyaTag = a.makhluk.some((m) => Boolean(m.tag))
+        const punyaWujud = a.makhluk.some((m) => Boolean(m.wujud) || Boolean(m.wujudDari))
+        const beranimasi = Boolean(a.gerak) && a.gerak !== 'diam'
+        const hidup =
+          punyaJumlah ||
+          punyaTag ||
+          punyaWujud ||
+          beranimasi ||
+          Boolean(a.variabelAngka) ||
+          Boolean(a.variabelTeks)
+
+        if (!hidup) {
+          const disebut = a.variabelUtama ? ` (hanya variabelUtama="${a.variabelUtama}")` : ''
+          mati.push(`L${l.nomor}: adegan tidak bisa berubah${disebut}`)
+        }
+      }
+      expect(mati).toEqual([])
+    })
+
     it('setiap adegan punya makhluk yang benar-benar dikenal mesin', async () => {
       /*
         `jenis` adalah string yang divalidasi TypeScript, tetapi konten juga

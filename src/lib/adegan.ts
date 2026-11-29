@@ -355,6 +355,17 @@ export function hitungAdegan(
       const angka = typeof mentah === 'number' ? mentah : Number(mentah)
       if (Number.isFinite(angka)) {
         jumlah = Math.floor(angka)
+      } else if (Array.isArray(mentah)) {
+        /*
+          CACAT YANG DICEGAH: `jumlah` menunjuk ke ARRAY HASIL OLAHAN
+          (`hargaBaru`, `kali`, `naik`). Sebelumnya isi array diubah jadi angka
+          lewat `Number(mentah)` → NaN untuk array, lalu jatuh ke `bawaan`.
+          Akibatnya adegan menampilkan jumlah BAWAAN, bukan panjang hasil
+          olahan — dan pemain menulis kode benar tanpa melihat perubahannya.
+
+          Yang dimaksud `jumlah: '<nama>'` pada array adalah PANJANGNYA.
+        */
+        jumlah = mentah.length
       } else {
         // Variabel tidak terbaca: pakai jumlah bawaan bila ada, kalau tidak
         // makhluk ini tidak muncul sama sekali.

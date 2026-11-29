@@ -181,6 +181,24 @@ export const ADEGAN_P2: Record<number, NonNullable<LevelKonten['adegan']>> = {
       { jenis: 'pohonApel', jumlah: 1, baris: 0 },
       { jenis: 'keranjang', jumlah: 1, baris: 2, label: '9' },
       { jenis: 'apel', jumlah: 6, baris: 2 },
+      /*
+        CACAT YANG DIPERBAIKI: level ini meminta `lebihBanyak` berisi HASIL
+        PERBANDINGAN (true/false), tetapi resepnya hanya berisi keranjang dan
+        apel dengan jumlah TETAP. Kode benar, maskot memuji, dan adegan tidak
+        bergerak sama sekali — di peramban terasa seperti kode yang tidak
+        berpengaruh.
+
+        Perbandingan hanya punya dua hasil, jadi bentuk yang tepat adalah LAMPU:
+        nyala berarti "ya, lebih banyak", padam berarti "tidak". Pola ini sama
+        dengan P2-8/P2-11 dan sudah terbukti di layar.
+      */
+      {
+        jenis: 'lampu',
+        jumlah: 1,
+        baris: 1,
+        wujud: { true: 'lampuNyala', false: 'lampuMati' },
+        tag: 'lebihBanyak',
+      },
       { jenis: 'kelinci', jumlah: 1, baris: 2 },
     ],
     gerak: 'bergerak',
@@ -224,6 +242,19 @@ export const ADEGAN_P2: Record<number, NonNullable<LevelKonten['adegan']>> = {
       { jenis: 'pohonApel', jumlah: 1, baris: 0 },
       { jenis: 'manusia', jumlah: 1, baris: 2, label: 'BUDI' },
       { jenis: 'manusia', jumlah: 1, baris: 2, label: 'budi' },
+      /*
+        CACAT YANG DIPERBAIKI: sebelumnya adegan ini hanya dua manusia bertag
+        TETAP — hasil `beda` (true/false) tidak pernah muncul di layar. Dua nama
+        tetap berguna sebagai soal, tetapi keputusannya harus TERLIHAT: lampu
+        nyala berarti "memang beda".
+      */
+      {
+        jenis: 'lampu',
+        jumlah: 1,
+        baris: 1,
+        wujud: { true: 'lampuNyala', false: 'lampuMati' },
+        tag: 'beda',
+      },
       { jenis: 'rumput', jumlah: 2, baris: 2 },
     ],
     gerak: 'diam',
@@ -241,6 +272,20 @@ export const ADEGAN_P2: Record<number, NonNullable<LevelKonten['adegan']>> = {
       { jenis: 'pohonApel', jumlah: 1, baris: 0 },
       { jenis: 'papan', jumlah: 1, baris: 2, label: 'MIN 17' },
       { jenis: 'manusia', jumlah: 1, baris: 2 },
+      /*
+        CACAT YANG DIPERBAIKI: `cukupUmur` adalah boolean, tetapi tidak ada
+        satu pun bagian adegan yang membacanya. Pemain menulis
+        `umurPendaftar >= 17`, maskot memuji, dan layar diam.
+
+        Lampu di pintu membuat keputusannya TERLIHAT: nyala = boleh masuk.
+      */
+      {
+        jenis: 'lampu',
+        jumlah: 1,
+        baris: 1,
+        wujud: { true: 'lampuNyala', false: 'lampuMati' },
+        tag: 'cukupUmur',
+      },
       { jenis: 'rumput', jumlah: 2, baris: 2 },
     ],
     gerak: 'bergerak',
@@ -446,6 +491,18 @@ export const ADEGAN_P2: Record<number, NonNullable<LevelKonten['adegan']>> = {
       { jenis: 'pohonApel', jumlah: 1, baris: 0 },
       { jenis: 'papan', jumlah: 1, baris: 2, label: 'apel' },
       { jenis: 'papan', jumlah: 1, baris: 2, label: 'Apel' },
+      /*
+        CACAT YANG DIPERBAIKI: `sama` adalah boolean hasil `===`, tetapi adegan
+        hanya berisi dua papan bertag TETAP. Hasil perbandingannya tidak pernah
+        tampil, sehingga kode benar terasa tidak berpengaruh.
+      */
+      {
+        jenis: 'lampu',
+        jumlah: 1,
+        baris: 1,
+        wujud: { true: 'lampuNyala', false: 'lampuMati' },
+        tag: 'sama',
+      },
       { jenis: 'kelinci', jumlah: 1, baris: 2 },
     ],
     gerak: 'diam',

@@ -41,6 +41,7 @@ export type UserMinAggregateOutputType = {
   email: string | null
   name: string | null
   image: string | null
+  emailVerified: Date | null
   tingkatan: number | null
   xp: number | null
   createdAt: Date | null
@@ -52,6 +53,7 @@ export type UserMaxAggregateOutputType = {
   email: string | null
   name: string | null
   image: string | null
+  emailVerified: Date | null
   tingkatan: number | null
   xp: number | null
   createdAt: Date | null
@@ -63,6 +65,7 @@ export type UserCountAggregateOutputType = {
   email: number
   name: number
   image: number
+  emailVerified: number
   tingkatan: number
   xp: number
   createdAt: number
@@ -86,6 +89,7 @@ export type UserMinAggregateInputType = {
   email?: true
   name?: true
   image?: true
+  emailVerified?: true
   tingkatan?: true
   xp?: true
   createdAt?: true
@@ -97,6 +101,7 @@ export type UserMaxAggregateInputType = {
   email?: true
   name?: true
   image?: true
+  emailVerified?: true
   tingkatan?: true
   xp?: true
   createdAt?: true
@@ -108,6 +113,7 @@ export type UserCountAggregateInputType = {
   email?: true
   name?: true
   image?: true
+  emailVerified?: true
   tingkatan?: true
   xp?: true
   createdAt?: true
@@ -206,6 +212,7 @@ export type UserGroupByOutputType = {
   email: string
   name: string | null
   image: string | null
+  emailVerified: Date | null
   tingkatan: number
   xp: number
   createdAt: Date
@@ -240,6 +247,7 @@ export type UserWhereInput = {
   email?: Prisma.StringFilter<"User"> | string
   name?: Prisma.StringNullableFilter<"User"> | string | null
   image?: Prisma.StringNullableFilter<"User"> | string | null
+  emailVerified?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   tingkatan?: Prisma.IntFilter<"User"> | number
   xp?: Prisma.IntFilter<"User"> | number
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
@@ -254,6 +262,7 @@ export type UserOrderByWithRelationInput = {
   email?: Prisma.SortOrder
   name?: Prisma.SortOrderInput | Prisma.SortOrder
   image?: Prisma.SortOrderInput | Prisma.SortOrder
+  emailVerified?: Prisma.SortOrderInput | Prisma.SortOrder
   tingkatan?: Prisma.SortOrder
   xp?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -271,6 +280,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.UserWhereInput | Prisma.UserWhereInput[]
   name?: Prisma.StringNullableFilter<"User"> | string | null
   image?: Prisma.StringNullableFilter<"User"> | string | null
+  emailVerified?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   tingkatan?: Prisma.IntFilter<"User"> | number
   xp?: Prisma.IntFilter<"User"> | number
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
@@ -285,6 +295,7 @@ export type UserOrderByWithAggregationInput = {
   email?: Prisma.SortOrder
   name?: Prisma.SortOrderInput | Prisma.SortOrder
   image?: Prisma.SortOrderInput | Prisma.SortOrder
+  emailVerified?: Prisma.SortOrderInput | Prisma.SortOrder
   tingkatan?: Prisma.SortOrder
   xp?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -304,6 +315,7 @@ export type UserScalarWhereWithAggregatesInput = {
   email?: Prisma.StringWithAggregatesFilter<"User"> | string
   name?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   image?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
+  emailVerified?: Prisma.DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
   tingkatan?: Prisma.IntWithAggregatesFilter<"User"> | number
   xp?: Prisma.IntWithAggregatesFilter<"User"> | number
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"User"> | Date | string
@@ -315,6 +327,7 @@ export type UserCreateInput = {
   email: string
   name?: string | null
   image?: string | null
+  emailVerified?: Date | string | null
   tingkatan?: number
   xp?: number
   createdAt?: Date | string
@@ -329,6 +342,7 @@ export type UserUncheckedCreateInput = {
   email: string
   name?: string | null
   image?: string | null
+  emailVerified?: Date | string | null
   tingkatan?: number
   xp?: number
   createdAt?: Date | string
@@ -343,6 +357,7 @@ export type UserUpdateInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerified?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tingkatan?: Prisma.IntFieldUpdateOperationsInput | number
   xp?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -357,6 +372,7 @@ export type UserUncheckedUpdateInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerified?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tingkatan?: Prisma.IntFieldUpdateOperationsInput | number
   xp?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -371,6 +387,7 @@ export type UserCreateManyInput = {
   email: string
   name?: string | null
   image?: string | null
+  emailVerified?: Date | string | null
   tingkatan?: number
   xp?: number
   createdAt?: Date | string
@@ -382,6 +399,7 @@ export type UserUpdateManyMutationInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerified?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tingkatan?: Prisma.IntFieldUpdateOperationsInput | number
   xp?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -393,6 +411,7 @@ export type UserUncheckedUpdateManyInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerified?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tingkatan?: Prisma.IntFieldUpdateOperationsInput | number
   xp?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -404,6 +423,7 @@ export type UserCountOrderByAggregateInput = {
   email?: Prisma.SortOrder
   name?: Prisma.SortOrder
   image?: Prisma.SortOrder
+  emailVerified?: Prisma.SortOrder
   tingkatan?: Prisma.SortOrder
   xp?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -420,6 +440,7 @@ export type UserMaxOrderByAggregateInput = {
   email?: Prisma.SortOrder
   name?: Prisma.SortOrder
   image?: Prisma.SortOrder
+  emailVerified?: Prisma.SortOrder
   tingkatan?: Prisma.SortOrder
   xp?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -431,6 +452,7 @@ export type UserMinOrderByAggregateInput = {
   email?: Prisma.SortOrder
   name?: Prisma.SortOrder
   image?: Prisma.SortOrder
+  emailVerified?: Prisma.SortOrder
   tingkatan?: Prisma.SortOrder
   xp?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -453,6 +475,10 @@ export type StringFieldUpdateOperationsInput = {
 
 export type NullableStringFieldUpdateOperationsInput = {
   set?: string | null
+}
+
+export type NullableDateTimeFieldUpdateOperationsInput = {
+  set?: Date | string | null
 }
 
 export type IntFieldUpdateOperationsInput = {
@@ -514,6 +540,7 @@ export type UserCreateWithoutProgresInput = {
   email: string
   name?: string | null
   image?: string | null
+  emailVerified?: Date | string | null
   tingkatan?: number
   xp?: number
   createdAt?: Date | string
@@ -527,6 +554,7 @@ export type UserUncheckedCreateWithoutProgresInput = {
   email: string
   name?: string | null
   image?: string | null
+  emailVerified?: Date | string | null
   tingkatan?: number
   xp?: number
   createdAt?: Date | string
@@ -556,6 +584,7 @@ export type UserUpdateWithoutProgresInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerified?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tingkatan?: Prisma.IntFieldUpdateOperationsInput | number
   xp?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -569,6 +598,7 @@ export type UserUncheckedUpdateWithoutProgresInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerified?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tingkatan?: Prisma.IntFieldUpdateOperationsInput | number
   xp?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -582,6 +612,7 @@ export type UserCreateWithoutAccountsInput = {
   email: string
   name?: string | null
   image?: string | null
+  emailVerified?: Date | string | null
   tingkatan?: number
   xp?: number
   createdAt?: Date | string
@@ -595,6 +626,7 @@ export type UserUncheckedCreateWithoutAccountsInput = {
   email: string
   name?: string | null
   image?: string | null
+  emailVerified?: Date | string | null
   tingkatan?: number
   xp?: number
   createdAt?: Date | string
@@ -624,6 +656,7 @@ export type UserUpdateWithoutAccountsInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerified?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tingkatan?: Prisma.IntFieldUpdateOperationsInput | number
   xp?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -637,6 +670,7 @@ export type UserUncheckedUpdateWithoutAccountsInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerified?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tingkatan?: Prisma.IntFieldUpdateOperationsInput | number
   xp?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -650,6 +684,7 @@ export type UserCreateWithoutSessionsInput = {
   email: string
   name?: string | null
   image?: string | null
+  emailVerified?: Date | string | null
   tingkatan?: number
   xp?: number
   createdAt?: Date | string
@@ -663,6 +698,7 @@ export type UserUncheckedCreateWithoutSessionsInput = {
   email: string
   name?: string | null
   image?: string | null
+  emailVerified?: Date | string | null
   tingkatan?: number
   xp?: number
   createdAt?: Date | string
@@ -692,6 +728,7 @@ export type UserUpdateWithoutSessionsInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerified?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tingkatan?: Prisma.IntFieldUpdateOperationsInput | number
   xp?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -705,6 +742,7 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerified?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   tingkatan?: Prisma.IntFieldUpdateOperationsInput | number
   xp?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -767,6 +805,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   email?: boolean
   name?: boolean
   image?: boolean
+  emailVerified?: boolean
   tingkatan?: boolean
   xp?: boolean
   createdAt?: boolean
@@ -782,6 +821,7 @@ export type UserSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   email?: boolean
   name?: boolean
   image?: boolean
+  emailVerified?: boolean
   tingkatan?: boolean
   xp?: boolean
   createdAt?: boolean
@@ -793,6 +833,7 @@ export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   email?: boolean
   name?: boolean
   image?: boolean
+  emailVerified?: boolean
   tingkatan?: boolean
   xp?: boolean
   createdAt?: boolean
@@ -804,13 +845,14 @@ export type UserSelectScalar = {
   email?: boolean
   name?: boolean
   image?: boolean
+  emailVerified?: boolean
   tingkatan?: boolean
   xp?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "email" | "name" | "image" | "tingkatan" | "xp" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
+export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "email" | "name" | "image" | "emailVerified" | "tingkatan" | "xp" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   progres?: boolean | Prisma.User$progresArgs<ExtArgs>
   accounts?: boolean | Prisma.User$accountsArgs<ExtArgs>
@@ -832,6 +874,31 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     email: string
     name: string | null
     image: string | null
+    /**
+     * WAJIB ADA — milik Auth.js, bukan milik kita.
+     * 
+     * CACAT YANG PERNAH TERJADI (dan memblokir SEMUA login pertama):
+     * `PrismaAdapter` memanggil `prisma.user.create()` dengan data
+     * `{ name, email, emailVerified, image }`. Tanpa kolom ini Prisma menolak
+     * SELURUH operasi:
+     * 
+     * PrismaClientValidationError
+     * Unknown argument `emailVerified`.
+     * -> AdapterError
+     * 
+     * Akibatnya: pemain berhasil login di Google, lalu ditolak saat kembali.
+     * Ia sempat melihat halaman kosong, tanpa pesan apa pun yang bisa ia
+     * mengerti.
+     * 
+     * KENAPA BARU KETAHUAN SEKARANG: seluruh pengujian sebelumnya memakai sesi
+     * JWT buatan dengan user yang SUDAH ada di database. Jalur "buat user baru"
+     * hanya berjalan sekali seumur hidup — pada login Google yang pertama.
+     * Tidak ada tes yang pernah melewatinya.
+     * 
+     * `DateTime?` (boleh null), BUKAN `DateTime`, mengikuti tipe `AdapterUser`
+     * di `@auth/core/adapters.d.ts`: `emailVerified: Date | null`.
+     */
+    emailVerified: Date | null
     /**
      * 1 = PEMULA, 2 = MID
      */
@@ -1269,6 +1336,7 @@ export interface UserFieldRefs {
   readonly email: Prisma.FieldRef<"User", 'String'>
   readonly name: Prisma.FieldRef<"User", 'String'>
   readonly image: Prisma.FieldRef<"User", 'String'>
+  readonly emailVerified: Prisma.FieldRef<"User", 'DateTime'>
   readonly tingkatan: Prisma.FieldRef<"User", 'Int'>
   readonly xp: Prisma.FieldRef<"User", 'Int'>
   readonly createdAt: Prisma.FieldRef<"User", 'DateTime'>
