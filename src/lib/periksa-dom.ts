@@ -20,8 +20,17 @@
  *   kelas   daftar kelas; cocok bila SEMUA kelas yang disebut ada
  *   gaya    properti CSS tertentu ada isinya (mis. `gaya: 'color'`)
  *   nilai   properti `.value` (untuk <input>)
+ *   ada     0 = selektor TIDAK BOLEH cocok dengan apa pun; 1 = HARUS cocok
  *
  *   selain itu -> dibaca sebagai ATRIBUT apa adanya (`src`, `alt`, `title`, …)
+ *
+ * KENAPA `ada` BUKAN `jumlah: 0` (terukur dua kali: M3 level 10, M4 "hapus semua")
+ *   `jumlah: 0` MUSTAHIL LULUS. Kode di bawah menolak lebih dulu dengan
+ *   "Elemen … tidak ada di halaman hasil" sebelum `jumlah` sempat dibaca —
+ *   karena nol cocok berarti tidak ada elemen pertama untuk diperiksa.
+ *   Akibatnya level yang memerintahkan "hapus semua" tidak akan pernah bisa
+ *   diselesaikan pemain, sekalipun jawabannya benar. `ada: 0` memeriksa
+ *   KETIADAAN tanpa melewati pemeriksaan "elemen tidak ada".
  *
  * KENAPA `kelas`/`gaya`/`nilai` PERLU NAMA KHUSUS: sebelumnya `kelas: 'aktif'`
  * dibaca sebagai atribut bernama `kelas`, yang tidak pernah ada di HTML
