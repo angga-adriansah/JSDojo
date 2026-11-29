@@ -1,0 +1,13 @@
+tambah pagar dua jalur DOM (Node vs peramban)
+
+tests/dua-jalur-dom.test.ts sudah ditulis dan lulus (11 tes), tetapi belum
+pernah di-commit, sehingga ia hanya hidup di mesin pengembang.
+
+Kenapa ini penting di-commit: proyek ini punya DUA mesin yang menjalankan kode
+DOM pemain — shim-dom.ts di peramban (yang dipakai pemain sungguhan) dan
+panggung-node.ts di Node (yang dipakai gate konten untuk 95 level M3-M5).
+Bila keduanya berbeda pendapat, sebuah level bisa LULUS di tes tetapi GAGAL di
+peramban. Itu sudah terjadi pada `style.color`.
+
+Pagar ini menjalankan SATU kode yang sama di kedua mesin lalu memeriksa
+pemeriksa yang sama; keduanya wajib memberi jawaban yang sama.
