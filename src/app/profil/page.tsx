@@ -22,6 +22,7 @@ import { AvatarProfil } from '@/components/AvatarProfil'
 import { GrafikBatang, type BatangData } from '@/components/GrafikBatang'
 import { KartuStatistik } from '@/components/KartuStatistik'
 import { LevelPemain } from '@/components/LevelPemain'
+import { ProgresTamu } from '@/components/ProgresTamu'
 import { TautanTombol } from '@/components/TautanTombol'
 import { TombolKeluar } from '@/components/TombolKeluar'
 import { TombolMasuk } from '@/components/TombolMasuk'
@@ -125,6 +126,18 @@ export default async function Halaman() {
             Progresmu saat ini tersimpan di peramban ini. Masuk dengan Google
             untuk menyimpannya ke akun, lalu lanjutkan dari perangkat mana pun.
           </p>
+
+          {/*
+            ANGKANYA HARUS DITAMPILKAN DI SINI, BUKAN HANYA DIJANJIKAN.
+
+            Kalimat di atas memberi tahu pemain bahwa progresnya tersimpan. Tanpa
+            komponen ini, janji itu tidak disertai bukti: pemain yang sudah
+            menyelesaikan belasan level membuka /profil, melihat layar kosong, dan
+            menyimpulkan usahanya hilang. `ProgresTamu` membaca `localStorage` —
+            satu-satunya tempat progres tamu berada — lalu menampilkan XP, jumlah
+            level selesai, dan rinciannya per materi.
+          */}
+          <ProgresTamu />
 
           <div className="mt-6">
             <TombolMasuk />
