@@ -428,3 +428,131 @@ Ketiganya WAJIB hijau sebelum `git push` pertama. Bukan karena formalitas:
 `next build` adalah satu-satunya yang menangkap kebocoran `jsdom` ke bundel
 peramban, dan itu tidak terlihat oleh `tsc` maupun `vitest`.
 
+
+---
+
+# LAMPIRAN â€” TEMUAN SETELAH LIVE (audit pasca-deploy)
+
+Bagian ini ditulis SESUDAH situs live, dari pengukuran terhadap
+`https://jsdojo-lovat.vercel.app`, bukan dari membaca kode. Empat hal
+ditemukan, dan satu di antaranya adalah kebocoran jawaban latihan.
+
+## Temuan 1 â€” `/profil` tamu: janji tanpa bukti
+
+**Gejala.** Pemain tanpa akun melihat "Kamu belum masuk" tanpa satu angka pun,
+padahal teks di kartu yang sama berbunyi *"Progresmu saat ini tersimpan di
+peramban ini."* Semua `fetch()` menjawab 200 â€” HTML-nya benar, isinya kosong.
+
+**Penyebab.** Cabang tamu di Server Component langsung `return` sebelum
+menyentuh `bacaProgres()`. Progres tamu hanya ada di `localStorage`, dan
+`localStorage` tidak ada di server.
+
+**Perbaikan.** `ProgresTamu` (komponen klien) membaca `localStorage` **di dalam
+`useEffect`** â€” bukan saat render, karena render saat itu membuat HTML server
+dan klien berbeda dan React membuang HTML server (halaman berkedip). Angka
+dihitung dari `bacaProgres()` + `totalXpBrowser()`, modul **yang sama** dengan
+yang menulis progres. Rincian per materi ditampilkan karena angka total tidak
+memberi tahu materi mana yang tertinggal.
+
+**Verifikasi.** 12/12 pemeriksaan peramban lulus; XP 40 muncul, rincian
+P1=3/25 dan P2=1/25.
+
+## Temuan 2 â€” Level terkunci mengirim soal DAN jawaban acuan
+
+**Gejala.** `/level/M3-15` (butuh 14 level sebelumnya) menjawab 200 dengan
+**225.199 byte** berisi instruksi soal, editor, `solusiAcuan`, dan
+`<meta robots="index, follow">`. Pesan "masih terkunci" hanya muncul setelah
+JavaScript berjalan.
+
+**Penyebab.** `terkunci` bertipe `boolean | null`; pemeriksaannya di peramban,
+jadi di HTML server nilainya SELALU `null`. Kodenya `if (terkunci)` â€” dan
+`null` dibaca sebagai "tidak terkunci".
+
+**Perbaikan lapis 1.** `if (terkunci !== false)`. Hanya "terbukti terbuka"
+yang merender isi level. Metadata: level di luar 5 pertama ditandai `noindex`
+(batas 5 = janji D2, dan lima level pertama memang tidak dilindungi apa pun).
+
+**Perbaikan lapis 2 â€” kebocoran yang masih tersisa.** Setelah markup bersih,
+payload RSC masih memuat `solusiAcuan` **35 kali**. `HalamanLevel` adalah
+Client Component; props-nya **wajib diserialisasi**, bukan hanya yang dirender.
+Prop-nya dulu `MateriKonten` utuh. Perbaikan: tipe
+`LevelTampil = Omit<LevelKonten, 'solusiAcuan'>`, dan server memangkas sebelum
+menyeberang (level yang dimainkan utuh kecuali `solusiAcuan`; level tetangga
+hanya nomor + judul).
+
+| | Sebelum | Sesudah |
+|---|---|---|
+| HTML `/level/M3-15` | 225.199 byte | 69.205 byte |
+| Payload RSC | 162.663 byte | 17.275 byte |
+| `solusiAcuan` | 35 | 0 |
+
+**Batas yang jujur.** Isi HTML level ke-6 dan seterusnya tetap dikirim kepada
+siapa pun yang memintanya, karena kunci hanya bisa diperiksa di peramban.
+Menutupnya sepenuhnya berarti membuang 425 halaman dari CDN statis dan
+menggantinya dengan SEO per-pengguna yang tidak didukung Next. Yang ditutup:
+indeks publik atas jawaban latihan, dan pengiriman jawaban acuan.
+
+## Temuan 3 â€” Halaman level melompat 1070 px (CLS 0,27)
+
+**Gejala.** `PerformanceObserver` mencatat CLS 0,2914 di `/level/P1-1` dan
+0,2728 di `/level/M6-1`, di atas ambang "baik" Google (0,1).
+
+**Penyebab (terukur dengan membandingkan JS mati vs hidup).**
+
+```
+t=  150 ms  main  630 px  h1 "Memeriksa levelâ€¦"
+t= 1772 ms  main 1700 px  h1 "Menyapa dunia"
+```
+
+Perbaikan keamanan Temuan 2 MENIMBULKAN regresi ini: HTML server tidak lagi
+berisi halaman level penuh, hanya layar "Memeriksa levelâ€¦" yang pendek.
+
+**Perbaikan yang GAGAL (dicatat supaya tidak diulang).** `min-h-[70vh]` pada
+layar sementara **tidak mengubah apa pun** â€” CLS tetap 0,2667. Tinggi minimum
+hanya memindahkan titik mulai, bukan menghapus lompatannya.
+
+**Perbaikan yang berhasil.** `KerangkaLevel` meniru tata letak halaman level â€”
+kepala, grid dua kolom, panel penjelasan â€” pada tinggi yang **diukur** dari
+halaman P1-1 yang sudah dirender (134/718/672/688 px), tanpa satu huruf pun
+isi soal, tanpa editor, tanpa `solusiAcuan`.
+
+| | Sebelum | Sesudah |
+|---|---|---|
+| CLS `/level/P1-1` | 0,2914 | **0,0247** |
+| CLS `/level/M6-1` | 0,2728 | **0,0061** |
+| Lonjakan terbesar | 1070 px (63%) | 392 px (23%) |
+
+## Temuan 4 â€” `/masuk` tanpa jalan pulang
+
+Satu-satunya cara pergi adalah "LANJUT TANPA AKUN" â†’ `/tingkat`. Pemain yang
+sedang di tengah level harus menavigasi ulang dari peta. Ditambahkan tombol
+"â† KEMBALI" di luar kartu, supaya tidak bersaing dengan tombol utama.
+
+## Pelajaran proses
+
+Tujuh kegagalan dalam pengujian ini **semuanya kesalahan tes sendiri**, bukan
+bug aplikasi: menghitung pemanggilan fungsi di dalam komentar (dua kali),
+melarang pola yang justru benar, `getByRole` yang tidak cocok karena
+`aria-label`, label tombol yang berbeda dari dugaan, menuntut panjang teks
+bertambah padahal labelnya berganti, dan menuntut meta robots di halaman yang
+memang sengaja tidak punya.
+
+Tiga tesis penyebab CLS juga salah sebelum yang keempat benar (iframe sandbox,
+`Suspense`, elemen pembungkus). Yang akhirnya menjawab: merekam tinggi `main`
+dari waktu ke waktu, lalu membandingkan HTML server dengan payload RSC.
+
+**Aturan yang lahir dari sini: setelah memperbaiki satu hal, UKUR ULANG
+semuanya.** Perbaikan keamanan yang benar bisa merusak tata letak, dan tes unit
+tidak akan menangkapnya â€” hanya pengukuran peramban.
+
+## Gerbang akhir
+
+```
+npx tsc --noEmit         bersih
+npx vitest run           687 tes / 51 berkas hijau
+next build               exit 0
+verifikasi produksi      41/41 lulus
+sapuan 425 level         425/425 lulus
+CLS 11 halaman           11/11 lulus (semua < 0,1)
+```
+
