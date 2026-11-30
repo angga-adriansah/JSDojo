@@ -584,9 +584,30 @@ export function HalamanLevel({ materi, nomor }: Props) {
       Sekarang: `terkunci === true` → layar terkunci (tidak ada isi level).
       `terkunci === null` → layar "memeriksa", juga tanpa isi level. Isi level
       hanya dikirim untuk pemain yang kuncinya memang sudah pasti terbuka.
+
+      ------------------------------------------------------------------
+      KENAPA LAYAR INI DIBERI TINGGI MINIMUM (`min-h-[70vh]`)
+      ------------------------------------------------------------------
+      Perbaikan keamanan di atas MENIMBULKAN REGRESI TATA LETAK, dan itu
+      terukur pula — bukan dugaan:
+
+        TANPA JavaScript : main 266 px, h1 "Memeriksa level…"
+        DENGAN JavaScript: main 1723 px, h1 "Janji yang sudah ditepati"
+
+      Halaman kecil berganti menjadi halaman besar tepat setelah hidrasi.
+      `PerformanceObserver` mencatat CLS 0,2914 di `/level/P1-1` dan 0,2728 di
+      `/level/M6-1` — lebih buruk daripada bug 0,1192 yang diperbaiki
+      sebelumnya, dan pemicunya `MAIN` itu sendiri.
+
+      `min-h-[70vh]` tidak menghilangkan pergeseran seluruhnya (isi level memang
+      jauh lebih tinggi), tetapi menghapus lompatan yang paling terasa: layout
+      tidak lagi menggelembung dari blok kecil di tengah layar kosong. Yang
+      dirasakan pemain menjadi "halaman mengisi ke bawah", bukan "halaman
+      berubah wujud". Memilih 70vh, bukan 100vh, supaya tidak muncul ruang
+      kosong besar yang membuat halaman terasa rusak saat levelnya terkunci.
     */
     return (
-      <main className="mx-auto max-w-2xl px-4 py-16">
+      <main className="mx-auto flex min-h-[70vh] max-w-2xl flex-col justify-center px-4 py-16">
         <h1 className="font-pixel text-2xl text-tinta">
           {terkunci === true ? 'Level ini masih terkunci' : 'Memeriksa level…'}
         </h1>

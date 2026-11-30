@@ -97,9 +97,18 @@ describe('level terkunci tidak membocorkan isinya', () => {
     /*
       Pesan "terkunci" tanpa jalan keluar membuat pemain berhenti di jalan
       buntu. Harus ada tautan ke daftar level materi.
+
+      POTONGANNYA DIAMBIL SAMPAI `</main>`, BUKAN 3000 KARAKTER. Versi pertama
+      tes ini memakai jendela tetap dan melaporkan gagal setelah komentar
+      penjelas di cabang itu bertambah panjang — tautannya masih ada, hanya
+      berada di luar jendela. Batas yang benar adalah batas elemennya.
     */
-    const mulai = berkas.search(/if\s*\(\s*terkunci/)
-    const potongan = berkas.slice(mulai, mulai + 3000)
+    const mulai = berkas.search(/if\s*\(\s*terkunci\s*!==\s*false\s*\)/)
+    expect(mulai, 'cabang terkunci tidak ditemukan').toBeGreaterThan(-1)
+    const akhir = berkas.indexOf('</main>', mulai)
+    expect(akhir, 'penutup </main> layar terkunci tidak ditemukan').toBeGreaterThan(mulai)
+    const potongan = berkas.slice(mulai, akhir)
+
     expect(potongan, 'layar terkunci tidak menawarkan jalan kembali').toMatch(
       /href=\{`\/materi\/\$\{materi\.kode\}`\}/,
     )
