@@ -1,3 +1,20 @@
+/*
+ * KUNCI BUNDEL — JANGAN DIHAPUS.
+ *
+ * Berkas ini memegang `DATABASE_URL`, artinya kata sandi database. Tanpa
+ * `server-only`, satu impor dari komponen klien ("use client") membuat Next
+ * memasukkan SELURUH modul ini ke bundel peramban — dan kata sandi database
+ * terbaca siapa pun lewat DevTools.
+ *
+ * Bedanya dengan bug biasa: setelah ter-deploy, nilainya SUDAH terkirim ke
+ * peramban dan tidak bisa ditarik kembali meski kodenya diperbaiki detik
+ * berikutnya. Yang bisa dilakukan hanya mengganti kata sandi database.
+ *
+ * Dengan baris ini, kesalahan tersebut menjadi BUILD MERAH — bukan kebocoran
+ * diam-diam. Dijaga `tests/server-only.test.ts`.
+ */
+import 'server-only'
+
 import { PrismaClient } from '@/generated/prisma/client'
 import { PrismaPg } from '@prisma/adapter-pg'
 

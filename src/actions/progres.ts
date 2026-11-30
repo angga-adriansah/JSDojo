@@ -24,6 +24,7 @@ import { revalidatePath } from 'next/cache'
 
 import { auth } from '@/lib/auth'
 import { jumlahXp } from '@/lib/nilai'
+import { BATAS_PROGRES, BATAS_UNGGAH, pembatasLaju, pesanTerlaluSering } from '@/lib/pembatas'
 import { prisma } from '@/lib/prisma'
 
 export type HasilUnggah = {
@@ -55,6 +56,18 @@ export async function simpanProgresLevel(level: MasukanLevel): Promise<HasilUngg
   const userId = sesi?.user?.id
   if (!userId) {
     return { ok: false, pesan: 'Progres tersimpan di peramban ini saja. Masuk untuk menyimpannya ke akunmu.' }
+  }
+
+  /*
+    PEMBATAS LAJU — lihat src/lib/pembatas.ts untuk alasan angkanya.
+
+    Diperiksa SESUDAH `userId` diketahui, karena kuncinya per pengguna, bukan
+    per IP: banyak pemain bisa berbagi satu IP (sekolah, kantor), dan
+    membatasi per IP akan menghukum pemain yang tidak bersalah.
+  */
+  const batas = pembatasLaju.periksa(userId, BATAS_PROGRES)
+  if (!batas.boleh) {
+    return { ok: false, pesan: pesanTerlaluSering(BATAS_PROGRES, batas.tungguDetik) }
   }
 
   if (!Number.isInteger(level.nomor) || level.nomor < 1) {
@@ -126,6 +139,16 @@ export async function unggahProgresPeramban(daftar: MasukanLevel[]): Promise<Has
   const sesi = await auth()
   const userId = sesi?.user?.id
   if (!userId) return { ok: false, pesan: 'Belum masuk.' }
+
+  /*
+    PEMBATAS LAJU. Dipanggil sekali setelah login, tetapi halaman bisa dimuat
+    ulang berkali-kali karena jaringan putus — karena itu jatahnya lebih
+    longgar dari `simpanProgresLevel` dan tidak masalah bila terpakai cepat.
+  */
+  const batas = pembatasLaju.periksa(userId, BATAS_UNGGAH)
+  if (!batas.boleh) {
+    return { ok: false, pesan: pesanTerlaluSering(BATAS_UNGGAH, batas.tungguDetik) }
+  }
 
   if (!Array.isArray(daftar) || daftar.length === 0) {
     return { ok: true, pesan: 'Tidak ada progres di perangkat ini untuk digabungkan.', ditambahkan: 0 }

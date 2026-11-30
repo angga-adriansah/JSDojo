@@ -38,6 +38,30 @@
  * memakai `await import()` dan tidak pernah masuk bundel peramban.
  */
 
+/*
+ * KENAPA BERKAS INI **TIDAK** MEMAKAI `import 'server-only'` — INI KEPUTUSAN,
+ * BUKAN KELALAIAN. Sudah dicoba, dan build GAGAL (terukur).
+ *
+ * Jejak impornya:
+ *
+ *     panggung-node.ts  ->  jalankan-uji.ts  ->  periksa.ts
+ *                       ->  HalamanLevel.tsx ("use client")  ->  build merah
+ *
+ * `periksa.ts` MEMANG dipakai komponen klien. Ia mengimpor `jalankan-uji`
+ * lewat `await import()` di cabang "kode mentah", cabang yang hanya dipakai
+ * tes pagar kualitas (`konten.test.ts`) dan tidak pernah dieksekusi di
+ * peramban. Tetapi Turbopack menelusuri impor dinamis juga — jadi cabangnya
+ * ikut ke bundel klien.
+ *
+ * Pagar yang MENJAGA berkas ini bukan `server-only`, melainkan alias `jsdom`
+ * di `next.config.ts` (`jsdom` -> `src/lib/modul-kosong.ts` untuk peramban).
+ * Itu pagar yang tepat sasaran: yang berbahaya di sini adalah `jsdom`,
+ * sedangkan berkas ini sendiri tidak memegang kredensial apa pun.
+ *
+ * Dijaga `tests/server-only.test.ts`, yang memeriksa arah sebaliknya juga:
+ * modul yang dirujuk rantai klien TIDAK boleh dikunci `server-only`.
+ */
+
 /**
  * Ringkasan yang TIDAK TERLIHAT di `innerHTML` tetapi diperiksa soal.
  *

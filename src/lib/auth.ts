@@ -1,3 +1,16 @@
+/*
+ * KUNCI BUNDEL — JANGAN DIHAPUS.
+ *
+ * Berkas ini memegang `AUTH_SECRET` dan `AUTH_GOOGLE_SECRET`. `AUTH_SECRET`
+ * adalah kunci penanda tangan cookie sesi: siapa pun yang membacanya bisa
+ * MEMBUAT cookie sesi palsu untuk akun mana pun, tanpa perlu login Google.
+ *
+ * Itu sebabnya berkas ini tidak boleh pernah sampai ke peramban. Dengan
+ * `server-only`, kesalahan impor menjadi BUILD MERAH, bukan kebocoran.
+ * Dijaga `tests/server-only.test.ts`.
+ */
+import 'server-only'
+
 import NextAuth from 'next-auth'
 import Google from 'next-auth/providers/google'
 import { PrismaAdapter } from '@auth/prisma-adapter'

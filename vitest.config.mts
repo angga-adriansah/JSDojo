@@ -45,6 +45,23 @@ export default defineConfig({
     alias: {
       '@': path.resolve(__dirname, './src'),
       '@konten': path.resolve(__dirname, './content'),
+      /*
+        `server-only` DITIRUKAN DI TES — dan alasannya penting.
+
+        Paket aslinya melempar `Error` bila dievaluasi di kondisi `browser`.
+        Vitest dengan `environment: 'jsdom'` memakai kondisi itu, sehingga
+        SETIAP tes yang menyentuh modul server gagal — termasuk
+        `dua-jalur-dom.test.ts` dan `konten.test.ts` yang justru harus
+        menjalankan kode server.
+
+        Pagar sesungguhnya tetap utuh dan tidak berkurang:
+          - `next build` memakai kondisi `browser` yang asli, dan di sanalah
+            impor yang salah menjadi BUILD MERAH;
+          - `tests/server-only.test.ts` memeriksa barisnya langsung di sumber.
+
+        Lihat tests/tiruan-server-only.ts untuk penjelasan lengkap.
+      */
+      'server-only': path.resolve(__dirname, './tests/tiruan-server-only.ts'),
     },
   },
 })

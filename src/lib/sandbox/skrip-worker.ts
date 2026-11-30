@@ -59,6 +59,27 @@ self.onmessage = function (e) {
   var picu = e.data.picu || []
   /** Waktu maya yang dimajukan setelah kode selesai (materi async M6). */
   var tunggu = typeof e.data.tunggu === 'number' ? e.data.tunggu : 0
+  /*
+    GALAT PEMICU — DEKLARASIKAN DI SINI, JANGAN DI DEKAT PEMAKAIANNYA.
+
+    'var' di-hoist tetapi INISIALISASINYA tidak. Versi sebelumnya punya
+    'var galatPicuTambahan = null' DIULANG di bawah, sesudah 'ambilHtml()' —
+    sehingga galat yang baru saja disimpan oleh 'ambilHtml()' ditimpa
+    undefined tepat sebelum 'selesai()' dipanggil.
+
+    Akibatnya: pendengar kejadian yang melempar galat dilaporkan "berhasil",
+    tanpa pesan. Pemain menyimpulkan kodenya tidak berpengaruh. Kegagalan
+    diam, di aplikasi belajar.
+
+    Dijaga 'tests/sandbox-galat-picu.test.ts': deklarasi harus TEPAT SATU.
+
+    CATATAN GAYA: seluruh blok ini ada DI DALAM template literal, jadi tanda
+    kutip-belakang dilarang di sini — satu backtick akan menutup string lebih
+    awal dan seluruh berkas gagal diurai. Itu pernah terjadi (terukur:
+    "[PARSE_ERROR] Expected a semicolon ... skrip-worker.ts:65"), dan yang
+    menangkapnya adalah 'tests/skrip-worker-sah.test.ts'. Karena itu penanda
+    kode di komentar dalam blok ini memakai kutip tunggal.
+  */
   var galatPicuTambahan = null
   var buatDokumen = null
   if (panggungHtml) {
@@ -289,7 +310,6 @@ self.onmessage = function (e) {
       galatPicuTambahan = errAmbil && errAmbil.message ? errAmbil.message : String(errAmbil)
     }
   }
-  var galatPicuTambahan = null
 
   // keluaran SELALU janji (fungsinya async). Balasan dikirim setelah janji
   // selesai, sehingga seluruh console.log dan perubahan DOM ikut terkirim.

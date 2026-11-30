@@ -60,6 +60,43 @@ if (!koneksi) {
   process.exit(1)
 }
 
+/*
+ * =====================================================================
+ * PAGAR PRODUKSI — SEED MENOLAK BERJALAN DI DATABASE SUNGGUHAN
+ * =====================================================================
+ *
+ * Vercel menyetel `NODE_ENV=production` saat build, dan database produksi
+ * memakai `DATABASE_URL` yang sama dengan yang ada di sini.
+ *
+ * Saat ini seed hanya mengisi `materi` dan `level` — keduanya data konten yang
+ * memang boleh ditulis ulang. Tetapi seed juga menjalankan `upsert` dengan
+ * blok `update`, dan tidak ada satu pun yang mencegah seseorang menambahkan
+ * `prisma.user.upsert({ update: { xp: 0 } })` di kemudian hari.
+ *
+ * Kalau itu terjadi dan seed ikut pipeline deploy, SELURUH progres semua
+ * pemain kembali ke nol pada setiap deploy — tanpa pesan galat, dan tanpa
+ * cara memulihkannya, karena progres pemain tidak punya cadangan.
+ *
+ * Karena itu: di produksi, seed HARUS diminta secara eksplisit. Satu variabel
+ * yang harus diketik dengan sadar lebih murah daripada satu database pemain
+ * yang hilang.
+ *
+ *   IZINKAN_SEED_PRODUKSI=1 npm run seed
+ *
+ * Dijaga `tests/seed-aman.test.ts`.
+ */
+if (process.env.NODE_ENV === 'production' && process.env.IZINKAN_SEED_PRODUKSI !== '1') {
+  console.error(
+    '\nSeed MENOLAK berjalan di produksi.\n\n' +
+      'Database ini adalah database produksi, dan seed menulis ulang data konten.\n' +
+      'Kalau kamu yakin, jalankan ulang dengan izin eksplisit:\n\n' +
+      '  IZINKAN_SEED_PRODUKSI=1 npm run seed\n\n' +
+      'Di Windows (PowerShell):\n\n' +
+      '  $env:IZINKAN_SEED_PRODUKSI=1; npm run seed\n',
+  )
+  process.exit(1)
+}
+
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: koneksi }) })
 
 /** ID level yang stabil: "P1-7". Sama dengan bentuk yang dipakai rute /level/[id]. */
