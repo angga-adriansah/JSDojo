@@ -516,7 +516,11 @@ export function HalamanLevel({ materi, nomor }: Props) {
     )
   }
 
-  if (terkunci) {
+  /*
+    `terkunci === false` adalah SATU-SATUNYA keadaan yang boleh merender isi
+    level. `null` (belum diperiksa) ikut ditahan — lihat catatan di dalamnya.
+  */
+  if (terkunci !== false) {
     /*
       LAYAR TERKUNCI — sengaja BUKAN `notFound()`.
 
@@ -524,11 +528,37 @@ export function HalamanLevel({ materi, nomor }: Props) {
       ada, hanya belum terbuka. Pemain yang membaca "tidak ditemukan" akan
       mengira aplikasinya rusak, lalu berhenti. Pesan di bawah menyebut level
       mana yang harus diselesaikan, jadi pemain tahu langkah berikutnya.
+
+      ------------------------------------------------------------------
+      KENAPA `{terkunci === true && …}` DAN BUKAN CUKUP `if (terkunci)`
+      ------------------------------------------------------------------
+      Nilai awal `terkunci` adalah `null` ("belum diperiksa") dan baru diisi
+      setelah efek berjalan — artinya SELALU setelah HTML server terkirim.
+      Dengan `if (terkunci)` saja, HTML server berisi halaman level LENGKAP:
+      instruksi soal, editor, dan jawaban acuan. Siapa pun bisa membacanya lewat
+      "View Source" atau `curl` tanpa menyelesaikan satu level pun, dan mesin
+      pencari mengindeksnya (`<meta robots>` saat itu "index, follow").
+
+      Ini terukur: `/level/M3-15` (butuh 14 level sebelumnya) mengirim 225 KB
+      berisi instruksi soal DAN `solusiAcuan`, sementara pesan "masih terkunci"
+      hanya muncul setelah JavaScript berjalan.
+
+      Sekarang: `terkunci === true` → layar terkunci (tidak ada isi level).
+      `terkunci === null` → layar "memeriksa", juga tanpa isi level. Isi level
+      hanya dikirim untuk pemain yang kuncinya memang sudah pasti terbuka.
     */
     return (
       <main className="mx-auto max-w-2xl px-4 py-16">
-        <h1 className="font-pixel text-2xl text-tinta">Level ini masih terkunci</h1>
-        <p className="mt-3 font-sans text-tinta/70">{pesanTerkunci(nomor)}</p>
+        <h1 className="font-pixel text-2xl text-tinta">
+          {terkunci === true ? 'Level ini masih terkunci' : 'Memeriksa level…'}
+        </h1>
+        {terkunci === true ? (
+          <p className="mt-3 font-sans text-tinta/70">{pesanTerkunci(nomor)}</p>
+        ) : (
+          <p className="mt-3 font-sans text-tinta/70">
+            Sebentar ya, kami memeriksa progresmu di perangkat ini.
+          </p>
+        )}
         <TautanTombol
           href={`/materi/${materi.kode}`}
           judul={`Daftar level ${materi.nama}`}

@@ -48,9 +48,36 @@ export async function generateMetadata({ params }: Props) {
   if (!level) return { title: 'Level tidak ditemukan' }
   const alamat = `/level/${materi!.kode}-${level.nomor}`
   const judulOg = `${level.judul} — ${materi!.kode}`
+
+  /*
+    ==================================================================
+    noindex UNTUK LEVEL DI LUAR 5 PERTAMA — KEAMANAN, BUKAN SEO
+    ==================================================================
+
+    Kunci level hanya bisa diperiksa DI PERAMBAN: progres pemain tanpa akun
+    hidup di `localStorage`, yang tidak ada di server. Akibatnya HTML server
+    untuk level ke-6 dan seterusnya SELALU berisi instruksi soal dan jawaban
+    acuan — sudah terukur: `/level/M3-15` mengirim 225 KB termasuk
+    `solusiAcuan` kepada siapa pun yang memintanya.
+
+    Isi HTML itu tidak bisa dicegah tanpa membuang seluruh halaman dari CDN
+    statis (lihat catatan di `HalamanLevel`). Yang BISA dicegah: mesin pencari
+    mengindeks 400 halaman yang isinya jawaban latihan. Itu bukan sekadar
+    soal peringkat — itu membocorkan bahan ujian ke indeks publik.
+
+    BATASNYA 5, DAN ITU BUKAN ANGKA KARANGAN: keputusan D2 menyebut pemain
+    boleh bermain tanpa akun "untuk 5 level pertama" (dijanjikan di beranda,
+    dan dipakai `AMBANG_AJAKAN` di `AjakanMasuk`). Lima level pertama per
+    materi tetap boleh diindeks supaya halaman level tetap ditemukan pencari;
+    di situlah letak manfaat SEO-nya, dan di situ pula tidak ada yang perlu
+    dilindungi.
+  */
+  const nomorKecil = level.nomor <= 5
+
   return {
     title: `${level.judul} — ${materi!.kode}`,
     description: level.instruksi.slice(0, 150),
+    robots: nomorKecil ? undefined : { index: false, follow: true },
     /*
       CANONICAL: alamat resmi halaman ini.
 
