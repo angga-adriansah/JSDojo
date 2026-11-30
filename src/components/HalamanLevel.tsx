@@ -46,14 +46,52 @@ import {
   periksaJalan,
   periksaPanggil,
 } from '@/lib/periksa'
-import type { MateriKonten } from '@/lib/tipe'
+import type { LevelKonten, MateriKonten } from '@/lib/tipe'
 import { totalSkor } from '@/lib/tipe'
 import { bacaProgres, simpanSelesai } from '@/lib/progres-browser'
 import { simpanProgresLevel } from '@/actions/progres'
 
 type Props = {
-  materi: MateriKonten
+  materi: MateriTampil
   nomor: number
+}
+
+/**
+ * BENTUK MATERI YANG BOLEH MENYEBERANG KE PERAMBAN.
+ *
+ * ==================================================================
+ * BUG YANG DICEGAH TIPE INI (terukur di produksi)
+ * ==================================================================
+ *
+ * `HalamanLevel` adalah Client Component. Props-nya WAJIB diserialisasi ke
+ * payload RSC — data yang dikirim bersama HTML supaya React bisa menghidrasi.
+ * Sebelumnya prop-nya `MateriKonten`, yaitu SELURUH materi: 35 level lengkap
+ * dengan `solusiAcuan`, `petunjuk`, dan `salahUmum`.
+ *
+ * Terukur di `/level/M3-15` (level terkunci): markup HTML-nya sudah bersih,
+ * TETAPI payload RSC-nya masih memuat kata `solusiAcuan` 35 kali — satu per
+ * level materi M3. Artinya jawaban acuan SELURUH materi ikut terkirim ke
+ * setiap pengunjung halaman mana pun di materi itu, termasuk tamu yang belum
+ * menyelesaikan satu level pun. Memperbaiki cabang `terkunci` saja tidak cukup:
+ * data itu bukan dirender, melainkan DISERIALISASI.
+ *
+ * ==================================================================
+ * APA YANG DIBUANG, DAN KENAPA AMAN
+ * ==================================================================
+ *
+ * `solusiAcuan` TIDAK PERNAH dipakai di komponen ini — penilaian dilakukan
+ * `pemeriksa` (data terpisah), bukan dengan membandingkan teks jawaban. Jadi
+ * membuangnya tidak mengubah perilaku apa pun; ia hanya berhenti terbang.
+ *
+ * Level tetangga juga dipangkas menjadi JUDUL saja. Komponen ini memakainya
+ * untuk dua hal: `jumlahLevel` (panah dan "x/25") dan judul tombol
+ * SEBELUMNYA/BERIKUTNYA. Nomor, instruksi, dan pemeriksa level lain tidak
+ * pernah dibaca — jadi tidak perlu dikirim.
+ */
+export type LevelTampil = Omit<LevelKonten, 'solusiAcuan'>
+
+export type MateriTampil = Omit<MateriKonten, 'level'> & {
+  level: LevelTampil[]
 }
 
 export function HalamanLevel({ materi, nomor }: Props) {

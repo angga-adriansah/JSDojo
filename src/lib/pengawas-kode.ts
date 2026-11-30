@@ -30,6 +30,9 @@
  *   kode harus diam sebelum peringatan itu pantas disampaikan.
  */
 import type { LevelKonten } from './tipe'
+
+/** Level yang dibutuhkan pengawas: tanpa `solusiAcuan`, karena tidak dipakai. */
+type LevelPengawas = Omit<LevelKonten, 'solusiAcuan'>
 import { daftarJalan } from './periksa'
 
 /** Satu temuan pada kode pemain. */
@@ -56,7 +59,7 @@ export type Temuan = {
  * pemeriksa yang mengeluarkan daftar. Pemain yang menerima lima peringatan
  * sekaligus berhenti membaca. Satu temuan yang paling mendesak lebih berguna.
  */
-export function periksaKodeRealtime(kode: string, level?: LevelKonten): Temuan | null {
+export function periksaKodeRealtime(kode: string, level?: LevelPengawas): Temuan | null {
   const semua = cariSemuaTemuan(kode, level)
   if (semua.length === 0) return null
 
@@ -68,7 +71,7 @@ export function periksaKodeRealtime(kode: string, level?: LevelKonten): Temuan |
 }
 
 /** Seluruh temuan, diekspor untuk tes. Pemanggil memakai `periksaKodeRealtime`. */
-export function cariSemuaTemuan(kode: string, level?: LevelKonten): Temuan[] {
+export function cariSemuaTemuan(kode: string, level?: LevelPengawas): Temuan[] {
   const temuan: Temuan[] = []
 
   // --- 1. Kode kosong -----------------------------------------------------
@@ -384,7 +387,7 @@ function variabelDipakai(kode: string): Set<string> {
  *   SEBELUM sandbox dijalankan, sehingga pemain tidak punya cara melewatinya.
  *   Terlihat di peramban, tidak terlihat di tes mana pun.
  */
-function variabelDariLevel(level: LevelKonten): string[] {
+function variabelDariLevel(level: LevelPengawas): string[] {
   const dariKodeAwal = variabelDibuat(level.kodeAwal ?? '')
   /*
     `daftarJalan` adalah sumber yang TEPAT untuk nilai suntikan: ia

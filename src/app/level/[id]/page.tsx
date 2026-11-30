@@ -14,7 +14,7 @@ import {
   latihanLevel,
   remahRoti,
 } from '@/components/DataTerstruktur'
-import { HalamanLevel } from '@/components/HalamanLevel'
+import { HalamanLevel, type LevelTampil, type MateriTampil } from '@/components/HalamanLevel'
 import { cariModul, semuaModul } from '@konten/index'
 
 export const revalidate = 3600
@@ -143,6 +143,40 @@ export default async function Halaman({ params }: Props) {
   const level = materi.level[pecahan.nomor - 1]
 
   /*
+    MEMANGKAS SEBELUM MENYEBERANG — BUKAN SESUDAH.
+
+    `HalamanLevel` adalah Client Component, jadi props-nya diserialisasi ke
+    payload RSC. Mengirim `materi` apa adanya berarti mengirim SELURUH 35 level
+    materi ini, lengkap dengan `solusiAcuan`, ke setiap pengunjung halaman mana
+    pun di materi tersebut. Terukur di `/level/M3-15`: markup bersih, tetapi
+    payload RSC memuat `solusiAcuan` 35 kali.
+
+    `solusiAcuan` dibuang karena komponen itu tidak pernah memakainya —
+    penilaian memakai `pemeriksa`. Level tetangga dipangkas menjadi judul saja:
+    hanya judul yang dipakai tombol SEBELUMNYA/BERIKUTNYA dan `jumlahLevel`.
+
+    Level yang SEDANG dimainkan dibiarkan utuh (kecuali `solusiAcuan`), karena
+    `pemeriksa`, `panggung`, `adegan`, dan `petunjuk` memang dibutuhkan di
+    peramban untuk menjalankan dan menilai latihan.
+  */
+  const materiTampil: MateriTampil = {
+    kode: materi.kode,
+    tingkatan: materi.tingkatan,
+    urutan: materi.urutan,
+    nama: materi.nama,
+    tujuan: materi.tujuan,
+    tahap: materi.tahap,
+    level: materi.level.map((l) =>
+      l.nomor === level.nomor
+        ? (() => {
+            const { solusiAcuan: _dibuang, ...sisa } = l
+            return sisa
+          })()
+        : ({ nomor: l.nomor, judul: l.judul } as LevelTampil),
+    ),
+  }
+
+  /*
     DATA TERSTRUKTUR LATIHAN.
 
     `LearningResource` menerangkan satu latihan, dan `isPartOf` merangkainya ke
@@ -171,7 +205,7 @@ export default async function Halaman({ params }: Props) {
           { nama: level.judul, path: `/level/${materi.kode}-${level.nomor}` },
         ])}
       />
-      <HalamanLevel materi={materi} nomor={pecahan.nomor} />
+      <HalamanLevel materi={materiTampil} nomor={pecahan.nomor} />
     </>
   )
 }

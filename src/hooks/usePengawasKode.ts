@@ -32,6 +32,9 @@ import { useEffect, useRef, useState } from 'react'
 import { periksaKodeRealtime, type Temuan } from '@/lib/pengawas-kode'
 import type { LevelKonten } from '@/lib/tipe'
 
+/** Level yang dibutuhkan pengawas: tanpa `solusiAcuan`, karena tidak dipakai. */
+type LevelPengawas = Omit<LevelKonten, 'solusiAcuan'>
+
 export type HasilPengawasan = {
   /** Temuan yang pantas disampaikan SEKARANG, atau null. */
   temuan: Temuan | null
@@ -41,7 +44,7 @@ export type HasilPengawasan = {
 
 export function usePengawasKode(
   kode: string,
-  level: LevelKonten | undefined,
+  level: LevelPengawas | undefined,
   /** Pengawasan dimatikan saat level sudah lulus. */
   nonaktif = false,
 ): HasilPengawasan {
