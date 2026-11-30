@@ -39,6 +39,7 @@ import { hitungAdegan, type AdeganTampil } from '@/lib/adegan'
 import { skorSah, xpLevel } from '@/lib/nilai'
 import { pesanAsisten, type KeadaanAsisten } from '@/lib/asisten'
 import { usePengawasKode } from '@/hooks/usePengawasKode'
+import { KerangkaLevel } from '@/components/KerangkaLevel'
 import {
   daftarJalan,
   jalankanPemeriksa,
@@ -605,26 +606,33 @@ export function HalamanLevel({ materi, nomor }: Props) {
       dirasakan pemain menjadi "halaman mengisi ke bawah", bukan "halaman
       berubah wujud". Memilih 70vh, bukan 100vh, supaya tidak muncul ruang
       kosong besar yang membuat halaman terasa rusak saat levelnya terkunci.
+
+      ------------------------------------------------------------------
+      KENAPA JADI KERANGKA (`KerangkaLevel`), BUKAN SEKADAR TINGGI MINIMUM
+      ------------------------------------------------------------------
+      `min-h-[70vh]` TERBUKTI TIDAK CUKUP, dan itu terukur:
+
+        t=  150 ms  main  630 px  h1 "Memeriksa level…"
+        t= 1772 ms  main 1700 px  h1 "Menyapa dunia"
+
+      Lompatan 1070 px tetap terjadi, jadi CLS tidak berubah sedikit pun
+      (0,2667 → 0,2667). Tinggi minimum hanya memindahkan titik mulai.
+
+      Yang benar: HTML server mengirim KERANGKA yang meniru tata letak halaman
+      level — kepala 134 px, grid dua kolom, panel penjelasan di bawahnya —
+      tanpa satu huruf pun isi soal. Saat kunci terverifikasi di peramban, isi
+      asli menggantikan kerangka pada tinggi yang SAMA, jadi tidak ada yang
+      bergeser.
+
+      Angka 134/718/672/688 di `KerangkaLevel` diukur dari halaman P1-1 yang
+      sudah dirender, bukan dikarang. Kerangka tidak akan pernah persis sama
+      untuk semua level (panjang kode berbeda-beda), tetapi selisihnya kecil
+      dan tingginya tidak lagi berubah dari sepertiga layar menjadi dua layar
+      penuh.
     */
     return (
-      <main className="mx-auto flex min-h-[70vh] max-w-2xl flex-col justify-center px-4 py-16">
-        <h1 className="font-pixel text-2xl text-tinta">
-          {terkunci === true ? 'Level ini masih terkunci' : 'Memeriksa level…'}
-        </h1>
-        {terkunci === true ? (
-          <p className="mt-3 font-sans text-tinta/70">{pesanTerkunci(nomor)}</p>
-        ) : (
-          <p className="mt-3 font-sans text-tinta/70">
-            Sebentar ya, kami memeriksa progresmu di perangkat ini.
-          </p>
-        )}
-        <TautanTombol
-          href={`/materi/${materi.kode}`}
-          judul={`Daftar level ${materi.nama}`}
-          className="mt-6"
-        >
-          Kembali ke daftar level
-        </TautanTombol>
+      <main className="mx-auto w-full max-w-3xl px-4 pb-40 pt-8 sm:pb-44 lg:max-w-[1500px] lg:pb-24">
+        <KerangkaLevel pesan={terkunci === true ? pesanTerkunci(nomor) : null} materi={materi} />
       </main>
     )
   }

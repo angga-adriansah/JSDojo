@@ -98,20 +98,22 @@ describe('level terkunci tidak membocorkan isinya', () => {
       Pesan "terkunci" tanpa jalan keluar membuat pemain berhenti di jalan
       buntu. Harus ada tautan ke daftar level materi.
 
-      POTONGANNYA DIAMBIL SAMPAI `</main>`, BUKAN 3000 KARAKTER. Versi pertama
-      tes ini memakai jendela tetap dan melaporkan gagal setelah komentar
-      penjelas di cabang itu bertambah panjang — tautannya masih ada, hanya
-      berada di luar jendela. Batas yang benar adalah batas elemennya.
+      Tautannya SEKARANG ada di `KerangkaLevel` (cabang `pesan`), bukan di
+      `HalamanLevel` — pemindahan itu bagian dari perbaikan tata letak, dan
+      yang menentukan bukan berkas mana yang memuatnya, melainkan bahwa
+      tautannya ada saat level terkunci.
     */
-    const mulai = berkas.search(/if\s*\(\s*terkunci\s*!==\s*false\s*\)/)
-    expect(mulai, 'cabang terkunci tidak ditemukan').toBeGreaterThan(-1)
-    const akhir = berkas.indexOf('</main>', mulai)
-    expect(akhir, 'penutup </main> layar terkunci tidak ditemukan').toBeGreaterThan(mulai)
-    const potongan = berkas.slice(mulai, akhir)
-
-    expect(potongan, 'layar terkunci tidak menawarkan jalan kembali').toMatch(
+    const kerangka = readFileSync(join(akar, 'src/components/KerangkaLevel.tsx'), 'utf8')
+    expect(kerangka, 'layar terkunci tidak menawarkan jalan kembali').toMatch(
       /href=\{`\/materi\/\$\{materi\.kode\}`\}/,
     )
+
+    /*
+      Dan harus dirender HANYA saat level memang terkunci (`pesan` berisi).
+      Kalau dirender saat masih "memeriksa", pemain melihat tawaran "kembali"
+      untuk level yang mungkin saja terbuka.
+    */
+    expect(kerangka, 'tautan kembali harus bergantung pada `pesan`').toMatch(/pesan \?/)
   })
 })
 
