@@ -766,7 +766,31 @@ export function HalamanLevel({ materi, nomor }: Props) {
         */}
         <div
           data-kolom-kode
-          className="min-w-0 overflow-y-auto overscroll-contain bg-canvas pr-2"
+          /*
+            BATAS TINGGI DARI KELAS, BUKAN HANYA DARI GAYA INLINE.
+
+            MASALAH YANG DIUKUR (/level/M6-1, layar 1440×900):
+
+              HTML server (tanpa JS) : kolom kode 1084 px, panel di top 1282
+              setelah hidrasi        : kolom kode  452 px, panel di top  650
+
+            Kolom ini dirender setinggi ISINYA karena tidak ada batas atas.
+            Setelah `tinggiKolom` terukur, gaya inline mengecilkannya menjadi
+            setinggi adegan — panel penjelasan di baris kedua grid ikut naik
+            632 px. `PerformanceObserver` mencatat CLS 0,1192, di atas ambang
+            "baik" Google (0,1): pemain melihat halaman melompat ke atas tepat
+            setelah tampil.
+
+            `max-h-[38rem]` (608 px) memberi batas atas DI HTML SERVER, sebelum
+            JavaScript apa pun berjalan. Kolom langsung menggulir di dalam
+            dirinya, dan gaya inline hanya menyempurnakan tingginya agar sejajar
+            dengan adegan (tidak lagi mengubah urutan besaran).
+
+            608 px dipilih dari tinggi adegan desktop (≈452 px untuk M6-1) plus
+            ruang; yang penting BUKAN tak terbatas, karena lompatan terjadi
+            ketika HTML server jauh lebih tinggi daripada hasil akhirnya.
+          */
+          className="min-w-0 max-h-[38rem] overflow-y-auto overscroll-contain bg-canvas pr-2 lg:max-h-[42rem]"
           style={tinggiKolom ? { height: tinggiKolom } : undefined}
         >
           {/* Instruksi — apa yang harus dikerjakan di level INI (beda dari
