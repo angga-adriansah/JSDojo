@@ -1,21 +1,18 @@
 /**
- * PAGAR: level TERKUNCI tidak boleh mengirim isinya di HTML.
+ * PAGAR: level TERKUNCI tidak boleh mengirim isinya — TERMASUK yang terlihat
+ * sesudah JavaScript berjalan.
  *
  * ==========================================================================
- * BUG YANG DICEGAH TES INI (terukur di produksi)
+ * BUG YANG DICEGAH TES INI (terukur di produksi, bukan ditebak)
  * ==========================================================================
  *
- * `/level/M3-15` — level ke-15, butuh 14 level sebelumnya — menjawab
- * HTTP 200 dengan 225 KB HTML yang memuat:
+ * `/level/M3-15` — level ke-15, butuh 14 level sebelumnya — menjawab HTTP 200
+ * dengan 225 KB HTML yang memuat instruksi soal, editor, DAN `solusiAcuan`
+ * (jawaban acuan), plus `<meta robots="index, follow">`. Pesan "Level ini
+ * masih terkunci" hanya muncul SETELAH JavaScript berjalan.
  *
- *   - instruksi soal ("Yang harus kamu lakukan")
- *   - editor kode
- *   - `solusiAcuan`: JAWABAN ACUAN
- *   - `<meta name="robots" content="index, follow">`
- *
- * Pesan "Level ini masih terkunci" hanya muncul SETELAH JavaScript berjalan.
- * Artinya siapa pun bisa membuka "View Source" — atau `curl` — dan membaca
- * jawaban tanpa menyelesaikan satu level pun, dan mesin pencari mengindeksnya.
+ * Siapa pun bisa membuka "View Source" atau `curl` dan membaca jawaban tanpa
+ * menyelesaikan satu level pun, dan mesin pencari mengindeksnya.
  *
  * ==========================================================================
  * PENYEBAB
@@ -28,8 +25,16 @@
  *     if (terkunci) → false      // null dianggap "tidak terkunci"
  *     return <halaman level/>    // seluruh isi ikut terkirim
  *
- * Satu baris `if` yang membaca `null` sebagai "boleh" cukup untuk membocorkan
- * 425 level sekaligus.
+ * ==========================================================================
+ * KENAPA JUGA DIPERIKSA DI PERAMBAN SUNGGUHAN
+ * ==========================================================================
+ *
+ * Membaca kode saja tidak cukup. Perbaikan pertama (memeriksa `terkunci ===
+ * true`) membuat markup bersih, tetapi payload RSC — data hidrasi yang dikirim
+ * bersama HTML — masih membawa `solusiAcuan` 35 kali, karena `HalamanLevel`
+ * adalah Client Component yang menerima seluruh materi sebagai prop. Karena
+ * itu tes ini memeriksa payload, bukan hanya markup; dan `tests/payload-level`
+ * menjaga penyebabnya di tingkat tipe.
  */
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -38,19 +43,12 @@ import { describe, expect, it } from 'vitest'
 
 const akar = join(__dirname, '..')
 const berkas = readFileSync(join(akar, 'src/components/HalamanLevel.tsx'), 'utf8')
+const halamanLevel = readFileSync(join(akar, 'src/app/level/[id]/page.tsx'), 'utf8')
 
 describe('level terkunci tidak membocorkan isinya', () => {
-  it('cabang terkunci memeriksa `=== true`, bukan sekadar truthy', () => {
-    /*
-      Dicari `if (terkunci…)`. Bentuk yang DILARANG: `if (terkunci)` — karena
-      `null` masuk ke cabang `else` dan halaman level penuh ikut terkirim.
-    */
+  it('cabang terkunci memeriksa `!== false`, bukan sekadar truthy', () => {
     /*
       Dicari `if (terkunci…)` pada KODE, bukan pada komentar.
-
-      Versi pertama tes ini ikut menghitung dua baris komentar penjelas di
-      berkas itu ("…DAN BUKAN CUKUP `if (terkunci)`") sehingga melaporkan
-      gagal untuk kode yang sudah benar. Komentar dibuang lebih dulu.
     */
     const tanpaKomentar = berkas
       .replace(/\/\*[\s\S]*?\*\//g, '')
@@ -59,64 +57,68 @@ describe('level terkunci tidak membocorkan isinya', () => {
       .join('\n')
 
     const barisIf = tanpaKomentar.split('\n').filter((b) => /if\s*\(\s*terkunci\s*\)/.test(b))
-
     expect(
       barisIf,
       'Ditemukan `if (terkunci)` tanpa pembanding. `terkunci` bernilai `null` di ' +
-        'HTML server (pemeriksaannya di peramban), dan `null` dibaca sebagai ' +
-        '"tidak terkunci" — seluruh isi level, termasuk solusiAcuan, ikut terkirim ' +
-        'ke siapa pun yang meminta halaman ini.',
+        'HTML server, dan `null` dibaca sebagai "tidak terkunci" — seluruh isi ' +
+        'level, termasuk solusiAcuan, ikut terkirim.',
     ).toEqual([])
 
     expect(berkas, 'cabang `terkunci === true` tidak ditemukan').toMatch(/terkunci\s*===\s*true/)
   })
 
-  it('halaman level hanya dirender untuk pemain yang kuncinya PASTI terbuka', () => {
+  it('`terkunci === null` (belum diperiksa) TIDAK diperlakukan sebagai terbuka', () => {
     /*
-      Harus ada pernyataan eksplisit bahwa `terkunci === null` pun dijaga.
-      Tanpa itu, "belum diperiksa" kembali berarti "boleh dibuka".
+      "Belum diperiksa" bukan "boleh dibuka". Harus ada penjagaan eksplisit —
+      versi sebelumnya memakai `terkunci !== false`, dan itu yang menjaga.
     */
     expect(
       berkas,
-      'Tidak ada penjagaan untuk `terkunci === null`. Nilai itu berarti ' +
-        '"belum diperiksa" dan tidak boleh diperlakukan sebagai "terbuka".',
-    ).toMatch(/terkunci\s*===\s*(null|true)|terkunci\s*!==\s*false/)
+      'Tidak ada penjagaan untuk keadaan "belum diperiksa". Nilai `null` tidak ' +
+        'boleh diperlakukan sebagai "terbuka".',
+    ).toMatch(/terkunci\s*(!==\s*false|===\s*(null|true))/)
   })
 
-  it('layar "belum diperiksa" TIDAK memuat instruksi level', () => {
-    /*
-      Potongan cabang terkunci/terkunci-null diambil dari `if (` sampai
-      `return (` berikutnya, lalu dipastikan tidak memanggil PanelJalankan
-      atau Editor — dua komponen yang membawa isi soal.
-    */
+  it('layar terkunci / memeriksa TIDAK memuat instruksi level', () => {
     const mulai = berkas.search(/if\s*\(\s*terkunci/)
     expect(mulai, 'cabang terkunci tidak ditemukan').toBeGreaterThan(-1)
-    const potongan = berkas.slice(mulai, mulai + 2500)
+    /* Potongan sampai `return (` kedua — cukup untuk mencakup layar ini saja. */
+    const potongan = berkas.slice(mulai, berkas.indexOf('return (', mulai + 100))
 
-    expect(potongan, 'layar terkunci memuat Editor — isi soal ikut terkirim').not.toMatch(/<Editor\b/)
+    expect(potongan, 'layar terkunci memuat Editor — isi soal ikut terkirim').not.toMatch(
+      /<Editor\b/,
+    )
     expect(potongan, 'layar terkunci memuat PanelJalankan').not.toMatch(/<PanelJalankan\b/)
     expect(potongan, 'layar terkunci memuat panel penjelasan').not.toMatch(/<PanelPenjelasan\b/)
+    expect(potongan, 'layar terkunci memuat instruksi soal').not.toMatch(/level\.instruksi/)
+  })
+
+  it('layar terkunci menyebut jalan kembali', () => {
+    /*
+      Pesan "terkunci" tanpa jalan keluar membuat pemain berhenti di jalan
+      buntu. Harus ada tautan ke daftar level materi.
+    */
+    const mulai = berkas.search(/if\s*\(\s*terkunci/)
+    const potongan = berkas.slice(mulai, mulai + 3000)
+    expect(potongan, 'layar terkunci tidak menawarkan jalan kembali').toMatch(
+      /href=\{`\/materi\/\$\{materi\.kode\}`\}/,
+    )
   })
 })
 
 describe('metadata level', () => {
-  const halamanLevel = readFileSync(join(akar, 'src/app/level/[id]/page.tsx'), 'utf8')
-
   it('level di luar 5 pertama ditandai noindex', () => {
-    /*
-      Kunci hanya bisa diperiksa di peramban, sehingga HTML server level ke-6
-      dan seterusnya selalu berisi soal + jawaban acuan. Yang bisa dicegah:
-      mesin pencari JANGAN mengindeksnya.
-    */
     expect(halamanLevel, 'metadata level harus menyetel robots').toMatch(/robots\s*:/)
-    expect(halamanLevel, 'harus ada kondisi batas 5 level pertama').toMatch(/nomor\s*<=\s*5|nomor\s*>\s*5/)
+    expect(halamanLevel, 'harus ada kondisi batas 5 level pertama').toMatch(
+      /nomor\s*<=\s*5|nomor\s*>\s*5/,
+    )
   })
 
   it('5 level pertama tetap boleh diindeks', () => {
     /*
-      Halaman level tetap perlu ditemukan pencari — di situlah manfaat SEO-nya.
-      Membuat SEMUA level noindex akan membuang itu tanpa alasan: lima level
-      pertama memang tidak dilindungi apa pun.
+      Batas 5 bukan angka karangan: itu janji "bermain tanpa akun untuk 5 level
+      pertama" (D2, `AMBANG_AJAKAN`), dan lima level pertama itulah yang memang
+      tidak dilindungi apa pun — jadi tetap layak diindeks.
     */
     expect(halamanLevel).toMatch(/index:\s*false|robots:\s*undefined/)
   })

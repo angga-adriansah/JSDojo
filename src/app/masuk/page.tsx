@@ -32,6 +32,25 @@ export default function Halaman() {
   return (
     <main className="mx-auto flex min-h-[80vh] w-full max-w-lg flex-col justify-center px-4 py-16">
       {/*
+        JALAN PULANG — DI ATAS PANEL, DI LUAR KARTU.
+
+        Tanpa ini, pemain yang membuka /masuk dari tautan mana pun hanya punya
+        satu cara pergi: "LANJUT TANPA AKUN", yang melemparnya ke /tingkat.
+        Pemain yang tadinya sedang di tengah level lalu ingin kembali ke level
+        itu harus menavigasi ulang dari peta. Terukur di peramban: halaman ini
+        TIDAK punya satu pun tautan ke beranda.
+
+        Diletakkan di luar kartu supaya tidak bersaing dengan tombol utama:
+        ini jalan keluar, bukan ajakan. `aria-label` disebut karena teksnya
+        hanya "← Kembali" — pembaca layar perlu tahu kembali KE MANA.
+      */}
+      <div className="mb-4">
+        <TautanTombol href="/" jenis="halus" judul="Kembali ke beranda">
+          ← KEMBALI
+        </TautanTombol>
+      </div>
+
+      {/*
         Panel berlatar solid: sejak pemandangan dipakai sebagai latar semua
         halaman, teks tanpa bidang duduk langsung di atas bulan dan bintang.
       */}
