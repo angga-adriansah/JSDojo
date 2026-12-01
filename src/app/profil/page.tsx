@@ -118,11 +118,11 @@ export default async function Halaman() {
   if (!pengguna?.id) {
     return (
       <main className="mx-auto w-full max-w-3xl px-4 py-12">
-        <div className="pixel-kartu border-[3px] border-tinta bg-canvas p-6 shadow-pixel sm:p-8">
-          <p className="font-badge text-[11px] uppercase tracking-wider text-brand">Profil</p>
-          <h1 className="mt-2 font-pixel text-3xl leading-none text-tinta">Kamu belum masuk</h1>
+        <div className="px-frame bg-canvas p-6 sm:p-8">
+          <p className="font-badge text-[11px] uppercase tracking-wider text-ink-secondary">Profil</p>
+          <h1 className="mt-2 font-pixel text-3xl leading-none text-ink-primary">Kamu belum masuk</h1>
 
-          <p className="mt-4 font-sans text-sm leading-relaxed text-tinta/80">
+          <p className="mt-4 font-sans text-sm leading-relaxed text-ink-secondary">
             Progresmu saat ini tersimpan di peramban ini. Masuk dengan Google
             untuk menyimpannya ke akun, lalu lanjutkan dari perangkat mana pun.
           </p>
@@ -144,7 +144,7 @@ export default async function Halaman() {
           </div>
 
           <div className="mt-4">
-            <TautanTombol href="/tingkat" jenis="kedua" lebarPenuh>
+            <TautanTombol href="/tingkat" jenis="kedua" lebarPenuh fisika>
               LANJUT BERMAIN
             </TautanTombol>
           </div>
@@ -161,9 +161,9 @@ export default async function Halaman() {
     // daripada menampilkan profil kosong yang terlihat seperti data hilang.
     return (
       <main className="mx-auto w-full max-w-3xl px-4 py-12">
-        <div className="border-[3px] border-tinta bg-canvas p-6">
-          <h1 className="font-pixel text-2xl text-tinta">Profil belum bisa dimuat</h1>
-          <p className="mt-3 font-sans text-sm text-tinta/75">
+        <div className="px-frame bg-canvas p-6">
+          <h1 className="font-pixel text-2xl text-ink-primary">Profil belum bisa dimuat</h1>
+          <p className="mt-3 font-sans text-sm text-ink-secondary">
             Database di server ini belum dikonfigurasi. Progresmu tetap aman di
             peramban.
           </p>
@@ -196,12 +196,12 @@ export default async function Halaman() {
   if (galatDb) {
     return (
       <main className="mx-auto w-full max-w-3xl px-4 py-12">
-        <div className="border-[3px] border-tinta bg-canvas p-6">
-          <h1 className="font-pixel text-2xl text-tinta">Progres belum bisa dimuat</h1>
-          <p className="mt-3 font-sans text-sm text-tinta/75">
+        <div className="px-frame bg-canvas p-6">
+          <h1 className="font-pixel text-2xl text-ink-primary">Progres belum bisa dimuat</h1>
+          <p className="mt-3 font-sans text-sm text-ink-secondary">
             Server sedang tidak bisa dihubungi. Coba muat ulang halaman ini.
           </p>
-          <TautanTombol href="/tingkat" jenis="kedua" className="mt-4">
+          <TautanTombol href="/tingkat" jenis="kedua" className="mt-4" fisika>
             KEMBALI BERMAIN
           </TautanTombol>
         </div>
@@ -249,26 +249,26 @@ export default async function Halaman() {
       */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {/* ===== KOLOM KIRI: IDENTITAS ===== */}
-        <section className="border-[3px] border-tinta bg-canvas p-5 lg:col-span-1">
+        <section className="px-frame bg-canvas p-5 lg:col-span-1">
           <AvatarProfil nama={pengguna.name ?? 'Pemain'} gambar={pengguna.image ?? null} />
 
-          <h1 className="mt-4 font-pixel text-2xl leading-tight text-tinta">
+          <h1 className="mt-4 font-pixel text-2xl leading-tight text-ink-primary">
             {pengguna.name ?? 'Pemain'}
           </h1>
-          <p className="mt-1 break-all font-sans text-sm text-tinta/60">{pengguna.email}</p>
+          <p className="mt-1 break-all font-sans text-sm text-ink-secondary">{pengguna.email}</p>
 
           <div className="mt-3">
-            <span className="border-2 border-tinta bg-brand-soft px-2 py-1 font-badge text-[10px] uppercase text-brand">
+            <span className="border-2 border-ink-primary bg-brand-soft px-2 py-1 font-badge text-[10px] uppercase text-ink-primary">
               {gelarLevel(level.level)}
             </span>
           </div>
 
-          <div className="mt-5 border-t-[3px] border-tinta/15 pt-5">
+          <div className="mt-5 border-t-[3px] border-ink-primary/15 pt-5">
             <LevelPemain data={level} />
           </div>
 
-          <div className="mt-5 flex flex-col gap-2 border-t-[3px] border-tinta/15 pt-5">
-            <TautanTombol href="/tingkat" jenis="utama" lebarPenuh>
+          <div className="mt-5 flex flex-col gap-2 border-t-[3px] border-ink-primary/15 pt-5">
+            <TautanTombol href="/tingkat" jenis="utama-gelap" lebarPenuh fisika>
               LANJUT BERMAIN
             </TautanTombol>
             <TombolKeluar />
@@ -284,9 +284,9 @@ export default async function Halaman() {
             <KartuStatistik label="Rentetan" nilai={streak} satuan="hari" />
           </div>
 
-          <div className="border-[3px] border-tinta bg-canvas p-5">
-            <h2 className="font-pixel text-lg text-tinta">Progres per materi</h2>
-            <p className="mt-1 font-sans text-sm text-tinta/65">
+          <div className="px-frame bg-canvas p-5">
+            <h2 className="font-pixel text-lg text-ink-primary">Progres per materi</h2>
+            <p className="mt-1 font-sans text-sm text-ink-secondary">
               Berapa level yang sudah kamu selesaikan di tiap materi.
             </p>
             <div className="mt-4">
@@ -294,10 +294,10 @@ export default async function Halaman() {
             </div>
           </div>
 
-          <div className="border-[3px] border-tinta bg-canvas p-5">
-            <h2 className="font-pixel text-lg text-tinta">Minggu ini</h2>
-            <p className="mt-2 font-sans text-sm text-tinta/75">
-              Kamu menyelesaikan <strong className="text-tinta">{selesaiPekanIni} level</strong> dalam
+          <div className="px-frame bg-canvas p-5">
+            <h2 className="font-pixel text-lg text-ink-primary">Minggu ini</h2>
+            <p className="mt-2 font-sans text-sm text-ink-secondary">
+              Kamu menyelesaikan <strong className="text-ink-primary">{selesaiPekanIni} level</strong> dalam
               tujuh hari terakhir
               {streak > 0 ? (
                 <>

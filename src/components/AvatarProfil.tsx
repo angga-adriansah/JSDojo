@@ -31,7 +31,7 @@ export function AvatarProfil({
 
   return (
     <div className="flex items-center gap-3">
-      <div className="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden border-[3px] border-tinta bg-brand-soft">
+      <div className="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden border-[3px] border-ink-primary bg-brand-soft">
         {gambar ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -47,7 +47,7 @@ export function AvatarProfil({
         ) : null}
 
         {!gambar && (
-          <span aria-hidden="true" className="font-pixel text-xl text-brand">
+          <span aria-hidden="true" className="font-pixel text-xl text-ink-primary">
             {inisial || '?'}
           </span>
         )}

@@ -24,28 +24,30 @@ export function TombolKeluar() {
 
   if (!konfirmasi) {
     return (
-      <Tombol jenis="kedua" lebarPenuh onClick={() => setKonfirmasi(true)}>
+      <Tombol jenis="kedua" lebarPenuh fisika onClick={() => setKonfirmasi(true)}>
         KELUAR
       </Tombol>
     )
   }
 
   return (
-    <div className="border-[3px] border-tinta/25 p-2">
-      <p className="font-sans text-xs text-tinta/70">Yakin ingin keluar?</p>
+    <div className="border-[3px] border-ink-primary/25 p-2">
+      <p className="font-sans text-xs text-ink-secondary">Yakin ingin keluar?</p>
       <div className="mt-2 flex gap-2">
         <Tombol
           jenis="kedua"
           nonaktif={sedang}
           judul="Batal keluar"
+          fisika
           onClick={() => setKonfirmasi(false)}
         >
           BATAL
         </Tombol>
         <Tombol
-          jenis="utama"
+          jenis="utama-gelap"
           nonaktif={sedang}
           judul="Keluar dari akun"
+          fisika
           onClick={() => {
             setSedang(true)
             void signOut({ callbackUrl: '/' })

@@ -145,7 +145,7 @@ Satu halaman per perubahan, diverifikasi sebelum lanjut:
 2. Tingkat (`/tingkat`, `/tingkat/[n]`) — selesai.
 3. Peta materi (`/materi/[kode]`) — selesai.
 4. Halaman level (`/level/[id]`) — selesai (menyentuh editor, adegan, dan CLS).
-5. Profil (`/profil`).
+5. Profil (`/profil`) — selesai (tamu & dashboard; dashboard tak bisa ditangkap layar tanpa login).
 6. Masuk (`/masuk`) dan sandbox.
 7. Halaman 404 (`not-found.tsx`).
 
@@ -205,6 +205,23 @@ semua halaman sekaligus.
   "JALANKAN & PERIKSA" dan tombol lanjut antar-level.
 - Terukur setelah perubahan (Chrome, 1440px & 390px): kontras terendah
   **7,23:1 siang / 9,46:1 malam**, luber horizontal **0 px** di kedua lebar.
+- **`shadow-pixel` (tanpa akhiran) adalah kelas hantu.** Yang terdefinisi hanya
+  `--shadow-pixel-ink` dan `--shadow-pixel-sm`. Kartu tamu di `/profil`
+  menulis `shadow-pixel`, jadi ia tidak pernah punya bayangan. Kartu itu juga
+  memakai `pixel-kartu`; diganti `px-frame` agar seragam dengan halaman lain.
+- **Halaman profil memakai `tinta` di seluruh komponennya** (Avatar, Grafik,
+  KartuStatistik, LevelPemain, ProgresTamu, TombolKeluar). Dampaknya paling
+  terasa pada ANGKA: XP, level, dan label grafik semuanya tanpa warna.
+  Semuanya diganti token nyata; trek progres jadi `px-well`, kartu angka dan
+  kartu tamu jadi `px-frame`.
+- **Tombol pink di `/profil` semula memakai varian `utama`** (putih di atas
+  #EC268F = 4,01:1, gagal AA). Diganti `utama-gelap` (tinta gelap = 4,68:1)
+  pada `TombolMasuk`, `TombolKeluar`, dan CTA dashboard. Varian `utama` tetap
+  dibiarkan sampai giliran komponen bersama terakhir.
+- Kontras `/profil` keadaan tamu (Chrome): terendah **4,68:1** (tombol pink),
+  sisanya 6,82–18,74:1 siang dan 9,46–16,1:1 malam; luber **0 px** di 1440px
+  dan 390px. Keadaan dashboard tidak bisa ditangkap layar tanpa login Google;
+  komponennya diuji langsung (render) dan sumbernya dipindai tes.
 
 ## 10. Pagar yang tidak boleh dilanggar
 

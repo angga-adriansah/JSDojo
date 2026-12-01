@@ -47,7 +47,7 @@ export function GrafikBatang({ data, judul }: { data: BatangData[]; judul: strin
 
   return (
     <figure data-grafik-progres>
-      <figcaption className="font-badge text-[10px] uppercase tracking-wider text-tinta/60">
+      <figcaption className="font-badge text-[10px] uppercase tracking-wider text-ink-secondary">
         {judul}
       </figcaption>
 
@@ -69,9 +69,9 @@ export function GrafikBatang({ data, judul }: { data: BatangData[]; judul: strin
 
           return (
             <div key={d.label} className="flex min-w-0 flex-1 flex-col items-center gap-1">
-              <span className="font-mono text-[10px] leading-none text-tinta/55">
+              <span className="font-mono text-[10px] leading-none text-ink-secondary">
                 {d.nilai}
-                <span className="text-tinta/30">/{d.maks}</span>
+                <span className="text-ink-secondary">/{d.maks}</span>
               </span>
 
               {/*
@@ -95,10 +95,10 @@ export function GrafikBatang({ data, judul }: { data: BatangData[]; judul: strin
                 title={`${d.nama}: ${d.nilai} dari ${d.maks} level`}
               >
                 {/* Rel kosong — memberi tahu pemain seberapa tinggi "penuh". */}
-                <div className="absolute inset-0 border-2 border-tinta/25 bg-surface-white/40" />
+                <div className="absolute inset-0 border-2 border-ink-primary/25 bg-surface-white/40" />
                 <div
                   aria-hidden="true"
-                  className={`relative w-full border-2 border-tinta ${
+                  className={`relative w-full border-2 border-ink-primary ${
                     d.aktif ? 'bg-brand' : 'bg-brand/45'
                   }`}
                   style={{ height: `${tinggi}%` }}
@@ -107,7 +107,7 @@ export function GrafikBatang({ data, judul }: { data: BatangData[]; judul: strin
 
               <span
                 className={`font-badge text-[10px] uppercase ${
-                  d.aktif ? 'text-brand' : 'text-tinta/55'
+                  d.aktif ? 'text-ink-primary' : 'text-ink-secondary'
                 }`}
               >
                 {d.label}
@@ -139,7 +139,7 @@ export function GrafikBatang({ data, judul }: { data: BatangData[]; judul: strin
       </table>
 
       {/* Skala puncak ditulis apa adanya, supaya rel "penuh" tidak ambigu. */}
-      <p className="mt-1 font-sans text-[11px] text-tinta/45">
+      <p className="mt-1 font-sans text-[11px] text-ink-secondary">
         Skala penuh = {puncak} level (materi terpanjang).
       </p>
     </figure>

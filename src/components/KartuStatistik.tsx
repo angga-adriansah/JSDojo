@@ -24,13 +24,13 @@ export function KartuStatistik({
   satuan?: string
 }) {
   return (
-    <div className="border-[3px] border-tinta bg-canvas p-3">
-      <p className="font-badge text-[9px] uppercase leading-tight tracking-wider text-tinta/55">
+    <div className="px-frame bg-canvas p-3">
+      <p className="font-badge text-[9px] uppercase leading-tight tracking-wider text-ink-secondary">
         {label}
       </p>
-      <p className="mt-1 font-pixel text-2xl leading-none text-tinta">
+      <p className="mt-1 font-pixel text-2xl leading-none text-ink-primary">
         {nilai}
-        {satuan && <span className="ml-1 font-sans text-xs font-semibold text-tinta/55">{satuan}</span>}
+        {satuan && <span className="ml-1 font-sans text-xs font-semibold text-ink-secondary">{satuan}</span>}
       </p>
     </div>
   )

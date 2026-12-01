@@ -18,10 +18,10 @@ export function LevelPemain({ data }: { data: DataLevel }) {
   return (
     <div data-level-pemain>
       <div className="flex items-baseline justify-between gap-2">
-        <span className="font-badge text-[10px] uppercase tracking-wider text-tinta/60">
+        <span className="font-badge text-[10px] uppercase tracking-wider text-ink-secondary">
           Level pemain
         </span>
-        <span className="font-pixel text-2xl leading-none text-brand">{data.level}</span>
+        <span className="font-pixel text-2xl leading-none text-ink-primary">{data.level}</span>
       </div>
 
       {/*
@@ -35,7 +35,7 @@ export function LevelPemain({ data }: { data: DataLevel }) {
         aria-valuemin={0}
         aria-valuemax={data.butuh}
         aria-label={`Level ${data.level}: ${data.xpDiLevel} dari ${data.butuh} XP`}
-        className="relative mt-2 h-5 w-full border-[3px] border-tinta bg-surface-white"
+        className="px-well relative mt-2 h-5 w-full bg-surface-white"
       >
         <div
           className="pixel-tangga h-full bg-brand transition-[width] duration-300"
@@ -43,12 +43,12 @@ export function LevelPemain({ data }: { data: DataLevel }) {
         />
       </div>
 
-      <p className="mt-2 font-sans text-xs text-tinta/65">
+      <p className="mt-2 font-sans text-xs text-ink-secondary">
         <span className="font-mono">
           {data.xpDiLevel}/{data.butuh} XP
         </span>
         {' · '}
-        kurang <strong className="text-tinta">{data.sisa} XP</strong> untuk level {data.level + 1}
+        kurang <strong className="text-ink-primary">{data.sisa} XP</strong> untuk level {data.level + 1}
       </p>
     </div>
   )

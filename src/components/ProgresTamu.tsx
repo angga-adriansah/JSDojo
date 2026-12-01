@@ -97,21 +97,21 @@ export function ProgresTamu() {
   const sudahDibaca = ringkas !== null
 
   return (
-    <div className="mt-6 border-t-[3px] border-tinta/15 pt-5">
-      <p className="font-badge text-[11px] uppercase tracking-wider text-tinta/50">
+    <div className="mt-6 border-t-[3px] border-ink-primary/15 pt-5">
+      <p className="font-badge text-[11px] uppercase tracking-wider text-ink-secondary">
         Progres di perangkat ini
       </p>
 
       <dl className="mt-3 grid grid-cols-2 gap-3">
-        <div className="border-[3px] border-tinta bg-surface-white p-3">
-          <dt className="font-badge text-[10px] uppercase text-tinta/50">XP</dt>
-          <dd className="mt-1 font-pixel text-2xl text-tinta">
+        <div className="px-frame bg-surface-white p-3">
+          <dt className="font-badge text-[10px] uppercase text-ink-secondary">XP</dt>
+          <dd className="mt-1 font-pixel text-2xl text-ink-primary">
             {sudahDibaca ? data.xp : '—'}
           </dd>
         </div>
-        <div className="border-[3px] border-tinta bg-surface-white p-3">
-          <dt className="font-badge text-[10px] uppercase text-tinta/50">Level selesai</dt>
-          <dd className="mt-1 font-pixel text-2xl text-tinta">
+        <div className="px-frame bg-surface-white p-3">
+          <dt className="font-badge text-[10px] uppercase text-ink-secondary">Level selesai</dt>
+          <dd className="mt-1 font-pixel text-2xl text-ink-primary">
             {sudahDibaca ? data.jumlahLevel : '—'}
           </dd>
         </div>
@@ -119,8 +119,8 @@ export function ProgresTamu() {
 
       {sudahDibaca && data.jumlahLevel > 0 && (
         <>
-          <p className="mt-3 font-sans text-sm text-tinta/75">
-            Gelar: <span className="font-badge text-tinta">{data.level.gelar}</span> (level{' '}
+          <p className="mt-3 font-sans text-sm text-ink-secondary">
+            Gelar: <span className="font-badge text-ink-primary">{data.level.gelar}</span> (level{' '}
             {data.level.nomor})
           </p>
 
@@ -135,12 +135,12 @@ export function ProgresTamu() {
             {DAFTAR_MATERI.filter((m) => (data.perMateri[m.kode] ?? 0) > 0).map((m) => (
               <li
                 key={m.kode}
-                className="flex items-baseline justify-between gap-3 font-sans text-sm text-tinta/75"
+                className="flex items-baseline justify-between gap-3 font-sans text-sm text-ink-secondary"
               >
                 <span className="truncate">
-                  <span className="font-badge text-[11px] text-tinta/50">{m.kode}</span> {m.nama}
+                  <span className="font-badge text-[11px] text-ink-secondary">{m.kode}</span> {m.nama}
                 </span>
-                <span className="shrink-0 font-badge text-[11px] text-tinta/60">
+                <span className="shrink-0 font-badge text-[11px] text-ink-secondary">
                   {data.perMateri[m.kode]}/{m.jumlahLevel}
                 </span>
               </li>
@@ -150,7 +150,7 @@ export function ProgresTamu() {
       )}
 
       {sudahDibaca && data.jumlahLevel === 0 && (
-        <p className="mt-3 font-sans text-sm text-tinta/60">
+        <p className="mt-3 font-sans text-sm text-ink-secondary">
           Belum ada level yang selesai di perangkat ini. Mulai dari level pertama — tidak perlu akun.
         </p>
       )}

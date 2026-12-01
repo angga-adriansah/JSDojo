@@ -23,10 +23,11 @@ export function TombolMasuk() {
 
   return (
     <Tombol
-      jenis="utama"
+      jenis="utama-gelap"
       lebarPenuh
       nonaktif={sedang}
       judul="Masuk dengan akun Google"
+      fisika
       onClick={() => {
         setSedang(true)
         /*
