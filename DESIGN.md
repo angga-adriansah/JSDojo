@@ -1,0 +1,161 @@
+# DESIGN.md — JSDojo
+
+Kontrak visual untuk seluruh halaman. Kalau sebuah halaman menyimpang dari
+berkas ini, halaman itu yang salah, bukan berkas ini.
+
+Acuan bentuk: sistem `pixel-art-parallax` (16-bit, parallax, bevel).
+Yang **tidak** disalin darinya: palet biome. Alasannya ada di bagian 3.
+
+---
+
+## 1. Identitas
+
+JSDojo adalah tempat latihan kode JavaScript dalam potongan kecil: satu level
+beberapa menit, langsung dijalankan di peramban. Suasananya bukan ruang kelas,
+juga bukan terminal hacker. Suasananya **game 8-bit yang dipakai untuk belajar**:
+dunia pixel yang bergerak pelan di latar, sementara teks dan tombol tegas.
+
+Yang membuat halaman ini dikenali JSDojo, bukan produk lain:
+
+1. **Pemandangan pixel berlapis** (langit, gunung, sungai, makhluk) sebagai
+   latar hero, dengan parallax kursor, gulir, dan kemiringan.
+2. **Naga Jojo** sebagai maskot 360 derajat, satu-satunya gambar besar di beranda.
+3. **Bentuk 16-bit**: border 3px, bevel dalam, bayangan keras tanpa blur,
+   dan tombol yang turun 4px saat ditekan.
+
+## 2. Dial
+
+```
+ENERGY 2 / RHYTHM 2 / MOTION 2
+```
+
+- **ENERGY 2** — ramah dan tegas, bukan arogan. Judul besar, tetapi kalimatnya
+  pendek dan tidak berteriak.
+- **RHYTHM 2** — sebagian besar seragam (grid 8px, kartu sejajar), dengan satu
+  atau dua bagian yang sengaja berbeda bentuk (plakat lebar, pita warna).
+- **MOTION 2** — gerak hanya untuk memberi tahu ada perubahan: parallax latar,
+  tombol yang turun saat ditekan, umpan balik saat diperiksa. Tidak ada animasi
+  berulang yang tidak bisa dihentikan.
+
+## 3. Palet
+
+Palet berasal dari token yang sudah ada di `src/app/globals.css`, **bukan** dari
+palet biome template. Sebabnya teknis dan mengikat: aplikasi punya mode malam
+yang bekerja dengan menimpa nilai token. Hex mati dari template akan tetap
+terang di tengah halaman gelap.
+
+| Peran | Token | Siang | Malam |
+|---|---|---|---|
+| Kanvas | `--color-canvas` | `#f8f8fa` | `#17131d` |
+| Tinta utama | `--color-ink-primary` | `#141115` | `#f3eff5` |
+| Tinta kedua | `--color-ink-secondary` | `#5a5560` | `#c4bacd` |
+| Aksen tunggal | `--color-brand` | `#ec268f` | sama |
+| Bayangan | `--color-bayangan` | `#141115` | `#f3eff5` |
+| Garis tepi huruf | `--color-outline-teks` | `#140c1c` | `#140c1c` |
+| Teks di atas brand | `--color-di-atas-brand` | `#141115` | `#141115` |
+
+Aturan pakai:
+
+- **Satu aksen saja**: pink. Tombol utama, badge aktif, isi meteran. Tidak
+  dipakai untuk garis dekoratif, ikon hiasan, atau latar section penuh.
+- **Garis tepi huruf selalu gelap** di kedua mode. Ia menambah kontras terhadap
+  latar, jadi tidak boleh ikut berubah bersama warna teks.
+- **Teks di atas bidang pink selalu gelap** (`--color-di-atas-brand`), karena
+  pink tidak berubah di mode malam sementara `--color-ink-primary` berubah.
+  Angka yang diukur ada di bawah tabel ini.
+- **Bayangan mengikuti `--color-bayangan`**, yang memang terang di mode malam.
+  Jangan menulis hex bayangan langsung di kelas.
+
+Kontras yang sudah diukur (WCAG AA teks kecil = 4,5:1):
+
+| Pasangan | Rasio | Putusan |
+|---|---|---|
+| putih di atas `#ec268f` | 4,01:1 | gagal, jangan dipakai |
+| putih 80% di atas `#ec268f` | 3,00:1 | gagal, jangan dipakai |
+| tinta malam di atas `#ec268f` | 3,53:1 | gagal, jangan dipakai |
+| `#141115` di atas `#ec268f` | 4,68:1 | lulus, dipakai |
+| `#141115` di atas `#d41c7d` | 3,80:1 | gagal, jadi hover tidak menggelapkan latar |
+
+Konsekuensinya: varian tombol di atas pink tidak memakai `hover:bg-brand-hover`
+(umpan baliknya lewat kecerahan), dan label di zona pink tidak memakai
+`text-white` dengan opasitas apa pun.
+
+## 4. Tipografi
+
+| Peran | Kelas | Alasan |
+|---|---|---|
+| Judul layar | `font-pixel` (Pixelify Sans) | Satu-satunya tempat bentuk huruf pixel dipakai besar. |
+| Label pendek, badge, meteran | `font-badge` (Silkscreen) | Terbaca pada 10–11px, terasa seperti HUD game. |
+| Paragraf, instruksi, tombol | `font-sans` (Plus Jakarta Sans) | Pixel font untuk kalimat panjang melelahkan. Ini aturan, bukan selera. |
+
+Aturan:
+
+- Judul di atas pemandangan **wajib** memakai `.px-text-outline` (garis tepi
+  gelap). Latar bergerak, jadi kontras tidak boleh bergantung pada satu posisi.
+- Paragraf minimal 14px, tinggi baris 1,6.
+- Angka yang dibandingkan (skor, XP, jumlah level) memakai `tabular-nums`.
+
+## 5. Bentuk
+
+| Elemen | Kelas | Ciri |
+|---|---|---|
+| Kartu, plakat, dialog | `.px-frame` | Border 3px, kilau dalam atas-kiri, shade dalam bawah-kanan, bayangan luar keras 6px. |
+| Permukaan gelap | `.px-frame-dark` | Sama, kilau lebih tipis. |
+| Trek progres, blok kode | `.px-well` | Cekung ke dalam. |
+| Tombol utama | `.px-btn-physics` | Turun 4px saat ditekan, bayangan bawah menyusut 5px ke 1px. |
+| Plakat bertangga | `.px-notch` | Sudut dipotong 6px. Dipakai hemat. |
+| Kartu lama | `.pixel-kartu` | Dipertahankan agar halaman yang belum digilir tidak berubah. |
+
+Larangan yang berlaku di semua halaman:
+
+- `rounded-full`, `rounded-lg`, `rounded-xl` untuk tombol, kartu, input, badge.
+- Bayangan blur (`shadow-md` ke atas). Elevasi hanya lewat bayangan keras.
+- Gradien sebagai latar section.
+
+## 6. Jarak
+
+Grid 8px. Skala yang dipakai: 4, 8, 12, 16, 24, 32, 48, 64.
+
+Lebar konten maksimum: `max-w-5xl` untuk beranda dan peta, `max-w-[1500px]`
+untuk dashboard profil. Konten tidak boleh menyentuh tepi layar: minimal 16px
+padding di bawah 640px.
+
+## 7. Gerak
+
+- Hanya gerak yang memberi tahu sesuatu: parallax latar, tombol turun, umpan
+  balik periksa jawaban.
+- Durasi 80–120ms untuk umpan balik sentuh, memakai `steps()` untuk kesan pixel.
+- `prefers-reduced-motion` mematikan gerak spasial, bukan warna.
+- Pemandangan yang bergerak terus **wajib** punya tombol Jeda (WCAG 2.2.2).
+
+## 8. Suara tulisan
+
+- Kalimat pendek. Kata kerja di depan: "Tulis kodemu", "Tekan PERIKSA".
+- Tanpa kata pemasaran: seamless, powerful, revolusioner, AI-powered.
+- Tanpa em dash. Pakai koma, titik, atau tanda kurung.
+- Angka hanya kalau benar: 200 level pemula dan 225 level menengah berasal dari
+  isi materi yang benar-benar ada, bukan karangan.
+- Bahasa Indonesia, sapaan "kamu", bukan "Anda".
+
+## 9. Urutan penggiliran halaman
+
+Satu halaman per perubahan, diverifikasi sebelum lanjut:
+
+1. Beranda (`/`) — selesai.
+2. Tingkat (`/tingkat`, `/tingkat/[n]`).
+3. Peta materi (`/materi/[kode]`).
+4. Halaman level (`/level/[id]`) — paling akhir, menyentuh editor dan CLS.
+5. Profil (`/profil`).
+6. Masuk (`/masuk`) dan sandbox.
+
+Komponen bersama (Navbar, Footer, Tombol) diubah **setelah** halaman pertama
+dan terakhirnya sudah setuju bentuknya, supaya satu perubahan tidak menggeser
+semua halaman sekaligus.
+
+## 10. Pagar yang tidak boleh dilanggar
+
+- Mode malam harus tetap berfungsi di setiap halaman yang diubah.
+- CLS halaman level dijaga di bawah 0,1 (terakhir 0,006–0,025).
+- Solusi level tidak boleh ikut terkirim ke peramban.
+- Tombol Jeda pemandangan tetap ada dan terjangkau keyboard.
+- Setiap tautan navigasi menuju halaman yang benar-benar ada.

@@ -173,18 +173,50 @@ describe('Layar pembuka — susunan posisi', () => {
   /*
    * Kartu CTA pindah ke zona pink (opsi B). Yang diuji hanya BENTUK-nya: gaya
    * pixel art (sudut tajam, bayangan keras), bukan tata letaknya.
+   *
+   * PERUBAHAN 2026-12-01: bentuknya naik dari "border tebal + bayangan" ke
+   * `.px-frame`, yaitu bevel 16-bit: border 3px, kilau dalam di sisi atas-kiri,
+   * bayangan dalam di sisi bawah-kanan, ditambah bayangan luar keras.
+   * Alasannya: kotak dengan bayangan saja terbaca sebagai kartu modern yang
+   * ditempeli bayangan, bukan sebagai lempeng pixel. Yang diuji tetap hal yang
+   * sama (bentuk pixel, bukan kartu membulat), hanya penandanya yang berganti.
    */
   it('kartu CTA memakai bentuk pixel art, bukan kartu membulat', () => {
     const { container } = render(<Pembuka />)
     const kartu = container.querySelector('a[href="/tingkat"]')!.parentElement!
 
-    // Sudut tajam + bayangan keras = pixel art. `rounded-*` dilarang.
-    expect(kartu.className).toContain('border-[3px]')
-    expect(kartu.className).toContain('shadow-pixel-sm')
+    // Sudut tajam + bevel keras = pixel art. `rounded-*` dilarang.
+    expect(kartu.className).toContain('px-frame')
     expect(kartu.className).not.toMatch(/\brounded-(full|md|lg|xl|2xl|3xl)\b/)
 
     // Wajib punya latar kanvas penuh agar teks kecil tetap terbaca di zona pink
     expect(kartu.className).toContain('bg-canvas')
+  })
+
+  /*
+   * KONTRAS TEKS DI ATAS BIDANG PINK.
+   *
+   * Pink brand #EC268F tidak berubah di mode malam, jadi latarnya tetap terang
+   * di kedua mode. Artinya teks di atasnya juga harus tetap GELAP.
+   *
+   * Angkanya (WCAG, teks 11px butuh 4,5:1):
+   *   putih penuh di atas pink        = 4,01:1  GAGAL
+   *   putih 80% di atas pink          = 3,00:1  GAGAL
+   *   tinta malam (hampir putih)      = 3,53:1  GAGAL
+   *   tinta gelap tetap `di-atas-brand` = 4,68:1  LULUS
+   *
+   * Karena itu label, badge tingkat, dan angka langkah memakai token
+   * `--color-di-atas-brand`, bukan `text-white` atau `text-ink-primary`.
+   */
+  it('label zona pink memakai tinta gelap tetap, bukan putih', () => {
+    const { container } = render(<Pembuka />)
+    const label = Array.from(container.querySelectorAll('p')).find((p) =>
+      /dua tingkatan/i.test(p.textContent ?? ''),
+    )
+
+    expect(label).toBeTruthy()
+    expect(label!.className).toContain('text-di-atas-brand')
+    expect(label!.className).not.toContain('text-white')
   })
 
   /*

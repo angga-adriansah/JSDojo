@@ -89,7 +89,7 @@ export default function Pembuka() {
 
           {/* Judul + subjudul: di bagian atas, rata tengah */}
           <div className="px-5 pt-2 sm:pt-6 text-center">
-            <h1 className="font-pixel text-[34px] sm:text-[56px] font-bold leading-[1.05] text-ink-primary max-w-2xl mx-auto">
+            <h1 className="px-text-outline font-pixel text-[34px] sm:text-[56px] font-bold leading-[1.05] text-ink-primary max-w-2xl mx-auto">
               Kode kecil.
               <br />
               Otak besar.
@@ -149,32 +149,46 @@ export default function Pembuka() {
             </div>
 
             {/*
-              Kartu CTA: latar kanvas PENUH (bukan semi-transparan) supaya teks
-              kecil "Tidak perlu akun..." tetap terbaca, dengan bayangan keras
-              khas pixel.
+              Kartu CTA: permukaan TERANG PENUH dengan bevel 16-bit.
+
+              Dulu kartu ini hanya border tebal + bayangan keras. Sekarang ia
+              memakai `.px-frame`: sisi atas-kiri bergaris terang, sisi
+              bawah-kanan bergaris gelap, sehingga terbaca sebagai lempeng
+              yang menonjol dari zona pink, bukan kotak datar yang ditempeli
+              bayangan.
             */}
-            <div className="border-[3px] border-ink-primary bg-canvas px-4 py-4 shadow-pixel-sm">
-              <Link href="/tingkat" className="block">
-                <Tombol lebarPenuh>Mulai Belajar - Gratis</Tombol>
+            <div className="px-frame bg-canvas px-4 py-4">
+              <Link href="/tingkat" className="block uppercase tracking-wide">
+                {/*
+                  `fisika` menyalakan `.px-btn-physics`: tombol turun 4px saat
+                  ditekan. Halaman lain belum memakai prop ini, jadi tombol di
+                  sana belum berubah.
+                */}
+                <Tombol lebarPenuh fisika jenis="utama-gelap">Mulai Belajar - Gratis</Tombol>
               </Link>
 
-              <div className="mt-2.5 flex items-center justify-center gap-2">
-                <p className="font-sans text-[11px] text-ink-muted">
+              <div className="mt-3 flex items-center justify-center gap-2">
+                <p className="font-sans text-[11px] text-ink-secondary">
                   Tidak perlu akun untuk 5 level pertama.
                 </p>
 
                 {/*
                   Kendali JEDA gerak (WCAG 2.2.2 — Pause, Stop, Hide).
-                  Ditaruh sebaris dengan keterangan, bukan di kaki pemandangan,
-                  supaya tidak menutupi gambar. Tetap <button>, jadi bisa
-                  dijangkau Tab dan ditekan Enter/Spasi.
+                  Ukurannya dinaikkan ke 44x44 px: sebelumnya 10px teks dengan
+                  padding tipis, jauh di bawah ukuran sasaran sentuh minimum.
                 */}
                 <button
                   type="button"
                   onClick={() => setJedaGerak((v) => !v)}
                   aria-label={`${jedaGerak ? 'Lanjutkan' : 'Jeda'} gerak pemandangan`}
                   title={`${jedaGerak ? 'Lanjutkan' : 'Jeda'} gerak pemandangan`}
-                  className="pixel-tegas shrink-0 border-2 border-ink-primary bg-brand-soft px-2 py-1 font-sans text-[10px] font-bold text-brand hover:bg-brand hover:text-white"
+                  /*
+                    Warna teks `ink-primary`, bukan `brand`.
+                    Pink di atas pink muda hanya 3,43:1 (siang) dan 3,75:1
+                    (malam) — dua-duanya gagal WCAG AA untuk teks 11px.
+                    Tinta di atas pink muda jauh di atas ambang di kedua mode.
+                  */
+                  className="pixel-tegas min-h-[44px] min-w-[44px] shrink-0 border-2 border-ink-primary bg-brand-soft px-3 py-2 font-sans text-[11px] font-bold text-ink-primary hover:bg-brand hover:text-di-atas-brand"
                 >
                   {jedaGerak ? 'Lanjutkan' : 'Jeda'}
                 </button>
@@ -182,7 +196,7 @@ export default function Pembuka() {
             </div>
           </div>
 
-          <p className="font-sans text-[11px] font-bold uppercase tracking-[0.1em] text-white/80 mb-5 text-center">
+          <p className="mb-5 text-center font-sans text-[11px] font-bold uppercase tracking-[0.1em] text-di-atas-brand">
             Dua tingkatan, satu perjalanan
           </p>
 
@@ -201,19 +215,47 @@ export default function Pembuka() {
             />
           </div>
 
-          <div
-            id="cara-kerja"
-            className="pixel-kartu mt-6 bg-surface-card p-5"
-          >
-            <h2 className="font-pixel text-base font-bold text-ink-primary mb-2">
-              Bagaimana cara belajarnya?
-            </h2>
-            <ul className="font-sans text-sm text-ink-secondary space-y-2 leading-relaxed">
-              <li>1. Baca instruksi singkat dan lihat hasil yang diharapkan.</li>
-              <li>2. Tulis kodemu di editor, lalu tekan JALANKAN.</li>
-              <li>3. Tekan PERIKSA. Kalau salah, kamu dapat petunjuk.</li>
-              <li>4. Selesaikan ujian di akhir setiap materi.</li>
-            </ul>
+          <div id="cara-kerja" className="px-frame mt-6 bg-surface-card p-5 sm:p-6">
+            {/*
+              KOMPOSISI SENGAJA BERBEDA dari dua kartu di atas.
+
+              Dua kartu tingkatan tadi bersebelahan dan sama besar, jadi
+              menambah satu kartu lagi akan membuat bagian ini terasa seperti
+              deretan kotak yang diulang. Di sini isinya dibentangkan sebagai
+              daftar dua kolom bernomor, sehingga ritme halaman berubah
+              sebelum masuk ke footer: deret kartu, lalu satu plakat lebar.
+            */}
+            <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
+              <h2 className="font-pixel text-base font-bold text-ink-primary">
+                Bagaimana cara belajarnya?
+              </h2>
+              <p className="font-sans text-[11px] text-ink-secondary">
+                Empat langkah, satu level per putaran.
+              </p>
+            </div>
+
+            <ol className="mt-4 grid gap-3 sm:grid-cols-2">
+              {LANGKAH_BELAJAR.map((langkah, i) => (
+                <li key={langkah} className="flex items-start gap-3">
+                  {/*
+                    Angka diletakkan di tengah kotak dengan flex, bukan
+                    `leading-[20px]`. Cara lama membuat angka 1 pada font
+                    Silkscreen tampil sebagai garis tipis yang nyaris tidak
+                    terbaca di kotak 24px; ukurannya sekarang 28px dengan
+                    angka 13px.
+                  */}
+                  <span
+                    aria-hidden="true"
+                    className="pixel-tegas mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center border-2 border-ink-primary bg-brand font-badge text-[13px] leading-none text-di-atas-brand"
+                  >
+                    {i + 1}
+                  </span>
+                  <span className="font-sans text-sm leading-relaxed text-ink-secondary">
+                    {langkah}
+                  </span>
+                </li>
+              ))}
+            </ol>
           </div>
         </div>
       </section>
@@ -233,33 +275,68 @@ function KartuTingkatan({
   jumlahLevel: number
 }) {
   return (
-    <article className="pixel-kartu-terang bg-surface-white p-5 flex flex-col">
-      <div className="flex items-start justify-between gap-3 mb-3">
-        {/* Badge tingkat: kotak tegas, font Silkscreen (§2.2 badge) */}
-        <span className="pixel-tegas font-badge text-[11px] uppercase tracking-wider px-2.5 py-1.5 bg-ink-primary text-white">
+    <article className="px-frame flex flex-col bg-surface-white p-5">
+      <div className="mb-3 flex items-start justify-between gap-3">
+        {/*
+          Badge tingkat memakai AKSEN PINK, bukan `bg-ink-primary`.
+
+          CACAT YANG DITEMUKAN SAAT UJI MODE MALAM: `bg-ink-primary text-white`
+          benar di siang hari (tinta gelap, teks putih). Di mode malam
+          `--color-ink-primary` menjadi hampir putih, sehingga badge
+          berubah menjadi kotak putih dengan teks putih: label "PEMULA" dan
+          "MID" HILANG sama sekali, bukan sekadar pudar.
+
+          Karena itu warnanya sekarang memakai `--color-di-atas-brand`, token
+          yang SELALU gelap di kedua mode (lihat globals.css).
+        */}
+        <span className="pixel-tegas bg-brand px-2.5 py-1.5 font-badge text-[11px] uppercase tracking-wider text-di-atas-brand">
           {kode}
         </span>
         <IkonBendera />
       </div>
 
-      <h3 className="font-pixel text-xl font-bold text-ink-primary leading-tight">{judul}</h3>
+      <h3 className="font-pixel text-xl font-bold leading-tight text-ink-primary">{judul}</h3>
 
-      <p className="font-sans text-sm text-ink-secondary mt-2 leading-relaxed flex-1">
-        {deskripsi}
-      </p>
+      <p className="mt-2 flex-1 font-sans text-sm leading-relaxed text-ink-secondary">{deskripsi}</p>
 
-      {/* Penghitung level bergaya bar progres pixel */}
-      <div className="mt-4 flex items-center gap-2">
-        <span className="font-badge text-[10px] uppercase tracking-wider text-white bg-brand px-2 py-1">
-          {jumlahLevel} level
-        </span>
-        <span aria-hidden="true" className="h-2 flex-1 bg-ink-primary/15">
+      {/*
+        Penghitung level sebagai TREK BERCekUNG (`.px-well`), bukan bilah datar.
+
+        Alasannya bukan hiasan: angka "200 level" adalah janji isi. Menaruhnya
+        di trek yang menjorok ke dalam membuatnya terbaca sebagai meteran
+        yang akan terisi saat pemain maju, bukan sebagai label statis.
+      */}
+      <div className="mt-4">
+        <div className="flex items-baseline justify-between gap-2">
+          {/*
+            Label "TOTAL", bukan "ISI MATERI".
+
+            Alasan ganti: pada font Silkscreen, "ISI" terbaca "IS I" karena
+            jarak antarhurufnya lebar dan huruf I-nya hanya garis tipis. Label
+            yang harus dibaca dua kali lebih buruk daripada label pendek.
+          */}
+          <span className="font-badge text-[10px] uppercase tracking-wider text-ink-secondary">
+            Total
+          </span>
+          <span className="font-badge text-[11px] tabular-nums text-ink-primary">
+            {jumlahLevel} level
+          </span>
+        </div>
+        <span aria-hidden="true" className="px-well mt-1.5 block h-4 bg-canvas">
           <span className="block h-full w-full bg-brand" />
         </span>
       </div>
     </article>
   )
 }
+
+/** Empat langkah pemakaian. Ditulis apa adanya: ini yang benar-benar terjadi. */
+const LANGKAH_BELAJAR = [
+  'Baca instruksi singkat dan lihat hasil yang diharapkan.',
+  'Tulis kodemu di editor, lalu tekan JALANKAN.',
+  'Tekan PERIKSA. Kalau belum tepat, kamu mendapat petunjuk.',
+  'Selesaikan ujian di akhir setiap materi.',
+]
 
 /** Ikon pixel 16×16 — hanya `<rect>` (§3). */
 function IkonBendera() {

@@ -2,7 +2,7 @@
 
 import { useCallback, useState, type ReactNode } from 'react'
 
-type Jenis = 'utama' | 'kedua' | 'halus' | 'sukses'
+type Jenis = 'utama' | 'kedua' | 'halus' | 'sukses' | 'utama-gelap'
 
 type Props = {
   children: ReactNode
@@ -12,6 +12,18 @@ type Props = {
   nonaktif?: boolean
   type?: 'button' | 'submit'
   judul?: string
+  /**
+   * Memakai fisika tombol 16-bit (`.px-btn-physics`): border 3px, bevel
+   * dalam, dan tombol TURUN 4px saat ditekan dengan bayangan bawah yang
+   * menyusut.
+   *
+   * KENAPA OPSIONAL, BUKAN BAWAAN: `Tombol` dipakai di seluruh aplikasi
+   * (level, profil, dialog). Mengubahnya sekaligus berarti mengubah semua
+   * halaman dalam satu langkah, padahal halaman diubah satu per satu.
+   * Halaman yang sudah memakai sistem baru menyalakan prop ini; halaman
+   * lain tetap seperti sebelumnya sampai gilirannya.
+   */
+  fisika?: boolean
 }
 
 /**
@@ -31,6 +43,23 @@ type Props = {
 const GAYA: Record<Jenis, string> = {
   utama:
     'bg-brand text-white border-[3px] border-ink-primary shadow-pixel-sm hover:bg-brand-hover',
+  /*
+    Varian utama untuk tombol yang duduk DI ATAS bidang pink.
+
+    KENAPA PERLU: teks putih di atas pink #EC268F hanya 4,01:1, di bawah ambang
+    WCAG AA (4,5:1) untuk teks 14px. Tinta gelap di atas pink mencapai 4,68:1.
+
+    KENAPA `hover:bg-brand-hover` TIDAK DIPAKAI DI SINI: `--color-brand-hover`
+    berbeda di tiap mode (siang #D41C7D, malam #FF4FA8). Tinta gelap di atas
+    #D41C7D hanya 3,80:1. Jadi umpan balik hover diberikan lewat kecerahan
+    (`.px-btn-physics` sudah melakukannya), bukan dengan mengubah latar.
+
+    KENAPA TIDAK MENGUBAH `utama` SAJA: tombol `utama` dipakai di seluruh
+    aplikasi (navbar, dialog, level). Mengubahnya berarti mengubah semua
+    halaman sekaligus, padahal halaman digilir satu per satu.
+  */
+  'utama-gelap':
+    'bg-brand text-di-atas-brand border-[3px] border-ink-primary shadow-pixel-sm hover:brightness-105',
   kedua:
     'bg-surface-white text-ink-primary border-[3px] border-ink-primary shadow-pixel-sm hover:bg-brand-soft',
   halus:
@@ -60,6 +89,7 @@ export function Tombol({
   nonaktif = false,
   type = 'button',
   judul,
+  fisika = false,
 }: Props) {
   const [ditekan, setDitekan] = useState(false)
 
@@ -79,15 +109,23 @@ export function Tombol({
       onClick={tekan}
       className={[
         // `pixel-tegas` = border-radius 0 + sudut tergambar bertangga
-        'pixel-tegas font-sans font-extrabold text-sm px-6 py-3',
+        'pixel-tegas font-sans font-extrabold text-sm px-6 py-3 min-h-[44px]',
         'select-none touch-manipulation transition-transform duration-75',
         GAYA[jenis],
+        /*
+          Fisika 16-bit menggantikan bayangan keras biasa: `.px-btn-physics`
+          sudah memasang bayangan bawah 5px dan gerak turunnya sendiri, jadi
+          `shadow-pixel-sm` dan `translate-*` di bawah tidak perlu ikut.
+        */
+        fisika ? 'px-btn-physics' : '',
         lebarPenuh ? 'w-full' : '',
         nonaktif
           ? 'opacity-50 cursor-not-allowed'
-          : ditekan
+          : ditekan && !fisika
             ? 'translate-x-[3px] translate-y-[3px] shadow-none'
-            : 'active:translate-x-[3px] active:translate-y-[3px] active:shadow-none',
+            : fisika
+              ? ''
+              : 'active:translate-x-[3px] active:translate-y-[3px] active:shadow-none',
       ].join(' ')}
     >
       {children}

@@ -231,6 +231,20 @@ describe('Pagar sistem desain Neo-Pixel', () => {
     expect(css.toLowerCase()).not.toContain('#1a1c2c')
   })
 
+  /*
+   * Pink brand tidak berubah di mode malam, jadi latarnya tetap terang.
+   * Teks di atasnya harus tetap gelap, dan satu-satunya cara menjamin itu
+   * adalah token yang TIDAK ditimpa di blok `[data-tema='malam']`.
+   * Kalau suatu hari ada yang menambahkannya ke sana, tes ini merah.
+   */
+  it('token teks di atas brand tetap gelap di mode malam', () => {
+    const css = baca('src/app/globals.css')
+    expect(css).toContain('--color-di-atas-brand: #141115')
+
+    const blokMalam = css.slice(css.lastIndexOf("[data-tema='malam']"))
+    expect(blokMalam).not.toContain('--color-di-atas-brand')
+  })
+
   it('globals.css menyediakan utilitas bentuk pixel (sudut tegas)', () => {
     const css = baca('src/app/globals.css')
     // Permintaan pemilik: seluruh UI bergaya pixel art, jadi sudut membulat

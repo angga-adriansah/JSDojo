@@ -41,6 +41,19 @@
   --color-brand: #ec268f;
   --color-brand-hover: #d41c7d;
   --color-brand-soft: #fce8f3;
+  /*
+    TEKS DI ATAS BIDANG BRAND — SELALU GELAP.
+
+    KENAPA TOKEN SENDIRI: pink brand `#ec268f` TIDAK berubah di mode malam.
+    Artinya latarnya tetap terang di kedua mode, sehingga teks di atasnya juga
+    harus tetap gelap. Kalau memakai `--color-ink-primary`, di siang hari ia
+    gelap (4,68:1, lulus) tetapi di malam hari ia hampir putih dan kontrasnya
+    jatuh ke 3,53:1 (gagal). Putih penuh juga gagal di siang hari (4,01:1).
+
+    Jadi nilainya sengaja TIDAK ditimpa di `[data-tema='malam']`, sama seperti
+    `--color-outline-teks`.
+  */
+  --color-di-atas-brand: #141115;
   --color-surface-card: #fff6fa;
   --color-surface-white: #ffffff;
   --color-ink-primary: #141115;
@@ -105,6 +118,16 @@
  */
 :root {
   --color-bayangan: #141115;
+  /*
+    GARIS TEPI HURUF — SELALU GELAP, di siang maupun malam.
+
+    KENAPA TOKEN SENDIRI: garis tepi huruf berfungsi MENAMBAH kontras terhadap
+    latar, jadi warnanya tidak boleh ikut berubah bersama teks. Di mode malam
+    `--color-ink-primary` menjadi hampir putih (#f3eff5); kalau garis tepi
+    memakai token itu, judul putih akan digarisbawahi putih tebal di atas langit
+    gelap dan justru hilang. Karena itu nilainya tetap gelap di kedua mode.
+  */
+  --color-outline-teks: #140c1c;
   /* Sintaks editor — SIANG: kontras tinggi di atas putih. */
   --sintaks-kunci: #b8146a;
   --sintaks-nilai: #0284c7;
@@ -551,6 +574,134 @@ svg[data-piksel] {
   border-style: solid;
   border-color: var(--color-ink-primary);
   box-shadow: 6px 6px 0 0 #ffffff;
+}
+
+/* ==========================================================================
+   BENTUK 16-BIT — dari sistem `pixel-art-parallax`
+   --------------------------------------------------------------------------
+   KENAPA BAGIAN INI DITAMBAHKAN:
+   `.pixel-kartu` sudah benar soal sudut tegas dan bayangan keras, tetapi
+   belum punya dua hal yang membuat pixel art terasa seperti BAHAN, bukan
+   sekadar gambar bersudut:
+
+     1. BEVEL. Sisi atas-kiri lebih terang, sisi bawah-kanan lebih gelap.
+        Itu yang membuat kotak terlihat seperti lempeng yang bisa ditekan.
+     2. TEKAN-TURUN. Saat ditekan, tombol turun 4px dan bayangan bawahnya
+        menyusut dari 5px ke 1px. Tanpa ini, tombol hanya berubah warna
+        dan terasa seperti tautan biasa.
+
+   KENAPA WARNANYA TIDAK DISALIN DARI TEMPLATE:
+   Template memakai palet biome (obsidian #140c1c, parchment #f6f2e9).
+   Aplikasi ini punya mode malam yang bekerja dengan MENIMPA token warna,
+   jadi hex mati dari template akan tetap terang di tengah halaman gelap.
+   Semua nilai di bawah memakai token proyek atau lapisan transparan,
+   sehingga siang dan malam sama-sama sah.
+
+   KENAPA BAYANGAN TETAP TANPA BLUR:
+   Bayangan blur menghapus kesan pixel. Semua bayangan di sini offset
+   keras dengan blur 0, sesuai aturan sistem.
+   ========================================================================== */
+
+/* Bingkai ber-bevel: border gelap + kilau dalam + bayangan keras. */
+.px-frame {
+  border: 3px solid var(--color-ink-primary);
+  border-radius: 0;
+  box-shadow:
+    inset 3px 3px 0 0 rgba(255, 255, 255, 0.32),
+    inset -3px -3px 0 0 rgba(20, 12, 28, 0.28),
+    6px 6px 0 0 var(--color-bayangan);
+}
+
+/* Bevel untuk permukaan gelap: kilau lebih tipis, bayangan lebih dalam. */
+.px-frame-dark {
+  border: 3px solid var(--color-ink-primary);
+  border-radius: 0;
+  box-shadow:
+    inset 3px 3px 0 0 rgba(255, 255, 255, 0.12),
+    inset -3px -3px 0 0 rgba(0, 0, 0, 0.45),
+    6px 6px 0 0 var(--color-bayangan);
+}
+
+/* Cekungan: dipakai untuk trek progres dan blok kode. */
+.px-well {
+  border: 3px solid var(--color-ink-primary);
+  border-radius: 0;
+  box-shadow:
+    inset 3px 3px 0 0 rgba(20, 12, 28, 0.45),
+    inset -2px -2px 0 0 rgba(255, 255, 255, 0.1);
+}
+
+/*
+  Fisika tombol. Transisi memakai `steps(2)`, bukan `ease`:
+  gerak halus terasa modern, sedangkan pixel art bergerak dalam potongan.
+*/
+.px-btn-physics {
+  border: 3px solid var(--color-ink-primary);
+  border-radius: 0;
+  box-shadow:
+    inset 3px 3px 0 0 rgba(255, 255, 255, 0.4),
+    inset -3px -4px 0 0 rgba(20, 12, 28, 0.3),
+    0 5px 0 0 var(--color-bayangan);
+  transition:
+    transform 80ms steps(2),
+    box-shadow 80ms steps(2),
+    filter 80ms steps(2);
+}
+
+.px-btn-physics:hover:not(:disabled) {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 3px 3px 0 0 rgba(255, 255, 255, 0.5),
+    inset -3px -4px 0 0 rgba(20, 12, 28, 0.3),
+    0 6px 0 0 var(--color-bayangan);
+}
+
+.px-btn-physics:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow:
+    inset 3px 3px 0 0 rgba(20, 12, 28, 0.25),
+    inset -2px -2px 0 0 rgba(255, 255, 255, 0.2),
+    0 1px 0 0 var(--color-bayangan);
+}
+
+/* Sudut bertangga 6px: plakat 8-bit, bukan kotak lurus biasa. */
+.px-notch {
+  clip-path: polygon(
+    0 6px, 6px 6px, 6px 0,
+    calc(100% - 6px) 0, calc(100% - 6px) 6px, 100% 6px,
+    100% calc(100% - 6px), calc(100% - 6px) calc(100% - 6px), calc(100% - 6px) 100%,
+    6px 100%, 6px calc(100% - 6px), 0 calc(100% - 6px)
+  );
+}
+
+/*
+  Tebal huruf judul. Dipakai HANYA untuk judul yang duduk di atas
+  pemandangan: garis tepi gelap menjamin kontras tetap terbaca di bagian
+  langit yang terang maupun di bagian tanah yang gelap.
+*/
+.px-text-outline {
+  text-shadow:
+    -2px -2px 0 var(--color-outline-teks),
+    2px -2px 0 var(--color-outline-teks),
+    -2px 2px 0 var(--color-outline-teks),
+    2px 2px 0 var(--color-outline-teks),
+    0 3px 0 var(--color-outline-teks);
+}
+
+/*
+  `prefers-reduced-motion`: matikan gerak spasial tombol, tetapi biarkan
+  perubahan warna tetap ada sebagai umpan balik.
+*/
+@media (prefers-reduced-motion: reduce) {
+  .px-btn-physics {
+    transition: none;
+  }
+
+  .px-btn-physics:hover:not(:disabled),
+  .px-btn-physics:active:not(:disabled) {
+    transform: none;
+  }
 }
 
 
