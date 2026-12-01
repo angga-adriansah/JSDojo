@@ -26,6 +26,7 @@ import { auth } from '@/lib/auth'
 import { jumlahXp } from '@/lib/nilai'
 import { BATAS_PROGRES, BATAS_UNGGAH, pembatasLaju, pesanTerlaluSering } from '@/lib/pembatas'
 import { prisma } from '@/lib/prisma'
+import type { CatatanLevel } from '@/lib/progres-browser'
 
 export type HasilUnggah = {
   ok: boolean
@@ -209,5 +210,78 @@ export async function unggahProgresPeramban(daftar: MasukanLevel[]): Promise<Has
         ? `${hasil.count} level dari perangkat ini sudah digabungkan ke akunmu.`
         : 'Semua level dari perangkat ini sudah ada di akunmu.',
     ditambahkan: hasil.count,
+  }
+}
+
+/**
+ * MENGAMBIL progres akun untuk MENGISI peramban — arah sebaliknya dari
+ * `unggahProgresPeramban`.
+ *
+ * ==========================================================================
+ * KENAPA FUNGSI INI ADA
+ * ==========================================================================
+ *
+ * Sebelumnya hanya ada jalur peramban → akun. Setelah unggah berhasil,
+ * `localStorage` dihapus, sementara kunci level dan peta membaca `localStorage`
+ * saja. Akibatnya, pemain yang progresnya SUDAH tersimpan di akun tetap melihat
+ * semua level terkunci dan harus mulai dari level 1 — laporan pemilik:
+ * "progres tidak kesimpan, harus mengulang dari awal".
+ *
+ * Yang dilaporkan sebagai "tidak tersimpan" ternyata tersimpan: `/profil`
+ * menampilkannya dengan benar dari database. Yang hilang adalah jalur
+ * membawanya kembali ke tempat permainan membacanya.
+ *
+ * ==========================================================================
+ * BATASAN YANG DISEBUT APA ADANYA
+ * ==========================================================================
+ *
+ * Tabel `Progres` TIDAK menyimpan skor per level (hanya `selesaiPada`). Jadi
+ * `skor` dikembalikan 0. Itu tidak memengaruhi akses level: skor hanya dipakai
+ * untuk mempertahankan hasil terbaik saat pemain mengulang, dan aturan
+ * "skor hanya boleh naik" di peramban akan menggantinya dengan skor asli
+ * begitu pemain mengulang level tersebut.
+ *
+ * Fungsi ini TIDAK melempar: kegagalan database berarti "tidak ada progres
+ * untuk dimuat", dan permainan tetap berjalan dengan apa yang ada di peramban.
+ */
+export async function ambilProgresAkun(): Promise<CatatanLevel[]> {
+  const sesi = await auth()
+  const userId = sesi?.user?.id
+  if (!userId) return []
+
+  try {
+    const baris = await prisma.progres.findMany({
+      where: { userId },
+      select: {
+        levelId: true,
+        selesaiPada: true,
+        level: { select: { xp: true } },
+      },
+      /* Batas keras: satu materi maksimal 35 level, 16 materi ≈ 425. */
+      take: 1000,
+    })
+
+    return baris.flatMap((b) => {
+      /* `levelId` berbentuk "P1-7" atau "M10-3" — dipisah dari KANAN. */
+      const pisah = b.levelId.lastIndexOf('-')
+      if (pisah < 1) return []
+      const materi = b.levelId.slice(0, pisah)
+      const nomor = Number(b.levelId.slice(pisah + 1))
+      if (!/^[PM]\d+$/.test(materi) || !Number.isInteger(nomor) || nomor < 1) return []
+
+      return [
+        {
+          materi,
+          nomor,
+          /* Tidak disimpan di database — lihat catatan di atas. */
+          skor: 0,
+          xp: b.level?.xp ?? 0,
+          pada: b.selesaiPada.getTime(),
+        },
+      ]
+    })
+  } catch (e) {
+    console.error('[ambilProgresAkun] gagal:', e)
+    return []
   }
 }

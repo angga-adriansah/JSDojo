@@ -52,6 +52,40 @@ export type ProgresUntukAkses = {
 export function levelTerbuka(nomor: number, progres: ProgresUntukAkses): boolean {
   if (!Number.isFinite(nomor) || nomor < 1) return false
   if (nomor === 1) return true
+
+  /*
+    ======================================================================
+    LEVEL YANG SUDAH SELESAI SELALU TERBUKA — DIPERIKSA LEBIH DULU
+    ======================================================================
+
+    BUG YANG DIPERBAIKI DI SINI (dilaporkan pemilik):
+    "bug level terkunci padahal sudah diselesaikan".
+
+    Versi sebelumnya langsung bertanya "apakah level SEBELUMNYA selesai":
+
+        if (nomor === 1) return true
+        return progres.selesai.includes(nomor - 1)   // SALAH
+
+    Untuk pemain yang menyelesaikan level berurutan hasilnya sama saja, jadi
+    cacat ini tidak pernah terlihat di pengembangan. Baru muncul ketika data
+    punya celah: level 3 tercatat selesai tetapi level 2 tidak. Saat itu level
+    3 — yang SUDAH dia lulus — dilaporkan terkunci, dan ia dipaksa menyelesaikan
+    level 2 dulu.
+
+    Celah seperti itu bukan kemungkinan teoretis. Ia muncul dari progres yang
+    dimuat dari akun (isi database bisa tidak lengkap), dari data versi lama,
+    atau dari penyimpanan yang terputus di tengah jalan.
+
+    MAKNA ATURAN D1 YANG BENAR: "tidak ada lompat level" berarti level BARU
+    hanya terbuka setelah level sebelumnya selesai. Ia TIDAK berarti level
+    yang sudah lulus boleh dicabut kembali. Menyelesaikan sebuah level tidak
+    boleh menjadi alasan level itu sendiri tidak bisa dibuka.
+
+    Baris di bawah TIDAK membuka lompatan: level 4 hanya terbuka bila 3
+    selesai, atau bila 4 sendiri sudah selesai (untuk diulang).
+  */
+  if (progres.selesai.includes(nomor)) return true
+
   return progres.selesai.includes(nomor - 1)
 }
 

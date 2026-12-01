@@ -1,48 +1,69 @@
 'use client'
 
 /**
- * PENGGABUNG PROGRES — dipasang sekali di `layout.tsx`.
+ * PENYINKRON PROGRES — dipasang sekali di `layout.tsx`.
  *
- * APA YANG DILAKUKAN:
- *   Begitu seorang pemain TERBUKTI sudah login, seluruh progres yang tercatat
- *   di peramban ini dikirim ke akunnya, lalu catatan peramban dibersihkan.
+ * ==========================================================================
+ * BUG YANG DIPERBAIKI BERKAS INI (dilaporkan pemilik)
+ * ==========================================================================
  *
- * KENAPA HARUS OTOMATIS, BUKAN LEWAT TOMBOL "Gabungkan progres":
- *   Pemain menyelesaikan 5 level tanpa akun (keputusan D2), lalu login. Kalau
- *   penggabungan menunggu ia menekan tombol, pemain yang tidak menekannya akan
- *   kehilangan lima level itu — dan tidak akan pernah tahu. Yang paling parah:
- *   halaman profil akan menampilkan "0 level selesai" pada akun yang baru saja
- *   ia buat, yang terbaca sebagai "progres saya hilang".
+ *   "saya main dan menyelesaikan level pakai akun Google, ketika menyelesaikan
+ *    beberapa level lalu keluar dan masuk lagi, progres tidak tersimpan dan
+ *    harus mengulang dari awal."
  *
- * KENAPA DICEK BERKALI-KALI (interval), BUKAN HANYA SAAT DIPASANG:
- *   Komponen ini terpasang SEBELUM pemain login. Saat ia menekan tombol Google,
- *   peramban berpindah halaman (bukan memuat ulang komponen ini). Tanpa
- *   pemeriksaan berkala, penggabungan baru terjadi pada navigasi berikutnya —
- *   dan pemain yang langsung menutup tab setelah login akan kehilangan progres.
+ * Sebelumnya komponen ini HANYA bekerja satu arah:
  *
- * KENAPA TIDAK MENGGANGGU APA PUN SAAT GAGAL:
- *   Penggabungan adalah kemudahan, bukan syarat bermain. Kalau server tidak
- *   bisa dihubungi, peramban TIDAK dibersihkan, sehingga percobaan berikutnya
- *   masih membawa data yang sama. Data hanya dihapus setelah server
- *   mengonfirmasi berhasil — urutan ini yang mencegah kehilangan progres.
+ *     1. ambil progres dari localStorage,
+ *     2. kirim ke akun,
+ *     3. HAPUS localStorage.
+ *
+ * Sementara itu `PetaLevel` dan `HalamanLevel` menentukan level mana yang
+ * terbuka dengan membaca localStorage SAJA. Jadi tepat setelah langkah 3:
+ *
+ *     database    : 8 level selesai   → /profil menampilkan "8 level"
+ *     localStorage: kosong            → peta "0 dari 25", semua terkunci
+ *
+ * Pemain melihat profilnya membanggakan 8 level, lalu dipaksa mulai dari
+ * level 1. Datanya TIDAK hilang — hanya tidak pernah dibawa kembali ke tempat
+ * permainan membacanya.
+ *
+ * Sekarang arah keduanya ada: peramban → akun, lalu akun → peramban.
+ *
+ * ==========================================================================
+ * KENAPA SELALU MEMUAT DARI AKUN, BUKAN HANYA SAAT ADA PROGRES LOKAL
+ * ==========================================================================
+ *
+ * Versi lama berhenti lebih awal bila `localStorage` kosong. Itu justru
+ * keadaan yang paling butuh pemulihan: perangkat baru, peramban yang datanya
+ * dibersihkan, atau mode penyamaran. Di sana progres lokal kosong, tetapi
+ * akun penuh — dan tanpa pemuatan, pemain benar-benar mulai dari nol.
+ *
+ * ==========================================================================
+ * KENAPA TIDAK ADA `location.reload()`
+ * ==========================================================================
+ *
+ * Sinkronisasi berjalan tiap beberapa detik selama sesi. Memuat ulang halaman
+ * berarti menghapus kode yang sedang diketik pemain di editor. Sebagai
+ * gantinya, `gabungKePeramban` mengumumkan `EVENT_PROGRES_BERUBAH`, dan
+ * komponen yang peduli mendengarkannya sendiri.
  */
 import { useSession } from 'next-auth/react'
 import { useEffect, useRef } from 'react'
 
-import { unggahProgresPeramban } from '@/actions/progres'
-import { bacaProgres, hapusProgresBrowser } from '@/lib/progres-browser'
+import { ambilProgresAkun, unggahProgresPeramban } from '@/actions/progres'
+import { bacaProgres, gabungKePeramban, tandaiPemilik } from '@/lib/progres-browser'
 
-/** Kunci penanda bahwa penggabungan untuk akun ini sudah pernah dilakukan. */
-const KUNCI = 'jsdojo:gabung-terakhir'
+/** Penanda bahwa kondisi sinkron terakhir untuk akun ini. */
+const KUNCI = 'jsdojo:sinkron-terakhir'
 
 export function PenggabungProgres() {
   const { data: sesi, status } = useSession()
 
   /*
-    `sedangJalan` mencegah dua pengiriman bersamaan. Tanpa ini, interval yang
+    `sedangJalan` mencegah dua sinkronisasi bersamaan. Tanpa ini, interval yang
     berdetak saat pengiriman sebelumnya belum selesai akan mengirim data yang
     sama dua kali — tidak berbahaya bagi database (ada `skipDuplicates`), tetapi
-    membuang kuota dan bisa menampilkan pesan "5 level digabungkan" dua kali.
+    membuang kuota.
   */
   const sedangJalan = useRef(false)
 
@@ -54,50 +75,91 @@ export function PenggabungProgres() {
     const jalankan = async () => {
       if (sedangJalan.current) return
 
-      const { level } = bacaProgres()
-      const daftar = Object.values(level)
-      if (daftar.length === 0) return
+      /*
+        Penanda menyimpan JUMLAH level lokal saat sinkronisasi terakhir
+        berhasil. Selama jumlahnya sama, tidak ada yang perlu dikirim maupun
+        dimuat — jadi interval berikutnya berhenti seketika tanpa menyentuh
+        server.
+      */
+      const semua = Object.values(bacaProgres().level)
 
       /*
-        Penanda per akun mencegah pengiriman berulang setiap kali halaman
-        dimuat. Tanpa ini, setiap navigasi mengirim seluruh progres lagi.
-        Penanda ditulis SETELAH berhasil, bukan sebelum — kalau ditulis lebih
-        dulu lalu pengiriman gagal, progres tidak akan pernah dicoba lagi.
+        HANYA catatan milik pengguna ini (atau progres tamu tanpa pemilik)
+        yang diunggah. Catatan milik akun LAIN tidak boleh ikut: di laptop
+        yang dipakai bergantian, akun kedua akan mewarisi progres akun pertama
+        dan mengklaimnya sebagai miliknya.
       */
-      const terakhir = (() => {
-        try {
-          return window.localStorage.getItem(`${KUNCI}:${userId}`)
-        } catch {
-          return null
-        }
-      })()
-      if (terakhir === String(daftar.length)) return
+      const daftar = semua.filter((c) => !c.akun || c.akun === userId)
+
+      const tanda = String(semua.length)
+
+      let penanda = ''
+      try {
+        penanda = window.localStorage.getItem(`${KUNCI}:${userId}`) ?? ''
+      } catch {
+        penanda = ''
+      }
+      if (penanda === tanda) return
 
       sedangJalan.current = true
-      try {
-        const hasil = await unggahProgresPeramban(
-          daftar.map((c) => ({ materi: c.materi, nomor: c.nomor, skor: c.skor, xp: c.xp })),
-        )
+      let semuaTerunggah = true
 
-        if (hasil.ok) {
+      try {
+        /* ---------------------------------------------------------------
+           1. PERAMBAN → AKUN
+           --------------------------------------------------------------- */
+        if (daftar.length > 0) {
+          const hasil = await unggahProgresPeramban(
+            daftar.map((c) => ({ materi: c.materi, nomor: c.nomor, skor: c.skor, xp: c.xp })),
+          )
           /*
-            Peramban baru dibersihkan SETELAH server menyatakan berhasil.
-            Urutan sebaliknya adalah cara paling umum kehilangan data: hapus
-            lokal dulu, lalu pengiriman gagal, dan tidak ada yang tersisa.
+            Gagal unggah (jaringan putus, batas laju) bukan alasan berhenti:
+            progres lokal TETAP ADA karena tidak ada lagi yang menghapusnya.
+            Penanda tidak ditulis, jadi percobaan berikutnya mengirim lagi.
           */
-          hapusProgresBrowser()
-          try {
-            window.localStorage.setItem(`${KUNCI}:${userId}`, String(daftar.length))
-          } catch {
-            // Gagal menandai bukan masalah: percobaan berikutnya akan
-            // menemukan peramban sudah kosong dan berhenti sendiri.
-          }
+          if (!hasil.ok) semuaTerunggah = false
         }
+
+        /* ---------------------------------------------------------------
+           2. AKUN → PERAMBAN  ← INI YANG SELAMA INI HILANG
+           --------------------------------------------------------------- */
+        const lengkap = await ambilProgresAkun()
+        if (lengkap.length > 0) {
+          /*
+            `gabungKePeramban` adalah UNION: progres lokal tidak pernah
+            dikurangi. Kalau server hanya tahu sebagian (mis. unggahan
+            sebelumnya gagal di tengah), sisanya tetap selamat.
+
+            `userId` diteruskan supaya catatan yang baru masuk ditandai
+            sebagai milik akun ini — bukan milik siapa pun yang login nanti.
+          */
+          gabungKePeramban(lengkap, userId)
+        }
+
+        /*
+          Setelah sinkron berhasil, progres tamu di perangkat ini resmi
+          menjadi milik pengguna yang sedang login. Tanpa penandaan ini,
+          progres tamu akan ikut terunggah ke akun berikutnya di perangkat
+          yang sama.
+        */
+        tandaiPemilik(userId)
       } catch {
-        // Server tidak terjangkau. Peramban TIDAK dibersihkan, jadi percobaan
-        // berikutnya masih membawa data yang sama.
+        semuaTerunggah = false
       } finally {
         sedangJalan.current = false
+      }
+
+      if (semuaTerunggah) {
+        try {
+          /*
+            Ditulis SESUDAH berhasil. Kalau ditulis lebih dulu lalu pengiriman
+            gagal, progres tidak akan pernah dicoba lagi.
+          */
+          const akhir = String(Object.keys(bacaProgres().level).length)
+          window.localStorage.setItem(`${KUNCI}:${userId}`, akhir)
+        } catch {
+          // Gagal menandai bukan masalah: percobaan berikutnya mengulang.
+        }
       }
     }
 

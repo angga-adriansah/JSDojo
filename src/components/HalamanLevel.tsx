@@ -49,7 +49,7 @@ import {
 } from '@/lib/periksa'
 import type { LevelKonten, MateriKonten } from '@/lib/tipe'
 import { totalSkor } from '@/lib/tipe'
-import { bacaProgres, simpanSelesai } from '@/lib/progres-browser'
+import { EVENT_PROGRES_BERUBAH, bacaProgres, simpanSelesai } from '@/lib/progres-browser'
 import { simpanProgresLevel } from '@/actions/progres'
 
 type Props = {
@@ -123,13 +123,26 @@ export function HalamanLevel({ materi, nomor }: Props) {
   */
   const [terkunci, setTerkunci] = useState<boolean | null>(null)
   useEffect(() => {
-    const progres = bacaProgres()
-    const kunciMateri = `${materi.kode}-`
-    const selesai: number[] = []
-    for (const [kunci, catatan] of Object.entries(progres.level)) {
-      if (kunci.startsWith(kunciMateri)) selesai.push(catatan.nomor)
+    const periksa = () => {
+      const progres = bacaProgres()
+      const kunciMateri = `${materi.kode}-`
+      const selesai: number[] = []
+      for (const [kunci, catatan] of Object.entries(progres.level)) {
+        if (kunci.startsWith(kunciMateri)) selesai.push(catatan.nomor)
+      }
+      setTerkunci(!levelTerbuka(nomor, { selesai }))
     }
-    setTerkunci(!levelTerbuka(nomor, { selesai }))
+
+    periksa()
+
+    /*
+      Progres dari AKUN bisa masuk setelah halaman ini tampil — mis. saat
+      pemain menyelesaikan level lalu sinkronisasi akun berjalan, atau saat
+      membuka level dari perangkat baru. Tanpa pendengar ini, level yang SUDAH
+      diselesaikan tetap menampilkan "masih terkunci" sampai dimuat ulang.
+    */
+    window.addEventListener(EVENT_PROGRES_BERUBAH, periksa)
+    return () => window.removeEventListener(EVENT_PROGRES_BERUBAH, periksa)
   }, [materi.kode, nomor])
 
   /*

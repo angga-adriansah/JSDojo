@@ -74,6 +74,57 @@ describe('levelTerbuka — pintu masuk selalu ada', () => {
   })
 })
 
+/**
+ * ==========================================================================
+ * LEVEL YANG SUDAH DISELESAIKAN TIDAK BOLEH TERKUNCI
+ * ==========================================================================
+ *
+ * BUG YANG DICEGAH (dilaporkan pemilik, bukan ditemukan di tes):
+ *
+ *   "bug level terkunci padahal sudah diselesaikan"
+ *
+ * Versi lama `levelTerbuka` hanya bertanya "apakah level SEBELUMNYA selesai".
+ * Akibatnya, level yang SUDAH selesai pun bisa terkunci bila ada celah di
+ * data — dan celah itu bukan kemungkinan teoretis:
+ *
+ *   - progres yang dimuat dari akun bisa tidak lengkap,
+ *   - data lama dari versi aplikasi sebelumnya,
+ *   - atau pemain menyelesaikan level lewat jalur yang tidak berurutan.
+ *
+ * Yang paling menyesakkan: pemain TIDAK BISA MENGULANG level yang sudah ia
+ * lulus. Dia harus menyelesaikan level yang lebih rendah dulu — padahal itu
+ * bukan aturan aplikasi ini, dan tidak pernah dijanjikan.
+ *
+ * Aturan "tidak ada lompat level" (D1) berarti: level BARU hanya terbuka
+ * setelah level sebelumnya selesai. Ia TIDAK berarti level yang sudah lulus
+ * boleh dicabut kembali.
+ */
+describe('levelTerbuka — level yang sudah selesai selalu bisa dibuka', () => {
+  it('level yang tercatat selesai tetap terbuka meski ada celah di bawahnya', () => {
+    /*
+      Data dengan celah: level 3 tercatat selesai, tetapi level 2 tidak.
+      Membuka level 3 untuk MENGULANG harus tetap mungkin — pemain berhak
+      mengulang yang sudah ia lulus.
+    */
+    expect(levelTerbuka(3, { selesai: [3] })).toBe(true)
+    expect(levelTerbuka(7, { selesai: [7] })).toBe(true)
+  })
+
+  it('level terakhir materi tetap terbuka untuk diulang', () => {
+    expect(levelTerbuka(25, { selesai: [25] })).toBe(true)
+  })
+
+  it('aturan tidak ada lompat level TETAP berlaku untuk level baru', () => {
+    /*
+      Pagar yang sama, dari sisi yang berlawanan: memperbaiki bug di atas
+      TIDAK BOLEH membuka semua level. Level 4 belum selesai dan level 3 juga
+      belum selesai → tetap terkunci.
+    */
+    expect(levelTerbuka(4, { selesai: [1, 2] })).toBe(false)
+    expect(levelTerbuka(17, { selesai: [1, 2, 3] })).toBe(false)
+  })
+})
+
 describe('levelTerbukaMaksimal — sampai level berapa pemain boleh', () => {
   it('tanpa progres sama sekali, hanya Level 1', () => {
     expect(levelTerbukaMaksimal(belumAda, 25)).toBe(1)

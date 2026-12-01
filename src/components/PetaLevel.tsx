@@ -22,7 +22,7 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 
 import { levelTerbuka, pesanTerkunci } from '@/lib/akses'
-import { bacaProgres, levelBerikutnya } from '@/lib/progres-browser'
+import { EVENT_PROGRES_BERUBAH, bacaProgres, levelBerikutnya } from '@/lib/progres-browser'
 
 type LevelRingkas = {
   nomor: number
@@ -43,13 +43,27 @@ export function PetaLevel({ kodeMateri, tahap, level }: Props) {
 
   useEffect(() => {
     // Dibaca setelah komponen terpasang: localStorage tidak ada di server.
-    const progres = bacaProgres()
-    const sudah = new Set<number>()
-    for (const [kunci, catatan] of Object.entries(progres.level)) {
-      if (kunci.startsWith(`${kodeMateri}-`)) sudah.add(catatan.nomor)
+    const baca = () => {
+      const progres = bacaProgres()
+      const sudah = new Set<number>()
+      for (const [kunci, catatan] of Object.entries(progres.level)) {
+        if (kunci.startsWith(`${kodeMateri}-`)) sudah.add(catatan.nomor)
+      }
+      setSelesai(sudah)
+      setBerikut(levelBerikutnya(kodeMateri, level.length))
     }
-    setSelesai(sudah)
-    setBerikut(levelBerikutnya(kodeMateri, level.length))
+
+    baca()
+
+    /*
+      Progres dari AKUN bisa masuk SETELAH peta ini tampil — mis. saat pemain
+      baru login, atau membuka peta di perangkat baru. Tanpa pendengar ini, peta
+      tetap menampilkan "0 dari 25" sampai halaman dimuat ulang manual, dan
+      pemain menyimpulkan progresnya hilang. Lihat catatan
+      `EVENT_PROGRES_BERUBAH` di `src/lib/progres-browser.ts`.
+    */
+    window.addEventListener(EVENT_PROGRES_BERUBAH, baca)
+    return () => window.removeEventListener(EVENT_PROGRES_BERUBAH, baca)
   }, [kodeMateri, level.length])
 
   const jumlahSelesai = selesai.size
