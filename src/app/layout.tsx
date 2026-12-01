@@ -291,13 +291,21 @@ export default function RootLayout({
 
           KENAPA KANAN-ATAS, DI BAWAH TOMBOL MASUK:
             Di halaman pembuka, navbar sudah memakai kanan-atas untuk tombol
-            Masuk (±48px tinggi). Tombol tema diletakkan 68px dari atas supaya
-            duduk tepat DI BAWAHNYA, tidak menimpa apa pun.
+            Masuk. Tombol tema diletakkan tepat DI BAWAHNYA, tidak menimpa apa
+            pun. Jaraknya sekarang 86px karena navbar setinggi 78px: logo 28px
+            tidak menentukan tinggi, tombol aksi 44px (target sentuh minimum)
+            plus padding vertikal 16px di atas dan bawah yang menentukan.
+            Angka 68px yang lama berasal dari tombol aksi 36px, dan sejak
+            tombol memakai ukuran sentuh 44px angka itu membuat tombol tema
+            menimpa sudut bawah tombol Masuk.
             Di halaman lain tidak ada navbar, jadi tombolnya tampak mengambang
             di tempat yang sama — konsisten, dan jauh dari maskot asisten
             (kanan-bawah).
         */}
-        <div className="pointer-events-none fixed right-3 top-[68px] z-40 print:hidden">
+        <div
+          data-tema-mengambang
+          className="pointer-events-none fixed right-3 top-[86px] z-40 print:hidden"
+        >
           <div className="pointer-events-auto">
             <TombolTema />
           </div>

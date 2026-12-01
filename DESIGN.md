@@ -148,6 +148,10 @@ Satu halaman per perubahan, diverifikasi sebelum lanjut:
 5. Profil (`/profil`) — selesai (tamu & dashboard; dashboard tak bisa ditangkap layar tanpa login).
 6. Masuk (`/masuk`) — selesai. `/sandbox` adalah route API (tanpa UI).
 7. Halaman 404 (`not-found.tsx`) — selesai.
+8. Komponen bersama — selesai untuk **Navbar dan `Tombol`**.
+   **Footer belum ada**: beranda berakhir di section `#cara-kerja`, tidak ada
+   elemen `<footer>` di seluruh `src/`. Tidak dibuatkan, karena mengarang
+   tautan dan isi footer lebih buruk daripada tidak punya footer.
 
 Komponen bersama (Navbar, Footer, Tombol) diubah **setelah** halaman pertama
 dan terakhirnya sudah setuju bentuknya, supaya satu perubahan tidak menggeser
@@ -239,10 +243,42 @@ semua halaman sekaligus.
   Seluruh isi sekarang masuk satu `px-frame bg-canvas`.
 - **404 dulu membungkus `<Tombol>` di dalam `<Link>`** — `<button>` di dalam
   `<a>`, dua kontrol interaktif bersarang. Diganti `TautanTombol` (satu `<a>`
-  bergaya tombol), dan tombol pink-nya memakai `utama-gelap` (4,68:1), bukan
-  `utama` (4,01:1).
+  bergaya tombol), dan tombol pink-nya memakai varian `utama` yang sekarang
+  bertinta gelap (4,68:1).
 - Kontras 404 (Chrome): terendah **4,68:1**, luber **0 px** di 1440px dan 390px,
   siang maupun malam; status HTTP tetap 404.
+- **Varian `utama` adalah bom waktu kontras.** Ia bawaan `Tombol` (dipakai
+  setiap tombol yang tidak menyebut `jenis`) dan memakai teks putih di atas
+  pink = 4,01:1, gagal AA. Varian `utama-gelap` dibuat sebagai tambalan selama
+  penggiliran halaman, lalu **dihapus** pada giliran komponen bersama: sekarang
+  `utama` sendiri bertinta gelap (`text-di-atas-brand`, 4,68:1) dan tidak ada
+  lagi dua nama untuk satu rupa.
+- **Navbar tidak punya menu ponsel.** `hidden md:flex` membuat tautan section
+  hilang total di bawah 768px tanpa pengganti. Sekarang ada tombol menu 44x44
+  dengan `aria-expanded` + `aria-controls`, panel yang memakai atribut `hidden`,
+  Escape menutup dan mengembalikan fokus, dan tautannya sama dengan menu
+  desktop.
+- **Navbar menautkan `#tentang`** yang tidak pernah ada di beranda. Tautan mati
+  itu dibuang; menu berisi `#materi` dan `#cara-kerja` saja.
+- **Tombol aksi Navbar ditulis tangan** (putih di atas pink plus panah "→"
+  dekoratif). Sekarang memakai `TautanTombol` + gaya bersama, tanpa panah.
+  Hover tautan juga tidak lagi mengubah warna jadi pink (3,77:1 di atas kanvas);
+  ia memakai garis bawah, sehingga keadaannya tidak dibedakan warna saja.
+- **Tombol tema mengambang menimpa navbar.** Karena tombol aksi kini 44px,
+  navbar setinggi 78px, sedangkan tombol tema dipasang `top-[68px]`; ia
+  menembus sudut bawah tombol Masuk. Digeser ke `top-[86px]`.
+- **Panel menu ponsel tidak bisa menutupi tombol tema**, karena `layout.tsx`
+  membungkus seluruh halaman dalam `div.relative.z-10` dan tombol tema
+  mengambang di `z-40` sebagai saudaranya. Menaikkan `z-index` panel maupun
+  `header` sudah dicoba dan terukur gagal. Solusinya: `<body>` ditandai
+  `data-menu-ponsel="buka"`, dan `globals.css` menyembunyikan tombol tema
+  selama menu terbuka.
+- **Kursor tangan dipasang sekali di `globals.css`** untuk `button`,
+  `[role="button"]`, dan `summary`; sebelumnya tombol aktif memakai kursor
+  bawaan peramban.
+- Kontras komponen bersama (Chrome): terendah **4,68:1** (semua tombol pink, di
+  beranda, `/tingkat`, `/materi`, `/level`), luber **0 px** di 1440px dan
+  390px; tombol menu terukur 44x44.
 
 ## 10. Pagar yang tidak boleh dilanggar
 

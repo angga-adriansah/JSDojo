@@ -192,11 +192,10 @@ export default async function Halaman({ params }: Props) {
 
             <div className="mt-4">
               {/*
-                `utama-gelap`, bukan `utama`: label putih di atas pink hanya
-                4,01:1 dan gagal WCAG AA untuk teks 14px. Tinta gelap di atas
-                pink mencapai 4,68:1.
+                `utama`: label tinta gelap di atas pink mencapai 4,68:1.
+                Label putih hanya 4,01:1 dan gagal WCAG AA untuk teks 14px.
               */}
-              <TautanTombol href={`/level/${modul.kode}-1`} jenis="utama-gelap" fisika lebarPenuh>
+              <TautanTombol href={`/level/${modul.kode}-1`} jenis="utama" fisika lebarPenuh>
                 MULAI DARI LEVEL 1
               </TautanTombol>
             </div>

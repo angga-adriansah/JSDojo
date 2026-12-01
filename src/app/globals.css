@@ -705,6 +705,42 @@ svg[data-piksel] {
 }
 
 
+/*
+  KURSOR UNTUK KONTROL YANG BISA DITEKAN.
+
+  Khususnya `<button>`: peramban memberi `cursor: default` pada tombol, jadi
+  kontrol yang jelas bisa ditekan tampak seperti teks biasa sampai pemain
+  menebaknya. Aturan ini dipasang sekali di sini, bukan ditempel di setiap
+  komponen, supaya tidak ada tombol yang terlewat.
+*/
+button:not(:disabled),
+[role='button']:not([aria-disabled='true']),
+summary {
+  cursor: pointer;
+}
+
+button:disabled,
+[aria-disabled='true'] {
+  cursor: not-allowed;
+}
+
+/*
+  SELAMA MENU PONSEL TERBUKA, TOMBOL TEMA MENGAMBANG DISEMBUNYIKAN.
+
+  Tombol tema dipasang `fixed right-3 top-[86px]` oleh `layout.tsx`, dan seluruh
+  isi halaman dibungkus `div.relative.z-10` di berkas yang sama. Panel menu
+  ponsel hidup DI DALAM pembungkus itu, jadi `z-index` berapa pun miliknya
+  selalu kalah dari `z-40` tombol tema, dan tombol tema menembus sudut panel.
+  Menyembunyikannya selama menu terbuka adalah satu-satunya cara yang tidak
+  menaikkan seluruh isi halaman di atas tombol tema (yang akan membuat tombol
+  tema tidak bisa diklik di halaman level).
+
+  `display: none` (bukan `visibility`) supaya ia juga keluar dari urutan Tab.
+*/
+body[data-menu-ponsel='buka'] [data-tema-mengambang] {
+  display: none;
+}
+
 /* Fokus keyboard tetap terlihat, memakai warna brand */
 :focus-visible {
   outline: 3px solid var(--color-brand);

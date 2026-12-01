@@ -23,7 +23,7 @@ export function TombolMasuk() {
 
   return (
     <Tombol
-      jenis="utama-gelap"
+      jenis="utama"
       lebarPenuh
       nonaktif={sedang}
       judul="Masuk dengan akun Google"

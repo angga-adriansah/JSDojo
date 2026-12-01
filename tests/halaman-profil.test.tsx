@@ -149,23 +149,24 @@ describe('ProgresTamu', () => {
 })
 
 /*
-  Tombol pink tidak boleh memakai `utama`: teks putihnya di atas #EC268F cuma
-  4,01:1 dan gagal WCAG AA. Varian yang benar adalah `utama-gelap` (tinta
-  gelap di atas pink, 4,68:1).
+  Dulu tes ini menuntut `utama-gelap` sebagai tambalan. Setelah giliran
+  komponen bersama, tambalannya jadi obatnya: varian `utama` sendiri sudah
+  memakai tinta gelap (4,68:1), dan nama gandanya dihapus. Yang dijaga di sini
+  tinggal satu hal: komponen profil tidak kembali menulis warna sendiri.
 */
 describe('/profil — tombol pink memakai varian berkontras cukup', () => {
   it.each(['src/components/TombolMasuk.tsx', 'src/components/TombolKeluar.tsx'])(
-    '%s memakai utama-gelap, bukan utama',
+    '%s tidak menulis warna sendiri dan tidak memakai nama varian lama',
     (relatif) => {
       const kode = kodeSaja(baca(relatif))
-      expect(kode).toContain('utama-gelap')
-      expect(kode).not.toMatch(/jenis="utama"/)
+      expect(kode).not.toContain('text-white')
+      expect(kode).not.toContain('utama-gelap')
     },
   )
 
-  it('CTA dashboard tidak memakai `utama` mentah', () => {
+  it('CTA dashboard memakai gaya bersama tanpa nama varian lama', () => {
     const kode = kodeSaja(baca('src/app/profil/page.tsx'))
-    expect(kode).not.toMatch(/jenis="utama"/)
-    expect(kode).toContain('utama-gelap')
+    expect(kode).not.toContain('utama-gelap')
+    expect(kode).not.toContain('text-white')
   })
 })

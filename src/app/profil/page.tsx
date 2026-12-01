@@ -268,7 +268,7 @@ export default async function Halaman() {
           </div>
 
           <div className="mt-5 flex flex-col gap-2 border-t-[3px] border-ink-primary/15 pt-5">
-            <TautanTombol href="/tingkat" jenis="utama-gelap" lebarPenuh fisika>
+            <TautanTombol href="/tingkat" jenis="utama" lebarPenuh fisika>
               LANJUT BERMAIN
             </TautanTombol>
             <TombolKeluar />

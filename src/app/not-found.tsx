@@ -57,7 +57,7 @@ export default function TidakDitemukan() {
         </p>
 
         <div className="mt-8 flex flex-wrap gap-3">
-          <TautanTombol href="/tingkat" jenis="utama-gelap" fisika>
+          <TautanTombol href="/tingkat" jenis="utama" fisika>
             PILIH TINGKATAN
           </TautanTombol>
           <TautanTombol href="/" jenis="kedua" fisika>

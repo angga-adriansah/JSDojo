@@ -44,7 +44,7 @@ export function TombolKeluar() {
           BATAL
         </Tombol>
         <Tombol
-          jenis="utama-gelap"
+          jenis="utama"
           nonaktif={sedang}
           judul="Keluar dari akun"
           fisika

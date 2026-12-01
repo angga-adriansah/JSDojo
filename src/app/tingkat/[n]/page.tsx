@@ -147,7 +147,7 @@ export default async function Halaman({ params }: Props) {
                   */}
                   <TautanTombol
                     href={`/materi/${m.kode}`}
-                    jenis={siap ? 'utama-gelap' : 'kedua'}
+                    jenis={siap ? 'utama' : 'kedua'}
                     fisika
                     judul={`Buka materi ${m.kode} ${m.nama}`}
                     className="mt-3"

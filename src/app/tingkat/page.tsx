@@ -135,12 +135,12 @@ export default function Halaman() {
                   Kartunya `<div>`, BUKAN `<Link>` yang membungkus `<a>`:
                   tautan di dalam tautan adalah HTML tidak sah.
 
-                  `jenis="utama-gelap"`: isi pink dengan label gelap (4,68:1).
+                  `jenis="utama"`: isi pink dengan label gelap (4,68:1).
                   Label putih di atas pink hanya 4,01:1 dan gagal WCAG AA.
                 */}
                 <TautanTombol
                   href={`/tingkat/${t.nomor}`}
-                  jenis="utama-gelap"
+                  jenis="utama"
                   fisika
                   judul={`Buka tingkatan ${t.nama}`}
                   lebarPenuh

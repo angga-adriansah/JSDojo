@@ -164,7 +164,7 @@ export default function Pembuka() {
                   ditekan. Halaman lain belum memakai prop ini, jadi tombol di
                   sana belum berubah.
                 */}
-                <Tombol lebarPenuh fisika jenis="utama-gelap">Mulai Belajar - Gratis</Tombol>
+                <Tombol lebarPenuh fisika jenis="utama">Mulai Belajar - Gratis</Tombol>
               </Link>
 
               <div className="mt-3 flex items-center justify-center gap-2">

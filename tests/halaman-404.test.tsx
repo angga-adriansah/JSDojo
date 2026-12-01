@@ -38,11 +38,12 @@ function kodeSaja(isi: string): string {
 }
 
 describe('404 — sumber', () => {
-  it('tidak memakai kelas `tinta` dan memakai px-frame', () => {
+  it('tidak memakai kelas `tinta`, `shadow-pixel` hantu, atau `pixel-kartu`', () => {
     const kode = kodeSaja(baca('src/app/not-found.tsx'))
     expect(kode).not.toMatch(/\b(?:text|border|bg|divide|from|to)-tinta\b/)
+    expect(kode).not.toMatch(/\bshadow-pixel\b(?!-)/)
+    expect(kode).not.toContain('pixel-kartu')
     expect(kode).toContain('px-frame')
-    expect(kode).not.toMatch(/jenis="utama"/)
   })
 })
 

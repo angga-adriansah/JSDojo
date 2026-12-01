@@ -2,7 +2,7 @@
 
 import { useCallback, useState, type ReactNode } from 'react'
 
-type Jenis = 'utama' | 'kedua' | 'halus' | 'sukses' | 'utama-gelap'
+type Jenis = 'utama' | 'kedua' | 'halus' | 'sukses'
 
 type Props = {
   children: ReactNode
@@ -41,24 +41,24 @@ type Props = {
  * 75 ms, tanpa permintaan jaringan.
  */
 const GAYA: Record<Jenis, string> = {
-  utama:
-    'bg-brand text-white border-[3px] border-ink-primary shadow-pixel-sm hover:bg-brand-hover',
   /*
-    Varian utama untuk tombol yang duduk DI ATAS bidang pink.
+    TOMBOL PINK: TEKS TINTA GELAP, BUKAN PUTIH.
 
-    KENAPA PERLU: teks putih di atas pink #EC268F hanya 4,01:1, di bawah ambang
-    WCAG AA (4,5:1) untuk teks 14px. Tinta gelap di atas pink mencapai 4,68:1.
+    Putih di atas #EC268F hanya 4,01:1 dan gagal WCAG AA untuk teks 14px.
+    Tinta gelap di atas pink yang sama mencapai 4,68:1 dan lolos di kedua mode,
+    karena `--color-di-atas-brand` sengaja TIDAK ditimpa mode malam.
 
-    KENAPA `hover:bg-brand-hover` TIDAK DIPAKAI DI SINI: `--color-brand-hover`
-    berbeda di tiap mode (siang #D41C7D, malam #FF4FA8). Tinta gelap di atas
-    #D41C7D hanya 3,80:1. Jadi umpan balik hover diberikan lewat kecerahan
-    (`.px-btn-physics` sudah melakukannya), bukan dengan mengubah latar.
+    KENAPA `hover:bg-brand-hover` TIDAK DIPAKAI: `--color-brand-hover` berbeda
+    di tiap mode (siang #D41C7D, malam #FF4FA8). Tinta gelap di atas #D41C7D
+    hanya 3,80:1. Jadi umpan balik hover diberikan lewat kecerahan, bukan
+    dengan mengubah latar.
 
-    KENAPA TIDAK MENGUBAH `utama` SAJA: tombol `utama` dipakai di seluruh
-    aplikasi (navbar, dialog, level). Mengubahnya berarti mengubah semua
-    halaman sekaligus, padahal halaman digilir satu per satu.
+    KENAPA VARIAN `utama-gelap` DIHAPUS: ia dulu tambalan supaya halaman bisa
+    digilir satu per satu. Setelah giliran komponen bersama tiba, tambalannya
+    menjadi obatnya: satu nama, satu rupa, dan tidak ada varian bawaan yang
+    bisa menghasilkan kontras gagal.
   */
-  'utama-gelap':
+  utama:
     'bg-brand text-di-atas-brand border-[3px] border-ink-primary shadow-pixel-sm hover:brightness-105',
   kedua:
     'bg-surface-white text-ink-primary border-[3px] border-ink-primary shadow-pixel-sm hover:bg-brand-soft',
@@ -69,7 +69,7 @@ const GAYA: Record<Jenis, string> = {
       Tinta gelap di atas hijau: putih di atas `--color-sukses` hanya 3,15:1
       dan gagal WCAG AA. `hover:bg-sukses-tekan` juga dibuang — hijau tekannya
       lebih gelap, dan tinta gelap di atasnya tinggal 3,74:1. Umpan balik hover
-      diberikan lewat kecerahan, sama seperti `utama-gelap`.
+      diberikan lewat kecerahan, sama seperti `utama`.
     */
     'bg-sukses text-di-atas-brand border-[3px] border-ink-primary shadow-pixel-sm hover:brightness-105',
 }
