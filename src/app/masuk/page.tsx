@@ -45,7 +45,7 @@ export default function Halaman() {
         hanya "← Kembali" — pembaca layar perlu tahu kembali KE MANA.
       */}
       <div className="mb-4">
-        <TautanTombol href="/" jenis="halus" judul="Kembali ke beranda">
+        <TautanTombol href="/" jenis="halus" judul="Kembali ke beranda" fisika>
           ← KEMBALI
         </TautanTombol>
       </div>
@@ -54,25 +54,25 @@ export default function Halaman() {
         Panel berlatar solid: sejak pemandangan dipakai sebagai latar semua
         halaman, teks tanpa bidang duduk langsung di atas bulan dan bintang.
       */}
-      <div className="pixel-kartu border-[3px] border-tinta bg-canvas p-6 shadow-pixel sm:p-8">
-        <p className="font-badge text-[11px] uppercase tracking-wider text-brand">Masuk</p>
+      <div className="px-frame bg-canvas p-6 sm:p-8">
+        <p className="font-badge text-[11px] uppercase tracking-wider text-ink-secondary">Masuk</p>
 
-        <h1 className="mt-2 font-pixel text-3xl leading-none text-tinta">Simpan progresmu</h1>
+        <h1 className="mt-2 font-pixel text-3xl leading-none text-ink-primary">Simpan progresmu</h1>
 
-        <p className="mt-4 font-sans text-sm leading-relaxed text-tinta/80">
+        <p className="mt-4 font-sans text-sm leading-relaxed text-ink-secondary">
           Kamu sudah bisa bermain tanpa akun. Dengan masuk, level yang sudah kamu
           selesaikan di perangkat ini <strong>ikut dipindahkan</strong> ke akunmu —
           tidak ada yang hilang.
         </p>
 
-        <ul className="mt-5 space-y-2 font-sans text-sm text-tinta/75">
+        <ul className="mt-5 space-y-2 font-sans text-sm text-ink-secondary">
           {[
             'Progres tersimpan, tidak hilang saat ganti perangkat.',
             'Bisa lanjut dari HP lalu lanjut lagi di laptop.',
             'Hanya butuh akun Google — tidak ada kata sandi baru.',
           ].map((t) => (
             <li key={t} className="flex gap-2">
-              <span aria-hidden="true" className="text-brand">
+              <span aria-hidden="true" className="text-ink-primary">
                 ▪
               </span>
               {t}
@@ -84,11 +84,11 @@ export default function Halaman() {
           <TombolMasuk />
         </div>
 
-        <div className="mt-6 border-t-[3px] border-tinta/15 pt-5">
-          <TautanTombol href="/tingkat" jenis="kedua" lebarPenuh judul="Lanjut bermain tanpa akun">
+        <div className="mt-6 border-t-[3px] border-ink-primary/15 pt-5">
+          <TautanTombol href="/tingkat" jenis="kedua" lebarPenuh judul="Lanjut bermain tanpa akun" fisika>
             LANJUT TANPA AKUN
           </TautanTombol>
-          <p className="mt-2 text-center font-sans text-xs text-tinta/55">
+          <p className="mt-2 text-center font-sans text-xs text-ink-secondary">
             Progresmu tetap tersimpan di peramban ini.
           </p>
         </div>

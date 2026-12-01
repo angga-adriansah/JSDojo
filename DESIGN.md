@@ -146,7 +146,7 @@ Satu halaman per perubahan, diverifikasi sebelum lanjut:
 3. Peta materi (`/materi/[kode]`) — selesai.
 4. Halaman level (`/level/[id]`) — selesai (menyentuh editor, adegan, dan CLS).
 5. Profil (`/profil`) — selesai (tamu & dashboard; dashboard tak bisa ditangkap layar tanpa login).
-6. Masuk (`/masuk`) dan sandbox.
+6. Masuk (`/masuk`) — selesai. `/sandbox` adalah route API (tanpa UI).
 7. Halaman 404 (`not-found.tsx`).
 
 Komponen bersama (Navbar, Footer, Tombol) diubah **setelah** halaman pertama
@@ -222,6 +222,14 @@ semua halaman sekaligus.
   sisanya 6,82–18,74:1 siang dan 9,46–16,1:1 malam; luber **0 px** di 1440px
   dan 390px. Keadaan dashboard tidak bisa ditangkap layar tanpa login Google;
   komponennya diuji langsung (render) dan sumbernya dipindai tes.
+- **`/masuk` mewarisi tiga cacat yang sama** dengan kartu tamu profil:
+  `pixel-kartu`, `shadow-pixel` (hantu), dan `tinta` di seluruh panel. Ketiganya
+  dibersihkan; panel jadi `px-frame`, teks jadi tinta nyata, tautan memakai
+  `fisika`, dan tombol Google tetap `utama-gelap` (4,68:1).
+- **`/sandbox` bukan halaman**, melainkan route API (`src/app/sandbox/route.ts`)
+  untuk menjalankan kode di server. Tidak ada UI untuk digilir.
+- Kontras `/masuk` (Chrome): terendah **4,68:1**, luber **0 px** di 1440px dan
+  390px, siang maupun malam.
 
 ## 10. Pagar yang tidak boleh dilanggar
 
