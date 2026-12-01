@@ -45,6 +45,7 @@ export function TautanTombol({
   judul,
   lebarPenuh = false,
   className = '',
+  fisika = false,
 }: {
   href: string
   children: ReactNode
@@ -53,6 +54,14 @@ export function TautanTombol({
   judul?: string
   lebarPenuh?: boolean
   className?: string
+  /**
+   * Menyalakan fisika tombol 16-bit (`.px-btn-physics`): turun 4px saat
+   * ditekan, bayangan bawah menyusut. Sama seperti prop `fisika` di `Tombol`.
+   *
+   * KENAPA OPSIONAL: komponen ini dipakai di seluruh aplikasi. Halaman yang
+   * sudah digilir menyalakannya; halaman lain tidak berubah sampai gilirannya.
+   */
+  fisika?: boolean
 }) {
   return (
     <Link
@@ -71,8 +80,13 @@ export function TautanTombol({
         'select-none touch-manipulation transition-transform duration-75',
         GAYA_TOMBOL[jenis],
         lebarPenuh ? 'w-full' : '',
+        /*
+          Fisika 16-bit menggantikan bayangan keras bawaan varian: kelas ini
+          sudah memasang bayangan bawah dan gerak turunnya sendiri.
+        */
+        fisika ? 'px-btn-physics min-h-[44px]' : '',
         // Umpan balik "amblas" 3px seperti tombol fisik 8-bit (§2.3).
-        'active:translate-x-[3px] active:translate-y-[3px] active:shadow-none',
+        fisika ? '' : 'active:translate-x-[3px] active:translate-y-[3px] active:shadow-none',
         className,
       ]
         .filter(Boolean)

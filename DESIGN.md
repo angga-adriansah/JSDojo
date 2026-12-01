@@ -141,16 +141,35 @@ padding di bawah 640px.
 
 Satu halaman per perubahan, diverifikasi sebelum lanjut:
 
-1. Beranda (`/`) — selesai.
-2. Tingkat (`/tingkat`, `/tingkat/[n]`).
+1. Beranda (`/`) — selesai, live (`acf8a2a`).
+2. Tingkat (`/tingkat`, `/tingkat/[n]`) — selesai.
 3. Peta materi (`/materi/[kode]`).
 4. Halaman level (`/level/[id]`) — paling akhir, menyentuh editor dan CLS.
 5. Profil (`/profil`).
 6. Masuk (`/masuk`) dan sandbox.
+7. Halaman 404 (`not-found.tsx`).
 
 Komponen bersama (Navbar, Footer, Tombol) diubah **setelah** halaman pertama
 dan terakhirnya sudah setuju bentuknya, supaya satu perubahan tidak menggeser
 semua halaman sekaligus.
+
+### Catatan temuan selama penggiliran
+
+- **Kelas `tinta` tidak punya token.** `globals.css` hanya mendefinisikan
+  `--color-ink-*`. Akibatnya `text-tinta/70` dan `border-tinta` tidak
+  menghasilkan apa pun: teks mewarisi warna induk, border memakai
+  `currentColor`. Halaman terlihat "berfungsi", jadi cacat ini tidak terlihat
+  sampai diperiksa. Saat satu halaman digilir, kelas itu diganti token nyata.
+- **`not-found.tsx` masih memakai `tinta`.** Komponen ini ikut terkirim di
+  payload setiap halaman, jadi penggantiannya ditunda sampai giliran 404.
+- **Badge diperbaiki lebih awal** karena dipakai di `/tingkat`. Tiga nadanya
+  sebelumnya gagal kontras (putih/pink 4,01:1, putih/tinta-malam 1,1:1,
+  pink/pink-muda 3,43:1). Perubahannya hanya warna, bukan tata letak.
+- **Varian `halus` pada `Tombol`** ikut diperbaiki (3,43:1 menjadi di atas
+  15:1). Sama seperti Badge: hanya warna.
+- **Angka tunggal jangan memakai Silkscreen.** Digambar pada 3x, angka `8`
+  di Silkscreen 18px tampil sebagai gumpalan yang nyaris terbaca `¤`.
+  Nilai besar memakai `font-pixel`, keterangan angka memakai `font-sans`.
 
 ## 10. Pagar yang tidak boleh dilanggar
 

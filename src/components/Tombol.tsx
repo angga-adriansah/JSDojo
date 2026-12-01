@@ -63,7 +63,7 @@ const GAYA: Record<Jenis, string> = {
   kedua:
     'bg-surface-white text-ink-primary border-[3px] border-ink-primary shadow-pixel-sm hover:bg-brand-soft',
   halus:
-    'bg-brand-soft text-brand border-2 border-ink-primary hover:bg-brand hover:text-white',
+    'bg-brand-soft text-ink-primary border-2 border-ink-primary hover:bg-brand hover:text-di-atas-brand',
   sukses:
     'bg-sukses text-white border-[3px] border-ink-primary shadow-pixel-sm hover:bg-sukses-tekan',
 }

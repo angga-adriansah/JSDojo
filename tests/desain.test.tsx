@@ -245,6 +245,28 @@ describe('Pagar sistem desain Neo-Pixel', () => {
     expect(blokMalam).not.toContain('--color-di-atas-brand')
   })
 
+  /*
+   * Badge dipakai di hampir semua halaman, jadi warnanya harus lulus di kedua
+   * mode sekaligus. Tiga pasangan lama gagal:
+   *   brand  : putih di atas pink        4,01:1
+   *   ink    : putih di atas tinta malam 1,1:1  (badge HILANG di mode malam)
+   *   lembut : pink di atas pink muda    3,43:1
+   * Yang diuji di sini hanya sumbernya, karena hasil render-nya sudah diukur
+   * langsung di peramban (lihat laporan penggiliran halaman).
+   */
+  it('badge memakai pasangan warna yang lulus di kedua mode', () => {
+    const src = baca('src/components/Badge.tsx')
+    // Komentar boleh menyebut warna lama; yang diperiksa hanya kode kelasnya.
+    const kode = src
+      .split('\n')
+      .filter((baris) => !baris.trim().startsWith('*') && !baris.trim().startsWith('//'))
+      .join('\n')
+
+    expect(kode).toContain('text-di-atas-brand')
+    expect(kode).toContain('text-canvas')
+    expect(kode).not.toContain('text-white')
+  })
+
   it('globals.css menyediakan utilitas bentuk pixel (sudut tegas)', () => {
     const css = baca('src/app/globals.css')
     // Permintaan pemilik: seluruh UI bergaya pixel art, jadi sudut membulat
