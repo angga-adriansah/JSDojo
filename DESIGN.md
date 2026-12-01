@@ -147,7 +147,7 @@ Satu halaman per perubahan, diverifikasi sebelum lanjut:
 4. Halaman level (`/level/[id]`) — selesai (menyentuh editor, adegan, dan CLS).
 5. Profil (`/profil`) — selesai (tamu & dashboard; dashboard tak bisa ditangkap layar tanpa login).
 6. Masuk (`/masuk`) — selesai. `/sandbox` adalah route API (tanpa UI).
-7. Halaman 404 (`not-found.tsx`).
+7. Halaman 404 (`not-found.tsx`) — selesai.
 
 Komponen bersama (Navbar, Footer, Tombol) diubah **setelah** halaman pertama
 dan terakhirnya sudah setuju bentuknya, supaya satu perubahan tidak menggeser
@@ -160,8 +160,11 @@ semua halaman sekaligus.
   menghasilkan apa pun: teks mewarisi warna induk, border memakai
   `currentColor`. Halaman terlihat "berfungsi", jadi cacat ini tidak terlihat
   sampai diperiksa. Saat satu halaman digilir, kelas itu diganti token nyata.
-- **`not-found.tsx` masih memakai `tinta`.** Komponen ini ikut terkirim di
-  payload setiap halaman, jadi penggantiannya ditunda sampai giliran 404.
+- **`not-found.tsx` dulu memakai `tinta` dan teks tanpa bidang.** Komponen ini
+  ikut terkirim di payload setiap halaman, jadi penggantiannya ditunda sampai
+  giliran 404 — dan sekarang sudah selesai: seluruh isi masuk satu
+  `px-frame bg-canvas`, sehingga bintang/bulan tidak lagi menembus teks di mode
+  malam.
 - **Badge diperbaiki lebih awal** karena dipakai di `/tingkat`. Tiga nadanya
   sebelumnya gagal kontras (putih/pink 4,01:1, putih/tinta-malam 1,1:1,
   pink/pink-muda 3,43:1). Perubahannya hanya warna, bukan tata letak.
@@ -230,6 +233,16 @@ semua halaman sekaligus.
   untuk menjalankan kode di server. Tidak ada UI untuk digilir.
 - Kontras `/masuk` (Chrome): terendah **4,68:1**, luber **0 px** di 1440px dan
   390px, siang maupun malam.
+- **404 dulu menaruh teks langsung di atas pemandangan.** Kicker "Galat 404"
+  memakai `text-brand` tanpa bidang dan paragrafnya memakai `border-tinta` yang
+  tidak punya token; di mode malam bintang dan bulan menembus sela huruf.
+  Seluruh isi sekarang masuk satu `px-frame bg-canvas`.
+- **404 dulu membungkus `<Tombol>` di dalam `<Link>`** — `<button>` di dalam
+  `<a>`, dua kontrol interaktif bersarang. Diganti `TautanTombol` (satu `<a>`
+  bergaya tombol), dan tombol pink-nya memakai `utama-gelap` (4,68:1), bukan
+  `utama` (4,01:1).
+- Kontras 404 (Chrome): terendah **4,68:1**, luber **0 px** di 1440px dan 390px,
+  siang maupun malam; status HTTP tetap 404.
 
 ## 10. Pagar yang tidak boleh dilanggar
 

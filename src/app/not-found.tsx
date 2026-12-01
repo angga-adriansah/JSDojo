@@ -13,14 +13,24 @@
  *   Aturan desain yang mengikat (`docs/sistem-desain-ui.md`): semua paragraf
  *   memakai font sans modern. Font pixel hanya untuk judul pendek.
  *
+ * KENAPA SELURUH ISI MASUK SATU `px-frame bg-canvas`:
+ *   Sebelumnya kicker "Galat 404" dan judul duduk LANGSUNG di atas pemandangan.
+ *   Di mode malam, bintang dan bulan menembus sela huruf — komentar lama di
+ *   berkas ini sendiri mencatat paragraf yang tertimpa bulan. Bidang solid
+ *   menjamin kontras di siang maupun malam, dan bentuknya sama dengan kartu
+ *   tamu `/profil` serta panel `/masuk`.
+ *
+ * KENAPA `TautanTombol`, BUKAN `<Link><Tombol>`:
+ *   Markup lama menaruh `<button>` di dalam `<a>` — dua kontrol interaktif
+ *   bersarang. `TautanTombol` adalah satu `<a>` yang tampil seperti tombol,
+ *   sehingga tetap bisa dibuka di tab baru dan terbaca benar oleh pembaca layar.
+ *
  * KENAPA TIDAK MEMUAT PEMANDANGAN SENDIRI:
  *   `layout.tsx` sudah memasang pemandangan di belakang SEMUA halaman,
  *   termasuk halaman ini. Menambahkannya lagi di sini akan menggambar dua
  *   pemandangan bertumpuk.
  */
-import Link from 'next/link'
-
-import { Tombol } from '@/components/Tombol'
+import { TautanTombol } from '@/components/TautanTombol'
 
 export const metadata = {
   title: 'Halaman tidak ditemukan',
@@ -29,43 +39,31 @@ export const metadata = {
 export default function TidakDitemukan() {
   return (
     <main className="mx-auto flex min-h-[70vh] w-full max-w-lg flex-col justify-center px-4 py-20">
-      <p
-        className="font-badge text-[11px] uppercase tracking-wider text-brand"
-        aria-hidden="true"
-      >
-        Galat 404
-      </p>
+      <div className="px-frame bg-canvas p-6 sm:p-8">
+        <p
+          className="font-badge text-[11px] uppercase tracking-wider text-ink-secondary"
+          aria-hidden="true"
+        >
+          Galat 404
+        </p>
 
-      <h1 className="mt-2 font-pixel text-4xl leading-none text-ink-primary">
-        Halaman ini tidak ada
-      </h1>
+        <h1 className="mt-2 font-pixel text-4xl leading-none text-ink-primary">
+          Halaman ini tidak ada
+        </h1>
 
-      {/*
-        PARAGRAF DIBERI LATAR SENDIRI.
+        <p className="mt-4 font-sans text-sm leading-relaxed text-ink-secondary">
+          Mungkin alamatnya salah tulis, atau halamannya sudah dipindahkan. Tidak
+          apa-apa — naga sudah menunjukkan jalan pulang.
+        </p>
 
-        MASALAH YANG DIPERBAIKI: tanpa latar, teks ini duduk langsung di atas
-        bulan dan bintang. Terbukti di `scripts/bukti2-malam-404.png`: kata-kata
-        di baris kedua tertimpa bulan sehingga sulit dibaca. Pemandangan tetap
-        menjadi latar halaman, tetapi teksnya harus punya bidang sendiri.
-      */}
-      <p className="mt-4 border-[3px] border-tinta bg-canvas p-4 font-sans text-sm leading-relaxed text-ink-secondary">
-        Mungkin alamatnya salah tulis, atau halamannya sudah dipindahkan. Tidak
-        apa-apa — naga sudah menunjukkan jalan pulang.
-      </p>
-
-      <div className="mt-8 flex flex-wrap gap-3">
-        <Link href="/tingkat">
-          <Tombol jenis="utama">PILIH TINGKATAN</Tombol>
-        </Link>
-        <Link href="/">
-          {/*
-            Tombol ini dulu memakai `jenis="halus"`, yang latarnya transparan.
-            Di mode malam latar transparan berarti tombolnya lenyap ke dalam
-            langit gelap — terlihat di tangkapan layar sebagai kotak kosong.
-            Karena itu dipakai `kedua`, yang punya latar solid.
-          */}
-          <Tombol jenis="kedua">KE BERANDA</Tombol>
-        </Link>
+        <div className="mt-8 flex flex-wrap gap-3">
+          <TautanTombol href="/tingkat" jenis="utama-gelap" fisika>
+            PILIH TINGKATAN
+          </TautanTombol>
+          <TautanTombol href="/" jenis="kedua" fisika>
+            KE BERANDA
+          </TautanTombol>
+        </div>
       </div>
     </main>
   )
