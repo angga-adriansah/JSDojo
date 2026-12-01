@@ -72,15 +72,24 @@ export function PetaLevel({ kodeMateri, tahap, level }: Props) {
   return (
     <div>
       <div className="flex items-center justify-between gap-3">
-        <p className="text-sm text-tinta/70">
+        <p className="font-sans text-sm text-ink-secondary">
           {jumlahSelesai} dari {level.length} level selesai
         </p>
-        <p className="font-badge text-xs uppercase text-brand">{persen}%</p>
+        {/*
+          Angka persentase memakai `font-pixel`, bukan Silkscreen: Silkscreen
+          menggambar digit sebagai gumpalan pada ukuran kecil. Warnanya tinta,
+          bukan `text-brand` — pink di atas putih hanya 4,01:1.
+        */}
+        <p className="font-pixel text-base leading-none tabular-nums text-ink-primary">{persen}%</p>
       </div>
 
-      {/* Bilah kemajuan bersudut — bukan rounded, sesuai aturan pixel art. */}
+      {/*
+        Bilah kemajuan memakai `.px-well`: trek CEKUNG, bukan kotak datar.
+        Efeknya sama seperti panel HUD — batang yang terisi terbaca sebagai
+        sesuatu yang naik di dalam rel, bukan stiker yang ditempel.
+      */}
       <div
-        className="mt-2 h-4 w-full border-[3px] border-tinta bg-surface-white"
+        className="px-well mt-2 h-4 w-full bg-surface-white"
         role="progressbar"
         aria-valuenow={persen}
         aria-valuemin={0}
@@ -101,7 +110,7 @@ export function PetaLevel({ kodeMateri, tahap, level }: Props) {
       <ol className="mt-6 space-y-6">
         {kelompokkan(level, tahap).map((grup) => (
           <li key={grup.nama}>
-            <h2 className="font-pixel text-sm uppercase tracking-wide text-tinta/70">{grup.nama}</h2>
+            <h2 className="font-pixel text-sm uppercase tracking-wide text-ink-secondary">{grup.nama}</h2>
             <ul className="mt-2 grid grid-cols-4 gap-2 sm:grid-cols-6">
               {grup.level.map((l) => {
                 const sudah = selesai.has(l.nomor)
@@ -128,19 +137,56 @@ export function PetaLevel({ kodeMateri, tahap, level }: Props) {
                       }
                       aria-disabled={terkunci}
                       className={[
-                        'pixel-tegas flex h-14 flex-col items-center justify-center border-[3px] border-tinta font-badge text-xs uppercase leading-none transition-transform duration-75',
-                        'active:translate-x-[3px] active:translate-y-[3px] active:shadow-none',
+                        /*
+                          Setiap kotak level adalah TOMBOL FISIK, bukan kotak
+                          datar: `px-btn-physics` memberi border 3px, bevel
+                          dalam, dan gerak turun 4px saat ditekan.
+                        */
+                        'px-btn-physics pixel-tegas flex h-14 flex-col items-center justify-center leading-none',
+                        /*
+                          WARNA PER KEADAAN — semua pasangan diukur, bukan
+                          dikira-kira:
+                            selesai    : hijau + tinta gelap tetap (3,15:1
+                                         dengan putih — gagal; 5,96:1 dengan
+                                         tinta).
+                            disarankan : pink + tinta gelap tetap (4,68:1).
+                                         Putih di atas pink hanya 4,01:1.
+                            terkunci   : kanvas + tinta sekunder. Dulu
+                                         `text-tinta/40`, yang tidak punya
+                                         token sama sekali.
+                            biasa      : permukaan putih + tinta.
+                        */
                         sudah
-                          ? 'bg-sukses text-white shadow-pixel-sm'
+                          ? 'bg-sukses text-di-atas-brand'
                           : terkunci
-                            ? 'bg-surface-white text-tinta/40 shadow-pixel-sm'
+                            ? 'bg-canvas text-ink-secondary'
                             : disarankan
-                              ? 'bg-brand text-white shadow-pixel-sm'
-                              : 'bg-surface-white text-tinta shadow-pixel-sm hover:bg-brand-soft',
+                              ? 'bg-brand text-di-atas-brand'
+                              : 'bg-surface-white text-ink-primary hover:bg-brand-soft',
                       ].join(' ')}
                     >
-                      <span>{ujian ? 'UJIAN' : l.nomor}</span>
-                      <span className="mt-1 text-[10px] opacity-80">
+                      {/*
+                        NOMOR LEVEL memakai `font-pixel`, bukan Silkscreen.
+                        Silkscreen 12px menggambar digit sebagai gumpalan;
+                        kata "UJIAN" tetap Silkscreen karena ia huruf, bukan
+                        angka.
+                      */}
+                      <span
+                        className={
+                          ujian
+                            ? 'font-badge text-[11px] tracking-wide'
+                            : 'font-pixel text-base tabular-nums'
+                        }
+                      >
+                        {ujian ? 'UJIAN' : l.nomor}
+                      </span>
+                      {/*
+                        Skor memakai `font-sans` dan TANPA `opacity-80`.
+                        Opasitas menurunkan kontras di bawah ambang: tinta
+                        gelap di atas pink hanya 4,68:1, dan 80% membuatnya
+                        gagal.
+                      */}
+                      <span className="mt-1 font-sans text-[10px] leading-none tabular-nums">
                         {sudah ? '✓' : terkunci ? '🔒' : `${l.skor}`}
                       </span>
                     </Link>

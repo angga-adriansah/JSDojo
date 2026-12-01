@@ -82,16 +82,16 @@ export default async function Halaman({ params }: Props) {
   if (!modul) {
     return (
       <main className="mx-auto w-full max-w-2xl px-4 pb-24 pt-10">
-        <Link href={`/tingkat/${daftar.tingkatan}`} className="text-sm text-tinta/60 underline">
+        <TautanTombol href={`/tingkat/${daftar.tingkatan}`} jenis="halus" fisika>
           ← {tingkatan.nama}
-        </Link>
-        <h1 className="mt-4 font-pixel text-3xl text-tinta">
+        </TautanTombol>
+        <h1 className="mt-4 font-pixel text-3xl text-ink-primary">
           {daftar.kode} — {daftar.nama}
         </h1>
-        <p className="mt-3 text-tinta/75">{daftar.tujuan}</p>
-        <div className="mt-6 border-[3px] border-tinta bg-brand-soft p-4">
+        <p className="mt-3 font-sans text-sm text-ink-secondary">{daftar.tujuan}</p>
+        <div className="px-frame mt-6 bg-brand-soft p-4">
           <Badge nada="brand">SEGERA</Badge>
-          <p className="mt-3 text-tinta">
+          <p className="mt-3 font-sans text-sm text-ink-primary">
             Materi ini sedang ditulis. Level pertamanya akan muncul di sini. Sementara itu, materi{' '}
             <Link href="/materi/P1" className="font-bold underline">
               P1 Variabel &amp; tipe data
@@ -161,17 +161,17 @@ export default async function Halaman({ params }: Props) {
           { nama: daftar.nama, path: `/materi/${daftar.kode}` },
         ])}
       />
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* ===== KIRI (2/3): PETA LEVEL ===== */}
-        <section className="border-[3px] border-tinta bg-canvas p-5 lg:col-span-2 sm:p-6">
+        <section className="px-frame bg-surface-white p-5 lg:col-span-2 sm:p-6">
           <div className="flex flex-wrap items-center gap-2">
             <Badge nada="brand">{daftar.kode}</Badge>
             <Badge>{tingkatan.nama}</Badge>
-            <span className="text-sm text-tinta/60">{modul.level.length} level</span>
+            <span className="font-sans text-sm text-ink-secondary">{modul.level.length} level</span>
           </div>
 
-          <h1 className="mt-3 font-pixel text-3xl leading-tight text-tinta">{daftar.nama}</h1>
-          <p className="mt-2 font-sans text-sm text-tinta/75">{daftar.tujuan}</p>
+          <h1 className="mt-3 font-pixel text-3xl leading-tight text-ink-primary">{daftar.nama}</h1>
+          <p className="mt-2 font-sans text-sm leading-relaxed text-ink-secondary">{daftar.tujuan}</p>
 
           <div className="mt-6">
             <PetaLevel kodeMateri={modul.kode} tahap={modul.tahap} level={semuaLevel} />
@@ -180,29 +180,43 @@ export default async function Halaman({ params }: Props) {
 
         {/* ===== KANAN (1/3): AKSI & INFORMASI ===== */}
         <aside className="flex flex-col gap-4 lg:col-span-1">
-          <div className="border-[3px] border-tinta bg-canvas p-5">
-            <TautanTombol href={`/tingkat/${daftar.tingkatan}`} jenis="halus" judul={`Kembali ke ${tingkatan.nama}`}>
+          <div className="px-frame bg-surface-white p-5">
+            <TautanTombol
+              href={`/tingkat/${daftar.tingkatan}`}
+              jenis="halus"
+              fisika
+              judul={`Kembali ke ${tingkatan.nama}`}
+            >
               ← {tingkatan.nama}
             </TautanTombol>
 
             <div className="mt-4">
-              <TautanTombol href={`/level/${modul.kode}-1`} jenis="utama" lebarPenuh>
+              {/*
+                `utama-gelap`, bukan `utama`: label putih di atas pink hanya
+                4,01:1 dan gagal WCAG AA untuk teks 14px. Tinta gelap di atas
+                pink mencapai 4,68:1.
+              */}
+              <TautanTombol href={`/level/${modul.kode}-1`} jenis="utama-gelap" fisika lebarPenuh>
                 MULAI DARI LEVEL 1
               </TautanTombol>
             </div>
 
-            <p className="mt-3 font-sans text-xs leading-relaxed text-tinta/55">
+            <p className="mt-3 font-sans text-xs leading-relaxed text-ink-secondary">
               Tidak ada lompat level: setiap level terbuka setelah yang
               sebelumnya selesai.
             </p>
           </div>
 
-          <div className="border-[3px] border-tinta bg-canvas p-5">
-            <h2 className="font-pixel text-base text-tinta">Isi materi ini</h2>
+          <div className="px-frame bg-surface-white p-5">
+            <h2 className="font-pixel text-base text-ink-primary">Isi materi ini</h2>
             <ol className="mt-3 space-y-2">
               {modul.tahap.map((namaTahap, i) => (
-                <li key={namaTahap} className="flex gap-2 font-sans text-sm text-tinta/75">
-                  <span aria-hidden="true" className="font-mono text-xs text-brand">
+                <li key={namaTahap} className="flex gap-2 font-sans text-sm text-ink-secondary">
+                  {/*
+                    Nomor urut memakai Silkscreen, bukan `text-brand`: pink di
+                    atas putih 4,01:1, gagal untuk teks 12px.
+                  */}
+                  <span aria-hidden="true" className="font-badge text-xs text-ink-secondary">
                     {String(i + 1).padStart(2, '0')}
                   </span>
                   <span>{namaTahap}</span>
@@ -211,8 +225,13 @@ export default async function Halaman({ params }: Props) {
             </ol>
           </div>
 
-          <div className="border-[3px] border-tinta bg-canvas p-5">
-            <TautanTombol href={`/materi/${modul.kode}`} jenis="kedua" lebarPenuh>
+          <div className="px-frame bg-surface-white p-5">
+            {/*
+              TUJUAN YANG BENAR. Sebelumnya tautan ini menunjuk
+              `/materi/${modul.kode}` — halaman yang sedang dibuka. Pemain
+              menekan tombol berlabel PROFIL lalu tidak ke mana-mana.
+            */}
+            <TautanTombol href="/profil" jenis="kedua" fisika lebarPenuh judul="Buka profil dan progresmu">
               PROFIL &amp; PROGRES
             </TautanTombol>
           </div>

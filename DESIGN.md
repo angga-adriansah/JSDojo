@@ -143,7 +143,7 @@ Satu halaman per perubahan, diverifikasi sebelum lanjut:
 
 1. Beranda (`/`) — selesai, live (`acf8a2a`).
 2. Tingkat (`/tingkat`, `/tingkat/[n]`) — selesai.
-3. Peta materi (`/materi/[kode]`).
+3. Peta materi (`/materi/[kode]`) — selesai.
 4. Halaman level (`/level/[id]`) — paling akhir, menyentuh editor dan CLS.
 5. Profil (`/profil`).
 6. Masuk (`/masuk`) dan sandbox.
@@ -170,6 +170,19 @@ semua halaman sekaligus.
 - **Angka tunggal jangan memakai Silkscreen.** Digambar pada 3x, angka `8`
   di Silkscreen 18px tampil sebagai gumpalan yang nyaris terbaca `¤`.
   Nilai besar memakai `font-pixel`, keterangan angka memakai `font-sans`.
+- **Tombol "PROFIL & PROGRES" di peta materi menaut ke halaman itu sendiri.**
+  `href={`/materi/${modul.kode}`}` membuat pemain yang menekan tombol profil
+  tetap di tempat. Sekarang menunjuk `/profil`, dan ada tes yang mengunci
+  tujuannya.
+- **Putih di atas hijau `--color-sukses` hanya 3,15:1.** Kotak level yang
+  selesai dulu memakainya. Sekarang tinta gelap tetap (5,69:1 siang,
+  10,75:1 malam). Varian `sukses` pada `Tombol` masih memakai putih dan baru
+  diperbaiki saat giliran halaman level, tempat ia dipakai.
+- **Persentase kemajuan dulu `text-brand` di atas putih (4,01:1).** Diganti
+  tinta; angka memakai `font-pixel`, bukan Silkscreen.
+- **Kotak level adalah tombol fisik.** Sepuluh kotak dalam satu kisi memakai
+  `px-btn-physics`; keadaan terkunci dibedakan lewat latar kanvas dan tinta
+  sekunder, bukan opasitas — `opacity-80` menurunkan kontras di bawah ambang.
 
 ## 10. Pagar yang tidak boleh dilanggar
 
