@@ -456,8 +456,10 @@ export function PemandanganPixel({
 
             CACAT TERUKUR (scripts/_ukur-udara.mjs): awan #FFFFFF selebar 56
             unit dan tinggi 6 menimpa h1 seluas 4900 px². Awan memang LATAR dan
-            judul tetap terbaca (judul #141115 gelap di atas putih), tetapi
-            kontras judul jatuh dan huruf tampak "ditelan" awan.
+            judul tetap terbaca (judul terang di atas langit gelap), tetapi
+            kontras judul jatuh dan huruf tampak "ditelan" awan. Sejak hero menjadi
+            senja, teks judul terang dan awan yang menyala justru lebih
+            berbahaya, karena itu pita awan tetap dijauhkan dari kotak judul.
 
             Kotak judul + subjudul di semua ukuran layar (diukur
             scripts/_kolom-aman.mjs, koordinat kanvas): y 31..105.
@@ -666,11 +668,11 @@ export function PemandanganPixel({
 
             PERBAIKAN FINAL: TEPI ATAS DARATAN DIBUANG SAMA SEKALI.
             Alasannya bukan menghindari masalah, tapi karena memang tidak perlu:
-            daratan (#FCE8F3) berbatasan langsung dengan langit yang jauh lebih
-            terang (#F8F8FA) — kontrasnya sudah jelas tanpa garis hitam. Garis
-            hitam itu hanya menambah satu-satunya bentuk yang bisa terbaca
-            sebagai mistar, dan karena kanvas diregangkan 5.3x horizontal,
-            setiap garis mendatar pasti terlihat panjang.
+            daratan berbatasan langsung dengan langit ufuk yang jauh lebih
+            terang — kontrasnya sudah jelas tanpa garis hitam. Garis hitam itu
+            hanya menambah satu-satunya bentuk yang bisa terbaca sebagai
+            mistar, dan karena kanvas diregangkan 5.3x horizontal, setiap garis
+            mendatar pasti terlihat panjang.
 
             Tepi sungai di bawah ini TETAP dipertahankan: bentuknya TANGGA
             (berundak vertikal), bukan garis mendatar panjang, jadi justru

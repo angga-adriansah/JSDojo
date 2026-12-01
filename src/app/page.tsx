@@ -79,7 +79,7 @@ export default function Pembuka() {
 
         Tidak ada lagi maskot/CTA di sini — lihat catatan di kepala berkas.
       */}
-      <section className="relative overflow-hidden flex flex-col min-h-screen sm:min-h-[860px]">
+      <section className="px-hero-senja relative overflow-hidden flex flex-col min-h-screen sm:min-h-[860px]">
         {/* Pemandangan pixel + PARALLAX PENUH (kursor + scroll + tilt) */}
         <PemandanganPixel jeda={jedaGerak} />
 
@@ -89,13 +89,13 @@ export default function Pembuka() {
 
           {/* Judul + subjudul: di bagian atas, rata tengah */}
           <div className="px-5 pt-2 sm:pt-6 text-center">
-            <h1 className="px-text-outline font-pixel text-[34px] sm:text-[56px] font-bold leading-[1.05] text-ink-primary max-w-2xl mx-auto">
+            <h1 className="px-text-outline font-pixel text-[34px] sm:text-[56px] font-bold leading-[1.05] text-di-atas-senja max-w-2xl mx-auto">
               Kode kecil.
               <br />
               Otak besar.
             </h1>
 
-            <p className="font-sans text-xs sm:text-[15px] text-ink-secondary max-w-md mx-auto mt-4 leading-relaxed">
+            <p className="font-sans text-xs sm:text-[15px] text-di-atas-senja-lembut max-w-md mx-auto mt-4 leading-relaxed">
               JSDojo mengajarkan JavaScript lewat tantangan kode pendek.
               Tulis, jalankan, dan lihat hasilnya langsung.
             </p>

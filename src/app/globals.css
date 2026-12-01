@@ -54,6 +54,19 @@
     `--color-outline-teks`.
   */
   --color-di-atas-brand: #141115;
+  /*
+    TEKS DI ATAS LANGIT SENJA — SELALU TERANG.
+
+    Langit hero gelap di KEDUA mode: siang sudah senja, malam lebih gelap
+    lagi. Karena itu nilainya sengaja TIDAK ditimpa di `[data-tema='malam']`,
+    sama seperti `--color-di-atas-brand`. Tinta gelap `#141115` di atas plum
+    `#5C2A52` hanya 1,70:1 dan tidak terbaca.
+
+    `-lembut` dipakai subjudul: masih lolos AA (7,66:1 di atas plum) tetapi
+    tidak bersaing dengan judul.
+  */
+  --color-di-atas-senja: #fff3e8;
+  --color-di-atas-senja-lembut: #f0cfd8;
   --color-surface-card: #fff6fa;
   --color-surface-white: #ffffff;
   --color-ink-primary: #141115;
@@ -112,6 +125,11 @@
  * NILAI SIANG — dipakai sebagai BAWAAN (tanpa atribut apa pun)
  * ==================================================================
  *
+ * Sejak keputusan pemilik, "siang" berarti SENJA: langit hero gelap (ungu tua
+ * -> plum -> jingga bara) supaya tidak menyilaukan. Warna dasbor di luar hero
+ * tetap terang, dan teks di atas langit memakai token `di-atas-senja` yang
+ * selalu terang.
+ *
  * `--color-bayangan` sengaja dipisah dari `--color-ink-primary`: di siang hari
  * keduanya sama-sama gelap, tetapi di malam hari bayangan harus TERANG
  * sementara teks juga terang. Kalau digabung, salah satu pasti salah.
@@ -133,38 +151,48 @@
   --sintaks-nilai: #0284c7;
   --sintaks-komentar: #5a5560;
 
-  /* --- Token PEMANDANGAN (dipakai `PemandanganPixel`) --- */
-  --pemandangan-langit-atas: #f8f8fa;
-  --pemandangan-langit-tengah: #ffffff;
-  --pemandangan-langit-bawah: #fce8f3;
-  --pemandangan-matahari: #ec268f;
-  --pemandangan-matahari-terang: #ff7ac2;
-  --pemandangan-matahari-halo: #f7c6e0;
-  --pemandangan-awan: #ffffff;
-  --pemandangan-awan-bayang: #e4dfea;
-  --pemandangan-burung: #141115;
-  --pemandangan-burung-bayang: #b8146a;
-  --pemandangan-bintang: #ffffff;
-  --pemandangan-gunung-jauh: #e6d4e3;
-  --pemandangan-gunung-dekat: #d5b8d0;
-  --pemandangan-gunung-saluran: #fce8f3;
-  --pemandangan-gunung-saluran2: #f7c6e0;
-  --pemandangan-daratan: #fce8f3;
-  --pemandangan-daratan-gelap: #f2acd2;
-  --pemandangan-bukit: #e87db4;
-  --pemandangan-bukit-gelap: #c2528c;
-  --pemandangan-air: #e0f2fe;
-  --pemandangan-air-terang: #38bdf8;
-  --pemandangan-air-gelap: #0284c7;
-  --pemandangan-batang: #592e42;
-  --pemandangan-daun: #fce8f3;
-  --pemandangan-daun-bayang: #f7c6e0;
+  /* --- Token PEMANDANGAN (dipakai `PemandanganPixel`) ---
+     MODE SIANG = SENJA.
+
+     Keputusan pemilik: latar mode siang terlalu terang, jadi langit siang
+     dibuat senja — ungu tua di atas, plum di tengah, jingga bara di ufuk.
+     Konsekuensinya bukan cuma langit: gunung, tanah, air, awan, dan kanopi
+     pohon ikut diturunkan supaya tidak ada bidang yang tetap menyala di
+     tengah suasana gelap.
+
+     Mode malam di bawah TETAP LEBIH GELAP dari palet ini, jadi siang dan
+     malam masih bisa dibedakan. */
+  --pemandangan-langit-atas: #2a1036;
+  --pemandangan-langit-tengah: #5c2a52;
+  --pemandangan-langit-bawah: #b85446;
+  --pemandangan-matahari: #ffb36b;
+  --pemandangan-matahari-terang: #ffe6c4;
+  --pemandangan-matahari-halo: #e0855a;
+  --pemandangan-awan: #e2a08f;
+  --pemandangan-awan-bayang: #9c5c68;
+  --pemandangan-burung: #1c0c22;
+  --pemandangan-burung-bayang: #7a3450;
+  --pemandangan-bintang: #fff3d6;
+  --pemandangan-gunung-jauh: #5a3359;
+  --pemandangan-gunung-dekat: #3b2038;
+  --pemandangan-gunung-saluran: #8a4a5e;
+  --pemandangan-gunung-saluran2: #b8667a;
+  --pemandangan-daratan: #5a3040;
+  --pemandangan-daratan-gelap: #4a2a3c;
+  --pemandangan-bukit: #8a4560;
+  --pemandangan-bukit-gelap: #5e2c42;
+  --pemandangan-air: #2f3b63;
+  --pemandangan-air-terang: #7fa7c9;
+  --pemandangan-air-gelap: #22344f;
+  --pemandangan-batang: #2a1522;
+  --pemandangan-daun: #6b3b55;
+  --pemandangan-daun-bayang: #53303f;
   /* Kanopi pohon sakura. SENGAJA dipisah dari --pemandangan-matahari: dulu
      mahkota pohon memakai token matahari, sehingga saat matahari berubah jadi
      bulan di malam hari, SELURUH POHON ikut memutih menyala — cacat yang
      terlihat di scripts/bukti-malam.png sebelum perbaikan ini. */
-  --pemandangan-pohon: #ec268f;
-  --pemandangan-pohon-terang: #ff7ac2;
+  --pemandangan-pohon: #a8356b;
+  --pemandangan-pohon-terang: #d45c9a;
 
   /* --- Token ADEGAN (dipakai `AdeganMakhluk` di halaman level) ---
      Dipisah dari token pemandangan karena adegannya berbeda: langit adegan
@@ -601,6 +629,23 @@ svg[data-piksel] {
    Bayangan blur menghapus kesan pixel. Semua bayangan di sini offset
    keras dengan blur 0, sesuai aturan sistem.
    ========================================================================== */
+
+/*
+  LATAR HERO SENJA.
+
+  Bidang langit di `PemandanganPixel` hanya digambar setinggi y 0..200 dari
+  kanvas 320. Sisanya transparan, dan selama langit siang masih terang celah
+  itu tidak terlihat karena kanvas halaman juga terang (#f8f8fa). Setelah
+  langit menjadi senja, celah yang sama terbaca sebagai PITA PUTIH di kiri dan
+  kanan bawah pemandangan.
+
+  Mengisi latar hero dengan warna ufuk menutup celah itu tanpa mengubah bentuk
+  pemandangan. Di mode malam nilainya ikut menjadi langit-bawah malam, jadi
+  tetap sewarna.
+*/
+.px-hero-senja {
+  background: var(--pemandangan-langit-bawah);
+}
 
 /* Bingkai ber-bevel: border gelap + kilau dalam + bayangan keras. */
 .px-frame {

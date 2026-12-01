@@ -98,12 +98,21 @@ export function Navbar({
     <header className="relative z-20 flex items-center justify-between gap-4 px-6 py-4">
       <Link href="/" className="flex shrink-0 items-center gap-2.5">
         <LogoPixel />
-        <span className="font-pixel text-xl text-ink-primary sm:text-2xl">JSDojo</span>
+        <span className="font-pixel text-xl text-di-atas-senja sm:text-2xl">JSDojo</span>
       </Link>
 
+      {/*
+        TEKS NAVBAR TERANG, PANEL PONSEL TETAP GELAP.
+
+        Navbar hanya dipakai di hero beranda, dan hero itu kini berlatar senja.
+        Tinta gelap di atas plum hanya 1,70:1, jadi wordmark dan menu desktop
+        memakai `text-di-atas-senja`. Tautan di panel ponsel TIDAK ikut:
+        panelnya memakai `bg-canvas` terang, jadi teks terang di sana justru
+        gagal.
+      */}
       <nav
         aria-label="Bagian halaman"
-        className="hidden items-center gap-7 font-sans text-[13.5px] font-medium text-ink-primary md:flex"
+        className="hidden items-center gap-7 font-sans text-[13.5px] font-medium text-di-atas-senja md:flex"
       >
         {tautan.map((t) => (
           <a

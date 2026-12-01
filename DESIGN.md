@@ -53,6 +53,8 @@ terang di tengah halaman gelap.
 | Bayangan | `--color-bayangan` | `#141115` | `#f3eff5` |
 | Garis tepi huruf | `--color-outline-teks` | `#140c1c` | `#140c1c` |
 | Teks di atas brand | `--color-di-atas-brand` | `#141115` | `#141115` |
+| Teks di atas langit senja | `--color-di-atas-senja` | `#fff3e8` | `#fff3e8` |
+| Subjudul di atas senja | `--color-di-atas-senja-lembut` | `#f0cfd8` | `#f0cfd8` |
 
 Aturan pakai:
 
@@ -63,6 +65,14 @@ Aturan pakai:
 - **Teks di atas bidang pink selalu gelap** (`--color-di-atas-brand`), karena
   pink tidak berubah di mode malam sementara `--color-ink-primary` berubah.
   Angka yang diukur ada di bawah tabel ini.
+- **Langit hero mode siang adalah senja.** Keputusan pemilik: latar siang
+  terlalu terang. Nilai `--pemandangan-*` mode siang kini ungu tua → plum →
+  jingga bara, dan gunung/tanah/air/awan/pohon ikut diturunkan supaya tidak ada
+  bidang yang tetap menyala. Kanvas halaman di luar hero tetap terang.
+- **Teks di atas senja memakai `--color-di-atas-senja`** (judul, wordmark,
+  menu desktop) dan `-lembut` (subjudul). Keduanya tetap terang di kedua mode,
+  sama seperti `di-atas-brand`, karena langit hero gelap di kedua mode. Tinta
+  gelap di atas plum senja hanya 1,70:1.
 - **Bayangan mengikuti `--color-bayangan`**, yang memang terang di mode malam.
   Jangan menulis hex bayangan langsung di kelas.
 
@@ -75,6 +85,9 @@ Kontras yang sudah diukur (WCAG AA teks kecil = 4,5:1):
 | tinta malam di atas `#ec268f` | 3,53:1 | gagal, jangan dipakai |
 | `#141115` di atas `#ec268f` | 4,68:1 | lulus, dipakai |
 | `#141115` di atas `#d41c7d` | 3,80:1 | gagal, jadi hover tidak menggelapkan latar |
+| `#fff3e8` di atas `#5c2a52` (plum senja) | 10,08:1 | lulus, judul hero |
+| `#f0cfd8` di atas `#5c2a52` | 7,66:1 | lulus, subjudul hero |
+| `#141115` di atas `#5c2a52` | 1,70:1 | gagal, sebab teks hero tidak lagi gelap |
 
 Konsekuensinya: varian tombol di atas pink tidak memakai `hover:bg-brand-hover`
 (umpan baliknya lewat kecerahan), dan label di zona pink tidak memakai
@@ -152,6 +165,9 @@ Satu halaman per perubahan, diverifikasi sebelum lanjut:
    **Footer belum ada**: beranda berakhir di section `#cara-kerja`, tidak ada
    elemen `<footer>` di seluruh `src/`. Tidak dibuatkan, karena mengarang
    tautan dan isi footer lebih buruk daripada tidak punya footer.
+9. Suasana senja — selesai. Langit dan seluruh isi pemandangan mode siang
+   diturunkan; teks hero, wordmark, dan menu desktop berpindah ke token terang
+   `di-atas-senja`.
 
 Komponen bersama (Navbar, Footer, Tombol) diubah **setelah** halaman pertama
 dan terakhirnya sudah setuju bentuknya, supaya satu perubahan tidak menggeser
@@ -279,6 +295,19 @@ semua halaman sekaligus.
 - Kontras komponen bersama (Chrome): terendah **4,68:1** (semua tombol pink, di
   beranda, `/tingkat`, `/materi`, `/level`), luber **0 px** di 1440px dan
   390px; tombol menu terukur 44x44.
+- **Latar siang terlalu terang** (keputusan pemilik, setelah komponen bersama).
+  Langit hero diganti senja: `#2a1036 → #5c2a52 → #b85446`, dan token
+  pemandangan (gunung, tanah, air, awan, pohon) ikut diturunkan. Teks hero
+  berpindah dari `text-ink-primary` (1,70:1 di atas plum) ke
+  `text-di-atas-senja` (10,08:1).
+- **Bidang langit SVG hanya setinggi 200 dari kanvas 320.** Sisanya transparan
+  dan selama ini tertutup kanvas terang; di senja celah itu terbaca sebagai
+  pita putih di kiri-kanan bawah. Hero sekarang memakai `.px-hero-senja`
+  (`background: var(--pemandangan-langit-bawah)`).
+- Kontras senja (Chrome, nilai terhitung dari token): judul **10,08:1**,
+  subjudul **7,66:1**, wordmark/menu **15,69:1**; luber **0 px** di 1440px dan
+  390px, siang maupun malam. Mode malam tetap lebih gelap (`#0d0a15`) daripada
+  senja (`#2a1036`).
 
 ## 10. Pagar yang tidak boleh dilanggar
 
