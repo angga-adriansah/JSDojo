@@ -197,10 +197,10 @@ export function PanelJalankan({
   return (
     <div className="mt-3">
       <div className="flex flex-wrap items-center gap-2">
-        <Tombol onClick={jalankan} nonaktif={sedangJalan} aria-busy={sedangJalan}>
+        <Tombol onClick={jalankan} nonaktif={sedangJalan} aria-busy={sedangJalan} fisika>
           {sedangJalan ? 'MENJALANKAN…' : label}
         </Tombol>
-        <span className="text-xs text-tinta/60">
+        <span className="text-xs text-ink-secondary">
           Kode dijalankan di perambanmu sendiri, tidak dikirim ke server.
         </span>
       </div>

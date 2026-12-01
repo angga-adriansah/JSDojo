@@ -553,14 +553,15 @@ export function HalamanLevel({ materi, nomor }: Props) {
   if (!level) {
     return (
       <main className="mx-auto max-w-2xl px-4 py-16">
-        <h1 className="font-pixel text-2xl text-tinta">Level tidak ditemukan</h1>
-        <p className="mt-3 text-tinta/70">
+        <h1 className="font-pixel text-2xl text-ink-primary">Level tidak ditemukan</h1>
+        <p className="mt-3 text-ink-secondary">
           Materi {materi.kode} hanya punya {materi.level.length} level.
         </p>
         <TautanTombol
           href={`/materi/${materi.kode}`}
           judul={`Daftar level ${materi.nama}`}
           className="mt-6"
+          fisika
         >
           Kembali ke daftar level
         </TautanTombol>
@@ -719,7 +720,7 @@ export function HalamanLevel({ materi, nomor }: Props) {
 
           Kenapa `bg-canvas` dan bukan putih: putih akan menyala menyilaukan di
           mode malam. Token ini sudah otomatis gelap di sana. */}
-      <div className="border-[3px] border-tinta bg-canvas p-4">
+      <div className="px-frame bg-canvas p-4">
         {/*
           KEPALA LEVEL — SEMUA YANG BISA DITEKAN BERBENTUK TOMBOL.
 
@@ -740,7 +741,7 @@ export function HalamanLevel({ materi, nomor }: Props) {
           jebakan, dan `aria-disabled` pada tautan tidak mencegahnya diklik.
         */}
         <div className="flex flex-wrap items-center gap-2">
-          <TautanTombol href={`/materi/${materi.kode}`} jenis="halus" judul={`Kembali ke daftar level ${materi.nama}`}>
+          <TautanTombol href={`/materi/${materi.kode}`} jenis="halus" judul={`Kembali ke daftar level ${materi.nama}`} fisika>
             ← {materi.kode} {materi.nama}
           </TautanTombol>
 
@@ -779,6 +780,7 @@ export function HalamanLevel({ materi, nomor }: Props) {
                 href={`/level/${materi.kode}-${nomor - 1}`}
                 jenis="kedua"
                 judul={`Level ${nomor - 1}: ${materi.level[nomor - 2]?.judul ?? ''}`}
+                fisika
               >
                 <span aria-hidden="true">◀</span> SEBELUMNYA
               </TautanTombol>
@@ -789,6 +791,7 @@ export function HalamanLevel({ materi, nomor }: Props) {
                 href={`/level/${materi.kode}-${nomor + 1}`}
                 jenis="utama"
                 judul={`Level ${nomor + 1}: ${materi.level[nomor]?.judul ?? ''}`}
+                fisika
               >
                 BERIKUTNYA <span aria-hidden="true">▶</span>
               </TautanTombol>
@@ -796,7 +799,7 @@ export function HalamanLevel({ materi, nomor }: Props) {
           </div>
         </div>
 
-        <h1 className="mt-3 font-pixel text-2xl leading-tight text-tinta sm:text-3xl">{level.judul}</h1>
+        <h1 className="mt-3 font-pixel text-2xl leading-tight text-ink-primary sm:text-3xl">{level.judul}</h1>
       </div>
 
       {/* DUA KOLOM DI BARIS PERTAMA: 2fr adegan, 1fr tempat menulis kode.
@@ -905,14 +908,14 @@ export function HalamanLevel({ materi, nomor }: Props) {
         >
           {/* Instruksi — apa yang harus dikerjakan di level INI (beda dari
               penjelasan, yang menjelaskan konsepnya). */}
-          <section className="border-[3px] border-tinta bg-kertas p-4">
-            <h2 className="font-pixel text-sm uppercase text-brand">Yang harus kamu lakukan</h2>
-            <p className="mt-2 whitespace-pre-wrap text-tinta">{level.instruksi}</p>
+          <section className="px-frame bg-penjelasan p-4">
+            <h2 className="font-pixel text-sm uppercase text-ink-primary">Yang harus kamu lakukan</h2>
+            <p className="mt-2 whitespace-pre-wrap text-ink-primary">{level.instruksi}</p>
           </section>
 
           {/* Editor */}
           <section className="mt-4">
-            <h2 className="mb-2 font-pixel text-sm uppercase text-tinta">Kodemu</h2>
+            <h2 className="mb-2 font-pixel text-sm uppercase text-ink-primary">Kodemu</h2>
             <Editor nilai={kode} onUbah={setKode} />
           </section>
 
@@ -963,7 +966,7 @@ export function HalamanLevel({ materi, nomor }: Props) {
           {lulus && (
             <div className="mt-4">
               {nomor < materi.level.length ? (
-                <TautanTombol href={`/level/${materi.kode}-${nomor + 1}`} jenis="sukses">
+                <TautanTombol href={`/level/${materi.kode}-${nomor + 1}`} jenis="sukses" fisika>
                   LANJUT KE LEVEL {nomor + 1}
                 </TautanTombol>
               ) : (
@@ -974,6 +977,7 @@ export function HalamanLevel({ materi, nomor }: Props) {
                     jenis="sukses"
                     judul={`Semua level ${materi.nama}`}
                     className="mt-3"
+                    fisika
                   >
                     LIHAT SEMUA LEVEL
                   </TautanTombol>
@@ -983,25 +987,25 @@ export function HalamanLevel({ materi, nomor }: Props) {
           )}
 
           {/* Target — apa yang diukur, ditulis apa adanya */}
-          <section className="mt-4 border-[3px] border-tinta bg-surface-white p-4">
-            <h2 className="font-pixel text-sm uppercase text-tinta">Yang diperiksa</h2>
-            <p className="mt-2 font-mono text-sm text-tinta/80">{jelaskanPemeriksa(level.pemeriksa)}</p>
+          <section className="px-frame mt-4 bg-surface-white p-4">
+            <h2 className="font-pixel text-sm uppercase text-ink-primary">Yang diperiksa</h2>
+            <p className="mt-2 font-mono text-sm text-ink-primary">{jelaskanPemeriksa(level.pemeriksa)}</p>
           </section>
 
           {/* Petunjuk — dibuka satu per satu, dan tidak ada saat ujian */}
           {!adalahUjian && (
-            <section className="mt-4 border-[3px] border-tinta/15 bg-surface-white p-4">
-              <h2 className="font-pixel text-sm uppercase text-tinta">Petunjuk</h2>
-              <p className="mt-1 text-sm text-tinta/60">
+            <section className="px-frame mt-4 bg-surface-white p-4">
+              <h2 className="font-pixel text-sm uppercase text-ink-primary">Petunjuk</h2>
+              <p className="mt-1 text-sm text-ink-secondary">
                 Buka hanya kalau benar-benar perlu. Semakin sedikit petunjuk, semakin besar rasa
                 berhasilmu.
               </p>
               <ul className="mt-3 space-y-2">
                 {level.petunjuk.map((p, i) => {
                   return (
-                    <li key={i} className="border-[3px] border-tinta/20 bg-kertas p-3">
+                    <li key={i} className="border-[3px] border-ink-primary/20 bg-penjelasan p-3">
                       {i < terbuka ? (
-                        <p className="text-sm text-tinta">
+                        <p className="text-sm text-ink-primary">
                           <strong>Petunjuk {i + 1}:</strong> {p}
                         </p>
                       ) : i === terbuka ? (
@@ -1011,7 +1015,7 @@ export function HalamanLevel({ materi, nomor }: Props) {
                             setTerbuka(terbuka + 1)
                             if (!lulus) setKeadaan('petunjukDibuka')
                           }}
-                          className="text-sm font-bold text-brand underline"
+                          className="text-sm font-bold text-ink-primary underline"
                         >
                           Buka petunjuk {i + 1}
                         </button>
@@ -1019,7 +1023,7 @@ export function HalamanLevel({ materi, nomor }: Props) {
                         // Petunjuk berikutnya belum bisa dibuka: sengaja TIDAK
                         // memakai atribut `disabled`, karena tombol mati yang
                         // tetap terlihat seperti tautan membingungkan.
-                        <span className="text-sm text-tinta/40">Petunjuk {i + 1} terkunci</span>
+                        <span className="text-sm text-ink-secondary">Petunjuk {i + 1} terkunci</span>
                       )}
                     </li>
                   )
@@ -1028,7 +1032,7 @@ export function HalamanLevel({ materi, nomor }: Props) {
             </section>
           )}
           {adalahUjian && (
-            <p className="mt-4 border-[3px] border-tinta/15 bg-surface-white p-4 text-sm text-tinta/60">
+            <p className="px-frame mt-4 bg-surface-white p-4 text-sm text-ink-secondary">
               Ini level ujian: tidak ada petunjuk. Semua yang kamu pelajari di {materi.kode} sudah
               cukup.
             </p>

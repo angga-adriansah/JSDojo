@@ -115,10 +115,10 @@ export function PanggungDom({
   return (
     <div data-panggung-dom className="flex flex-col">
       {/* ===== LAYAR ===== */}
-      <div className="border-[3px] border-tinta bg-surface-white">
-        <div className="flex items-center justify-between gap-2 border-b-[3px] border-tinta px-3 py-1.5">
-          <span className="font-pixel text-[11px] uppercase text-tinta">Halaman latihan</span>
-          <span className="font-badge text-[10px] uppercase text-tinta/55">
+      <div className="px-frame bg-surface-white">
+        <div className="flex items-center justify-between gap-2 border-b-[3px] border-ink-primary px-3 py-1.5">
+          <span className="font-pixel text-[11px] uppercase text-ink-primary">Halaman latihan</span>
+          <span className="font-badge text-[10px] uppercase text-ink-secondary">
             {sudahJalan ? 'hasil kodemu' : 'keadaan awal'}
           </span>
         </div>
@@ -147,23 +147,23 @@ export function PanggungDom({
       </div>
 
       {/* ===== DAFTAR ELEMEN ===== */}
-      <div className="mt-2 border-[3px] border-tinta bg-kertas">
-        <div className="border-b-[3px] border-tinta px-3 py-1.5">
-          <h3 className="font-pixel text-[11px] uppercase text-tinta">Elemen di halaman</h3>
-          <p className="mt-0.5 text-[11px] leading-snug text-tinta/60">
+      <div className="px-frame mt-2 bg-penjelasan">
+        <div className="border-b-[3px] border-ink-primary px-3 py-1.5">
+          <h3 className="font-pixel text-[11px] uppercase text-ink-primary">Elemen di halaman</h3>
+          <p className="mt-0.5 text-[11px] leading-snug text-ink-secondary">
             Pakai selektor ini untuk memilih elemennya.
           </p>
         </div>
-        <ul className="divide-y-[2px] divide-tinta/15">
+        <ul className="divide-y-[2px] divide-ink-primary/15">
           {panggung.elemen.map((el) => (
             <li key={el.selektor} className="flex flex-wrap items-baseline gap-x-2 px-3 py-1.5">
-              <code className="border-[2px] border-tinta bg-surface-white px-1 font-mono text-[12px] text-tinta">
+              <code className="border-[2px] border-ink-primary bg-surface-white px-1 font-mono text-[12px] text-ink-primary">
                 {el.selektor}
               </code>
               {typeof el.jumlah === 'number' && el.jumlah > 1 && (
-                <span className="font-badge text-[10px] uppercase text-brand">{el.jumlah} elemen</span>
+                <span className="font-badge text-[10px] uppercase text-ink-secondary">{el.jumlah} elemen</span>
               )}
-              <span className="text-[12px] leading-snug text-tinta/75">{el.keterangan}</span>
+              <span className="text-[12px] leading-snug text-ink-secondary">{el.keterangan}</span>
             </li>
           ))}
         </ul>
@@ -173,7 +173,7 @@ export function PanggungDom({
       {panggung.picu && panggung.picu.length > 0 && (
         <p
           data-picu-dom
-          className="mt-2 border-[3px] border-tinta bg-penjelasan px-3 py-2 text-[12px] leading-snug text-tinta"
+          className="px-frame mt-2 bg-penjelasan px-3 py-2 text-[12px] leading-snug text-ink-primary"
         >
           Saat kamu menekan JALANKAN, halaman ini <strong>otomatis mengirim</strong> kejadian{' '}
           {panggung.picu.map((p) => `"${p.jenis}" pada ${p.selektor}`).join(' dan ')} setelah kodemu

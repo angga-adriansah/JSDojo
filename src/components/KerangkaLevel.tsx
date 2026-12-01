@@ -65,18 +65,18 @@ export function KerangkaLevel({
       {/* KEPALA — 134 px di halaman asli: badge, judul, dan baris skor. */}
       <div
         data-kerangka="kepala"
-        className="flex min-h-[134px] flex-col justify-center border-[3px] border-tinta bg-canvas p-4"
+        className="px-frame flex min-h-[134px] flex-col justify-center bg-surface-white p-4"
       >
-        <p className="font-badge text-[11px] uppercase tracking-wider text-tinta/50">
+        <p className="font-badge text-[11px] uppercase tracking-wider text-ink-secondary">
           Level {materi.kode}
         </p>
-        <h1 className="mt-1 font-pixel text-2xl leading-tight text-tinta/75">
+        <h1 className="mt-1 font-pixel text-2xl leading-tight text-ink-primary">
           {pesan ? 'Level ini masih terkunci' : 'Memeriksa level…'}
         </h1>
         {pesan ? (
-          <p className="mt-2 font-sans text-sm text-tinta/70">{pesan}</p>
+          <p className="mt-2 font-sans text-sm text-ink-secondary">{pesan}</p>
         ) : (
-          <p className="mt-2 font-sans text-sm text-tinta/55">
+          <p className="mt-2 font-sans text-sm text-ink-secondary">
             Sebentar ya, kami memeriksa progresmu di perangkat ini.
           </p>
         )}
@@ -90,12 +90,12 @@ export function KerangkaLevel({
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-start">
         <div
           data-kerangka="adegan"
-          className="min-h-[300px] border-[3px] border-tinta/15 bg-canvas/60 lg:min-h-[718px]"
+          className="min-h-[300px] border-[3px] border-ink-primary/15 bg-canvas/60 lg:min-h-[718px]"
           aria-hidden="true"
         />
         <div
           data-kerangka="kode"
-          className="min-h-[220px] border-[3px] border-tinta/15 bg-canvas/60 lg:min-h-[718px]"
+          className="min-h-[220px] border-[3px] border-ink-primary/15 bg-canvas/60 lg:min-h-[718px]"
           aria-hidden="true"
         />
       </div>
@@ -107,14 +107,15 @@ export function KerangkaLevel({
         apa pun yang mungkin berubah sepersekian detik lagi.
       */}
       {pesan ? (
-        <div className="mt-4 border-[3px] border-tinta/15 bg-canvas p-6 pb-52 lg:pb-60">
-          <p className="font-sans text-tinta/70">
+        <div className="px-frame mt-4 bg-surface-white p-6 pb-52 lg:pb-60">
+          <p className="font-sans text-ink-secondary">
             Level {materi.kode} punya {materi.level.length} level. Selesaikan level
             sebelumnya dulu, ya.
           </p>
           <TautanTombol
             href={`/materi/${materi.kode}`}
             judul={`Daftar level ${materi.nama}`}
+            fisika
             className="mt-6"
           >
             Kembali ke daftar level
@@ -123,7 +124,7 @@ export function KerangkaLevel({
       ) : (
         <div
           data-kerangka="penjelasan"
-          className="mt-4 min-h-[280px] border-[3px] border-tinta/15 bg-canvas/60 pb-52 lg:min-h-[688px] lg:pb-60"
+          className="mt-4 min-h-[280px] border-[3px] border-ink-primary/15 bg-canvas/60 pb-52 lg:min-h-[688px] lg:pb-60"
           aria-hidden="true"
         />
       )}

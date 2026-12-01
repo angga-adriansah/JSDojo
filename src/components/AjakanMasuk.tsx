@@ -88,16 +88,16 @@ export function AjakanMasuk({ nonaktif = false }: Props) {
   return (
     <aside
       data-ajakan-masuk
-      className="pixel-kartu mt-4 border-[3px] border-tinta bg-surface-white p-4"
+      className="px-frame mt-4 bg-surface-white p-4"
     >
-      <p className="font-pixel text-sm text-tinta">Simpan progresmu, yuk</p>
-      <p className="mt-2 font-sans text-sm leading-relaxed text-tinta/70">
+      <p className="font-pixel text-sm text-ink-primary">Simpan progresmu, yuk</p>
+      <p className="mt-2 font-sans text-sm leading-relaxed text-ink-secondary">
         Kamu sudah menyelesaikan {jumlah} level. Progres ini baru tersimpan di
         peramban ini — kalau kamu berganti perangkat atau membersihkan data
         peramban, angkanya hilang. Masuk dengan Google supaya tersimpan di akunmu.
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <TautanTombol href="/masuk" judul="Masuk dengan akun Google">
+        <TautanTombol href="/masuk" judul="Masuk dengan akun Google" fisika>
           Masuk &amp; simpan
         </TautanTombol>
         <button
@@ -110,7 +110,7 @@ export function AjakanMasuk({ nonaktif = false }: Props) {
             }
             setDitolak(true)
           }}
-          className="font-sans text-sm text-tinta/60 underline underline-offset-2 hover:text-tinta"
+          className="font-sans text-sm text-ink-secondary underline underline-offset-2 hover:text-ink-primary"
         >
           Nanti saja
         </button>

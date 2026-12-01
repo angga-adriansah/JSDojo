@@ -574,9 +574,9 @@ export function Maskot({
           /* Balon: sudut kecil di bawah menunjuk ke naga. `pixel-tegas` memberi
              tepi keras khas neo-pixel, sesuai panduan §3. */
           style={{ width: ukuranEfektif, maxWidth: ukuranEfektif }}
-          className={`pixel-tegas relative mb-2 box-border border-[3px] border-tinta bg-surface-white px-3 py-2 text-center ${kelasBalon}`}
+          className={`pixel-tegas relative mb-2 box-border border-[3px] border-ink-primary bg-surface-white px-3 py-2 text-center ${kelasBalon}`}
         >
-          <p className="font-sans text-[11px] leading-snug font-semibold text-tinta">
+          <p className="font-sans text-[11px] leading-snug font-semibold text-ink-primary">
             {pecahKataPanjang(label, ukuranEfektif)}
           </p>
           {/* Ekor balon: bentuk kecil di bawah, menunjuk ke maskot. */}

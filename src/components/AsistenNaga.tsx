@@ -54,9 +54,9 @@ type Props = {
  * dibuat, sehingga warnanya diam-diam tidak berlaku.
  */
 const TEPI: Record<KeadaanAsisten, string> = {
-  menyapa: 'border-tinta',
-  belumDijalankan: 'border-tinta',
-  sedangJalan: 'border-tinta',
+  menyapa: 'border-ink-primary',
+  belumDijalankan: 'border-ink-primary',
+  sedangJalan: 'border-ink-primary',
   /*
     Warna keadaan memakai TOKEN (`sukses`, `peringatan`, `penjelasan`), bukan
     hex mentah. Hex di dalam kelas Tailwind tidak ikut berubah di mode malam,
@@ -68,8 +68,8 @@ const TEPI: Record<KeadaanAsisten, string> = {
   salah: 'border-brand bg-brand-soft',
   galat: 'border-brand bg-brand-soft',
   waktuHabis: 'border-brand bg-brand-soft',
-  ujian: 'border-tinta bg-peringatan-latar',
-  petunjukDibuka: 'border-tinta',
+  ujian: 'border-ink-primary bg-peringatan-latar',
+  petunjukDibuka: 'border-ink-primary',
   meninjau: 'border-peringatan bg-penjelasan',
 }
 

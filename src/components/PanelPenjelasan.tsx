@@ -90,7 +90,7 @@ export function PanelPenjelasan({
         hex mentah berada di luar sistem itu, jadi ia tidak pernah ikut berubah.
         Setiap hex mentah pada elemen berteks adalah calon cacat yang sama.
       */
-      className="border-[3px] border-tinta bg-penjelasan"
+      className="px-frame bg-penjelasan"
       aria-labelledby="judul-penjelasan"
     >
       <button
@@ -99,12 +99,12 @@ export function PanelPenjelasan({
         aria-expanded={!terlipat}
         className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left"
       >
-        <h2 id="judul-penjelasan" className="font-pixel text-sm uppercase text-tinta">
+        <h2 id="judul-penjelasan" className="font-pixel text-sm uppercase text-ink-primary">
           Sebelum mulai: {judul}
         </h2>
         <span
           aria-hidden="true"
-          className="shrink-0 border-[2px] border-tinta bg-surface-white px-1.5 leading-none font-bold text-tinta"
+          className="shrink-0 border-[2px] border-ink-primary bg-surface-white px-1.5 leading-none font-bold text-ink-primary"
         >
           {terlipat ? '+' : '−'}
         </span>
@@ -113,44 +113,44 @@ export function PanelPenjelasan({
       {/* `siap` menahan isi sampai pilihan lipat terbaca, supaya tidak ada
           kedipan "terbuka lalu menutup" pada render kedua. */}
       {siap && !terlipat && (
-        <div className="border-t-[3px] border-tinta/15 px-4 pt-3 pb-4">
+        <div className="border-t-[3px] border-ink-primary/15 px-4 pt-3 pb-4">
           {/* APA ITU */}
-          <p className="font-sans text-sm leading-relaxed text-tinta">{penjelasan.konsep}</p>
+          <p className="font-sans text-sm leading-relaxed text-ink-primary">{penjelasan.konsep}</p>
 
           {/* UNTUK APA */}
           <div className="mt-3">
-            <h3 className="font-badge text-[10px] uppercase tracking-wider text-brand">
+            <h3 className="font-badge text-[10px] uppercase tracking-wider text-ink-secondary">
               Untuk apa
             </h3>
-            <p className="mt-1 font-sans text-sm leading-relaxed text-tinta/85">
+            <p className="mt-1 font-sans text-sm leading-relaxed text-ink-primary">
               {penjelasan.fungsi}
             </p>
           </div>
 
           {/* CARA PAKAI */}
           <div className="mt-3">
-            <h3 className="font-badge text-[10px] uppercase tracking-wider text-brand">
+            <h3 className="font-badge text-[10px] uppercase tracking-wider text-ink-secondary">
               Cara menulisnya
             </h3>
-            <p className="mt-1 font-sans text-sm leading-relaxed text-tinta/85">
+            <p className="mt-1 font-sans text-sm leading-relaxed text-ink-primary">
               {penjelasan.caraPakai}
             </p>
           </div>
 
           {/* CONTOH — kasusnya SENGAJA beda dari soal */}
           <div className="mt-3">
-            <h3 className="font-badge text-[10px] uppercase tracking-wider text-brand">
+            <h3 className="font-badge text-[10px] uppercase tracking-wider text-ink-secondary">
               Contoh
             </h3>
-            <p className="mt-1 font-sans text-sm leading-relaxed text-tinta/85">
+            <p className="mt-1 font-sans text-sm leading-relaxed text-ink-primary">
               {penjelasan.contoh.keterangan}
             </p>
-            <pre className="mt-2 overflow-x-auto border-[3px] border-tinta bg-surface-white px-3 py-2">
-              <code className="font-mono text-[13px] leading-relaxed whitespace-pre text-tinta">
+            <pre className="px-well mt-2 overflow-x-auto bg-surface-white px-3 py-2">
+              <code className="font-mono text-[13px] leading-relaxed whitespace-pre text-ink-primary">
                 {penjelasan.contoh.kode}
               </code>
             </pre>
-            <p className="mt-1 font-mono text-[12px] text-tinta/60">
+            <p className="mt-1 font-mono text-[12px] text-ink-secondary">
               hasil: {penjelasan.contoh.hasil}
             </p>
           </div>
@@ -158,13 +158,13 @@ export function PanelPenjelasan({
           {/* JEBAKAN — kesalahan yang paling sering */}
           {penjelasan.jebakan && penjelasan.jebakan.length > 0 && (
             <div className="mt-3">
-              <h3 className="font-badge text-[10px] uppercase tracking-wider text-brand">
+              <h3 className="font-badge text-[10px] uppercase tracking-wider text-ink-secondary">
                 Sering keliru
               </h3>
               <ul className="mt-1 space-y-1">
                 {penjelasan.jebakan.map((j, i) => (
-                  <li key={i} className="font-sans text-sm leading-relaxed text-tinta/85">
-                    <span aria-hidden="true" className="mr-1 text-brand">
+                  <li key={i} className="font-sans text-sm leading-relaxed text-ink-primary">
+                    <span aria-hidden="true" className="mr-1 text-ink-secondary">
                       ✕
                     </span>
                     {j}

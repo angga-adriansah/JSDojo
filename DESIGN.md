@@ -144,7 +144,7 @@ Satu halaman per perubahan, diverifikasi sebelum lanjut:
 1. Beranda (`/`) — selesai, live (`acf8a2a`).
 2. Tingkat (`/tingkat`, `/tingkat/[n]`) — selesai.
 3. Peta materi (`/materi/[kode]`) — selesai.
-4. Halaman level (`/level/[id]`) — paling akhir, menyentuh editor dan CLS.
+4. Halaman level (`/level/[id]`) — selesai (menyentuh editor, adegan, dan CLS).
 5. Profil (`/profil`).
 6. Masuk (`/masuk`) dan sandbox.
 7. Halaman 404 (`not-found.tsx`).
@@ -183,6 +183,28 @@ semua halaman sekaligus.
 - **Kotak level adalah tombol fisik.** Sepuluh kotak dalam satu kisi memakai
   `px-btn-physics`; keadaan terkunci dibedakan lewat latar kanvas dan tinta
   sekunder, bukan opasitas — `opacity-80` menurunkan kontras di bawah ambang.
+- **Kelas `kertas` juga token hantu.** `bg-kertas` tidak menghasilkan apa pun,
+  jadi panel INSTRUKSI dan panel PETUNJUK di halaman level sebenarnya
+  transparan — latar pemandangan menembus ke tengah teks. Diganti
+  `bg-penjelasan` (token asli, ikut berubah di mode malam).
+- **Halaman level memakai `tinta` 17 kali dan `bg-kertas` 2 kali.** Semuanya
+  diganti token nyata; panel `border-[3px] border-tinta` menjadi `px-frame`
+  (bevel + bayangan keras), `text-tinta` menjadi `text-ink-primary`, dan
+  `tinta/…` yang memudar menjadi `text-ink-secondary`.
+- **Varian `sukses` pada `Tombol` (dan `TautanTombol`) diperbaiki di sini** —
+  tempat ia benar-benar dipakai. Putih di atas `--color-sukses` hanya 3,15:1;
+  sekarang tinta gelap `text-di-atas-brand` (5,69:1), `hover:bg-sukses-tekan`
+  diganti `hover:brightness-105` karena tinta di atas hijau tekan pun cuma
+  3,74:1.
+- **`text-brand` di atas latar berwarna gagal kontras.** Judul "Yang harus kamu
+  lakukan" (di atas `bg-penjelasan`) dan label "Adegan" (di atas
+  `bg-brand-soft`) memakai pink 4,0:1. Keduanya jadi `text-ink-primary`.
+- **Tombol "Buka petunjuk"** memakai `text-brand` di atas `bg-penjelasan`
+  (4,0:1); diganti `text-ink-primary` bergaris bawah.
+- **Semua tautan halaman level memakai `fisika`.** Termasuk tombol
+  "JALANKAN & PERIKSA" dan tombol lanjut antar-level.
+- Terukur setelah perubahan (Chrome, 1440px & 390px): kontras terendah
+  **7,23:1 siang / 9,46:1 malam**, luber horizontal **0 px** di kedua lebar.
 
 ## 10. Pagar yang tidak boleh dilanggar
 

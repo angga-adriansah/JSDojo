@@ -420,10 +420,10 @@ export function AdeganMakhluk({ adegan, belumJalan = false }: Props) {
   }, [])
 
   return (
-    <section className="mt-4 border-[3px] border-tinta bg-surface-white shadow-pixel-sm">
+    <section className="px-frame mt-4 bg-surface-white shadow-pixel-sm">
       {/* Kepala panel: nama variabel & nilainya */}
-      <div className="flex flex-wrap items-center gap-2 border-b-[3px] border-tinta bg-brand-soft px-3 py-2">
-        <span className="font-badge text-[10px] uppercase tracking-wider text-brand">Adegan</span>
+      <div className="flex flex-wrap items-center gap-2 border-b-[3px] border-ink-primary bg-brand-soft px-3 py-2">
+        <span className="font-badge text-[10px] uppercase tracking-wider text-ink-primary">Adegan</span>
         {/*
           KONDISI YANG SEDANG DIILUSTRASIKAN (khusus materi percabangan).
           Tanpa ini, adegan berubah sesuai `umur = 20` dan pemain menyimpulkan
@@ -431,16 +431,16 @@ export function AdeganMakhluk({ adegan, belumJalan = false }: Props) {
         */}
         {adegan.labelKondisi && (
           <span
-            className="border-[2px] border-tinta bg-surface-white px-1.5 py-0.5 font-mono text-[10px] text-tinta"
+            className="border-[2px] border-ink-primary bg-surface-white px-1.5 py-0.5 font-mono text-[10px] text-ink-primary"
             data-kondisi-adegan
           >
             {adegan.labelKondisi}
           </span>
         )}
         {adegan.variabelUtama && (
-          <span className="font-mono text-xs text-tinta">
+          <span className="font-mono text-xs text-ink-primary">
             {adegan.variabelUtama} ={' '}
-            <strong className={adegan.nilaiUtama === null ? 'text-tinta/40' : 'text-brand'}>
+            <strong className={adegan.nilaiUtama === null ? 'text-ink-secondary' : 'text-ink-primary'}>
               {adegan.nilaiUtama === null ? '?' : adegan.nilaiUtama}
             </strong>
           </span>
@@ -451,18 +451,18 @@ export function AdeganMakhluk({ adegan, belumJalan = false }: Props) {
             makhluk" padahal variabelnya 17. Pemain mengira kodenya salah.
             Jadi yang ditampilkan hanya makhluk yang jumlahnya dikendalikan
             variabel — pohon & bunga adalah latar, bukan hasil kode. */}
-        <span className="ml-auto font-mono text-[10px] text-tinta/50" data-penghitung>
+        <span className="ml-auto font-mono text-[10px] text-ink-secondary" data-penghitung>
           {hitungPenghitung(adegan)} 
         </span>
       </div>
 
-      <p className="px-3 pt-2 text-sm text-tinta/75">{adegan.pesan}</p>
+      <p className="px-3 pt-2 text-sm text-ink-primary">{adegan.pesan}</p>
 
       {/* Kanvas adegan */}
       <div className="px-3 pb-3 pt-2">
         <div
           ref={wadahRef}
-          className="relative h-[min(78dvh,620px)] min-h-[320px] w-full overflow-hidden border-[3px] border-tinta bg-[var(--adegan-langit-bawah)]"
+          className="relative h-[min(78dvh,620px)] min-h-[320px] w-full overflow-hidden border-[3px] border-ink-primary bg-[var(--adegan-langit-bawah)]"
           /* Pada `lg` ke atas, tinggi wadah DIGANTI nilai hasil ukur (lihat
              `useEffect` di atas). Di bawah `lg`, `tinggiWadah` bernilai null dan
              kelas `h-[min(78dvh,620px)]` di atas yang berlaku — adegan pendek

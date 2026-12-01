@@ -65,7 +65,13 @@ const GAYA: Record<Jenis, string> = {
   halus:
     'bg-brand-soft text-ink-primary border-2 border-ink-primary hover:bg-brand hover:text-di-atas-brand',
   sukses:
-    'bg-sukses text-white border-[3px] border-ink-primary shadow-pixel-sm hover:bg-sukses-tekan',
+    /*
+      Tinta gelap di atas hijau: putih di atas `--color-sukses` hanya 3,15:1
+      dan gagal WCAG AA. `hover:bg-sukses-tekan` juga dibuang — hijau tekannya
+      lebih gelap, dan tinta gelap di atasnya tinggal 3,74:1. Umpan balik hover
+      diberikan lewat kecerahan, sama seperti `utama-gelap`.
+    */
+    'bg-sukses text-di-atas-brand border-[3px] border-ink-primary shadow-pixel-sm hover:brightness-105',
 }
 
 /**

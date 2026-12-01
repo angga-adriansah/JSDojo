@@ -247,13 +247,13 @@ export function Editor({ nilai, onUbah, id = 'kode-pemain', baris = 14 }: Props)
   return (
     <div className="relative">
       {!cmSiap && (
-        <div className="flex border-[3px] border-tinta bg-surface-white">
+        <div className="px-frame flex bg-surface-white">
           {/* Angka baris — dibuat dari teks supaya tidak perlu state.
               `max-h` + `overflow-hidden` supaya tidak melebihi kotak kode saat
               isinya melewati batas gulung (lihat catatan pada `textarea`). */}
           <pre
             aria-hidden="true"
-            className="max-h-[22rem] select-none overflow-hidden border-r-2 border-gutter-garis bg-gutter px-2 py-3 text-right font-mono text-sm leading-6 text-tinta/40"
+            className="max-h-[22rem] select-none overflow-hidden border-r-2 border-gutter-garis bg-gutter px-2 py-3 text-right font-mono text-sm leading-6 text-ink-secondary"
           >
             {Array.from({ length: jumlahBaris }, (_, i) => i + 1).join('\n')}
           </pre>
@@ -288,7 +288,7 @@ export function Editor({ nilai, onUbah, id = 'kode-pemain', baris = 14 }: Props)
               `resize-y` dibuang karena pemain bisa menyeretnya melewati batas
               kolom, mengembalikan masalah yang baru saja diperbaiki.
             */
-            className="max-h-[22rem] min-h-[14rem] w-full resize-none overflow-auto bg-surface-white px-3 py-3 font-mono text-sm leading-6 text-tinta outline-none"
+            className="max-h-[22rem] min-h-[14rem] w-full resize-none overflow-auto bg-surface-white px-3 py-3 font-mono text-sm leading-6 text-ink-primary outline-none"
             aria-label="Tempat menulis kode"
           />
         </div>
@@ -318,7 +318,7 @@ export function Editor({ nilai, onUbah, id = 'kode-pemain', baris = 14 }: Props)
         data-editor-kode
         className={
           cmSiap
-            ? 'max-h-[22rem] overflow-hidden border-[3px] border-tinta'
+            ? 'max-h-[22rem] overflow-hidden px-frame'
             : 'hidden'
         }
       />
